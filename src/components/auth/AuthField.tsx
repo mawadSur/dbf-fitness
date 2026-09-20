@@ -73,6 +73,14 @@ export function AuthField({
   const borderColor = invalid ? colors.danger : focused ? colors.focus : colors.borderStrong;
   const target = minTouchTarget(Platform.OS);
 
+  // On web the underlying <input> also draws the browser's own blue focus ring,
+  // which lands INSIDE our 2px `colors.focus` border and reads as a rendering
+  // bug. We already paint a visible, token-coloured focus indicator on the box,
+  // so the UA one is suppressed rather than lost (WCAG 2.4.7 still satisfied).
+  // `outlineStyle` is a react-native-web style key, absent from RN's ViewStyle.
+  const webFocusRingReset =
+    Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextInputProps['style']) : null;
+
   return (
     <View style={{ gap: 6 }}>
       <Text role="labelSm" tone="default">
@@ -115,12 +123,15 @@ export function AuthField({
           accessibilityLabel={label}
           accessibilityHint={error ?? helperText}
           aria-invalid={invalid}
-          style={{
-            flex: 1,
-            paddingVertical: 8,
-            color: colors.text,
-            ...tokens.typeScale.body,
-          }}
+          style={[
+            {
+              flex: 1,
+              paddingVertical: 8,
+              color: colors.text,
+              ...tokens.typeScale.body,
+            },
+            webFocusRingReset,
+          ]}
         />
 
         {secureTextEntry ? (
