@@ -69,6 +69,11 @@ describe('every KeyboardAvoidingView call site', () => {
     expect(sites.length).toBeGreaterThanOrEqual(2);
     // Whatever is left, no screen may hand-roll the behavior — asserted per file below.
     expect(files.every((file) => /\.tsx$/.test(file))).toBe(true);
+    // Screens that stage 2 folded into the shell must NOT re-open a raw one: the shell
+    // owns their keyboard handling now. (Regression guard from the account stream.)
+    for (const migrated of ['app/(tabs)/profile.tsx', 'app/coach/profile.tsx']) {
+      expect(files).not.toContain(migrated);
+    }
   });
 
   it.each(sites.map((s) => [s.file.replace(root + '/', ''), s.src] as const))(
