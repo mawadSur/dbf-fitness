@@ -153,6 +153,16 @@ describe('IconButton', () => {
     // 44pt on iOS: the reorder arrows are the smallest controls on the screen.
     expect(flattenStyle(button.props.style).width).toBeGreaterThanOrEqual(44);
   });
+
+  // A bare chevron on a card does not look pressable, so the reorder buttons keep a visible edge.
+  it.each(BOTH_THEMES)('in %s it is drawn as a button, not a floating glyph', async (scheme) => {
+    await renderInTheme(<IconButton label="Move item 1 down" icon="chevron-down" onPress={jest.fn()} />, scheme);
+    const palette = colorsFor(scheme);
+    const style = flattenStyle((await screen.findByLabelText('Move item 1 down')).props.style);
+    expect(style.borderWidth).toBeGreaterThan(0);
+    expect(style.borderColor).toBe(palette.borderSoft);
+    expect(style.backgroundColor).toBe(palette.bgSoft);
+  });
 });
 
 describe('StateMessage', () => {
