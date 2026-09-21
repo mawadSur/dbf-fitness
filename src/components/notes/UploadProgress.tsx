@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 
-import { useOptionalTheme } from '../../theme/ThemeProvider';
 import { Text } from '../ui';
+import { ProgressBar, PROGRESS_BAR_HEIGHT } from './ProgressBar';
 
-export const UPLOAD_BAR_HEIGHT = 8;
+export const UPLOAD_BAR_HEIGHT = PROGRESS_BAR_HEIGHT;
 
 /** Bytes as the coach would say them: "1.4 MB", "820 KB". */
 export function formatSize(bytes?: number): string {
@@ -16,31 +16,20 @@ export function formatSize(bytes?: number): string {
  * How far an upload has got.
  *
  * A determinate bar, not a spinner: the coach is being asked to keep the screen open, so they need
- * to see it moving and read the percentage. The number is spelled out beside the bar, so progress is
- * never carried by the fill alone, and the whole block is a polite live region so a screen reader
- * hears it advance.
+ * to see it moving and read the percentage. The number is spelled out beside the bar, so progress
+ * is never carried by the fill alone, and the whole block is a polite live region so a screen
+ * reader hears it advance.
  */
 export function UploadProgress({ percent }: { percent: number }) {
-  const { colors, tokens } = useOptionalTheme();
-
   return (
     <View style={{ gap: 6 }} accessibilityLiveRegion="polite">
-      <View
-        accessibilityRole="progressbar"
-        accessibilityLabel={`Uploading, ${percent} percent`}
-        accessibilityValue={{ min: 0, max: 100, now: percent }}
-        style={{
-          height: UPLOAD_BAR_HEIGHT,
-          borderRadius: tokens.radii.pill,
-          backgroundColor: colors.progressTrack,
-          overflow: 'hidden',
-        }}
-      >
-        <View
-          testID="upload-progress-fill"
-          style={{ height: UPLOAD_BAR_HEIGHT, width: `${percent}%`, backgroundColor: colors.progressArc }}
-        />
-      </View>
+      <ProgressBar
+        fraction={percent / 100}
+        label={`Uploading, ${percent} percent`}
+        now={percent}
+        max={100}
+        testID="upload-progress-fill"
+      />
       <Text role="bodySm" tone="secondary" tabularNums>
         {`Uploading ${percent}%. Keep this screen open until it finishes; long videos can take a while.`}
       </Text>

@@ -115,8 +115,10 @@ export function DeleteAccountPanel({ role, memberCount, onDelete, onDeleted, onO
   if (!open) {
     return (
       <View style={{ gap: 12 }}>
+        {/* The section subtitle above already warns that deletion is permanent, so this line says
+            WHAT goes instead of repeating "cannot be undone" two lines apart. */}
         <Text role="bodySm" tone="secondary">
-          Permanently delete your account and personal data. This cannot be undone.
+          Your profile, workouts, notes and messages are removed with it.
         </Text>
         <Button
           label="Delete account"

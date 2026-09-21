@@ -47,6 +47,30 @@ describe('ChecklistProgress', () => {
     await renderInTheme(<ChecklistProgress done={0} total={0} label="Nothing to do" />);
     expect(flattenStyle((await screen.findByTestId('checklist-progress-fill')).props.style).width).toBe('0%');
   });
+
+  // Regression: the track used to be `progressTrack`, which in the light theme is the saturated
+  // mint the ring puts UNDER its dark arc. On a 10px straight bar that read as a FULL bar, so a
+  // member at "0 of 4 done" saw a complete one. The track must stay a recessed surface.
+  it.each(BOTH_THEMES)('in %s an empty bar does not look full: the track is not the fill colour', async (scheme) => {
+    await renderInTheme(<ChecklistProgress done={0} total={4} label="0 of 4 done" />, scheme);
+    const palette = colorsFor(scheme);
+    const fill = flattenStyle((await screen.findByTestId('checklist-progress-fill')).props.style);
+    const track = flattenStyle(screen.getByLabelText('0 of 4 done').props.style);
+
+    expect(fill.width).toBe('0%');
+    expect(fill.backgroundColor).toBe(palette.progressArc);
+    expect(track.backgroundColor).toBe(palette.bgSoft);
+    expect(track.backgroundColor).not.toBe(palette.progressArc);
+    expect(track.backgroundColor).not.toBe(palette.progressTrack);
+    // An empty bar is still outlined, so it reads as a bar and not as blank space.
+    expect(track.borderWidth).toBeGreaterThan(0);
+    expect(track.borderColor).toBe(palette.borderSoft);
+  });
+
+  it('fills proportionally once items are ticked', async () => {
+    await renderInTheme(<ChecklistProgress done={2} total={4} label="2 of 4 done" />);
+    expect(flattenStyle((await screen.findByTestId('checklist-progress-fill')).props.style).width).toBe('50%');
+  });
 });
 
 describe('UploadProgress', () => {
@@ -56,6 +80,21 @@ describe('UploadProgress', () => {
     expect(bar.props.accessibilityValue).toEqual({ min: 0, max: 100, now: 42 });
     expect(screen.getByText(/Uploading 42%/)).toBeTruthy();
     expect(flattenStyle(screen.getByTestId('upload-progress-fill').props.style).width).toBe('42%');
+  });
+
+  // Same regression as ChecklistProgress: at 0% the saturated `progressTrack` made a just-started
+  // upload look finished. Both bars share `ProgressBar`, so both are pinned here.
+  it.each(BOTH_THEMES)('in %s an upload at 0%% does not look finished', async (scheme) => {
+    await renderInTheme(<UploadProgress percent={0} />, scheme);
+    const palette = colorsFor(scheme);
+    const fill = flattenStyle((await screen.findByTestId('upload-progress-fill')).props.style);
+    const track = flattenStyle(screen.getByLabelText('Uploading, 0 percent').props.style);
+
+    expect(fill.width).toBe('0%');
+    expect(track.backgroundColor).toBe(palette.bgSoft);
+    expect(track.backgroundColor).not.toBe(palette.progressArc);
+    expect(track.backgroundColor).not.toBe(palette.progressTrack);
+    expect(track.borderWidth).toBeGreaterThan(0);
   });
 });
 
