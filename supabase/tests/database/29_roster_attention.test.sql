@@ -22,7 +22,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(54);
+select plan(58);
 
 insert into auth.users (id, instance_id, aud, role, email, encrypted_password, created_at, updated_at)
 select u.id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
@@ -36,7 +36,8 @@ from (values
   ('7a290000-0000-4000-8000-000000000006'::uuid, 6),  -- A: active
   ('7a290000-0000-4000-8000-000000000007'::uuid, 7),  -- A: inactive but snoozed
   ('7a290000-0000-4000-8000-000000000008'::uuid, 8),  -- B: other coach's member
-  ('7a290000-0000-4000-8000-000000000009'::uuid, 9)   -- admin
+  ('7a290000-0000-4000-8000-000000000009'::uuid, 9),  -- admin
+  ('7a290000-0000-4000-8000-000000000010'::uuid, 10)  -- member who has no coach yet
 ) as u(id, n);
 
 insert into public.profiles (id, role, coach_id, full_name, coach_assigned_at) values
@@ -54,7 +55,9 @@ insert into public.profiles (id, role, coach_id, full_name, coach_assigned_at) v
   ('7a290000-0000-4000-8000-000000000007', 'member',
    '7a290000-0000-4000-8000-000000000001', 'H29 Snoozed',  now() - interval '25 days'),
   ('7a290000-0000-4000-8000-000000000008', 'member',
-   '7a290000-0000-4000-8000-000000000002', 'H29 Other',    now() - interval '4 days');
+   '7a290000-0000-4000-8000-000000000002', 'H29 Other',    now() - interval '4 days'),
+  -- Signed up, never chose a coach: belongs to no roster and cannot be snoozed.
+  ('7a290000-0000-4000-8000-000000000010', 'member', null, 'H29 Coachless', null);
 
 -- Plans: the starter member is on an untailored starter, the rest on a real
 -- coach-authored plan. The "no plan" member deliberately has none.
@@ -356,6 +359,25 @@ select is(
   (select r.priority from public.coach_roster() r
    where r.member_id = '7a290000-0000-4000-8000-000000000005'),
   2, '41 ... and the member goes back to the top of the queue');
+
+-- snooze_member's two P0002 paths. Both are distinct from the 42501 gate on
+-- purpose: "this member is gone" and "this member has no coach" are facts the
+-- client shows differently from "you may not do this".
+select throws_ok(
+  $$select public.snooze_member('7a290000-0000-4000-8000-0000000000ff', now() + interval '1 day')$$,
+  'P0002', null, '41b snoozing a member who does not exist raises member_not_found');
+
+select throws_ok(
+  $$select public.snooze_member('7a290000-0000-4000-8000-000000000010', now() + interval '1 day')$$,
+  'P0002', null, '41c a member with no coach cannot be snoozed');
+
+select is(public.snooze_member('7a290000-0000-4000-8000-000000000006', now() - interval '1 hour'),
+  null, '41d a deadline in the past clears rather than creating a snooze');
+
+select is(
+  (select count(*) from public.attention_snoozes s
+   where s.member_id = '7a290000-0000-4000-8000-000000000006'),
+  0::bigint, '41e ... and leaves no row behind');
 
 -- ---------------------------------------------------------------------------
 -- The roster follows the member's CURRENT coach.
