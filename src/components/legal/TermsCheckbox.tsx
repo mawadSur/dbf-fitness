@@ -1,12 +1,31 @@
 import { Platform, Pressable, View } from 'react-native';
 
 import { PRIVACY_URL, TERMS_URL } from '../../config/legal';
-import { useTheme } from '../../theme/ThemeProvider';
+// `useOptionalTheme`, not `useTheme`: this is a shared component that also renders on the
+// unauthenticated sign-up screen and in unit tests, which mount outside the provider.
+import { useOptionalTheme } from '../../theme/ThemeProvider';
 import { Text } from '../ui';
 import { LegalTextLink } from './LegalTextLink';
 
 /** The box glyph itself. The row around it is what carries the 44 pt target. */
 const BOX_SIZE = 24;
+
+/**
+ * The 44 pt target's geometry, hoisted out of the pressed callback. A function-form style that
+ * returns layout keys re-runs layout on every press rather than just repainting, which
+ * `pressableSourceGuard` fails the build over. Only `opacity` stays dynamic.
+ *
+ * The negative margins let the 44 pt target overhang the 24 pt box without pushing the
+ * sentence beside it out of alignment.
+ */
+const TARGET_LAYOUT = {
+  width: 44,
+  height: 44,
+  marginLeft: -10,
+  marginTop: -10,
+  alignItems: 'center',
+  justifyContent: 'center',
+} as const;
 
 export type TermsCheckboxProps = {
   checked: boolean;
@@ -34,7 +53,7 @@ export function TermsCheckbox({
   showError = false,
   testID = 'terms-checkbox',
 }: TermsCheckboxProps) {
-  const { colors } = useTheme();
+  const { colors } = useOptionalTheme();
   const borderColor =
     showError && !checked ? colors.danger : checked ? colors.brand : colors.borderStrong;
 
@@ -50,15 +69,7 @@ export function TermsCheckbox({
           android_ripple={
             Platform.OS === 'android' ? { color: 'rgba(5,150,105,0.18)', borderless: true } : undefined
           }
-          style={({ pressed }) => ({
-            width: 44,
-            height: 44,
-            marginLeft: -10,
-            marginTop: -10,
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: pressed ? 0.7 : 1,
-          })}
+          style={({ pressed }) => [TARGET_LAYOUT, { opacity: pressed ? 0.7 : 1 }]}
           testID={testID}
         >
           <View

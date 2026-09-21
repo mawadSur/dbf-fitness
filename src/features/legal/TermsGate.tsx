@@ -30,16 +30,28 @@ export type TermsGateProps = {
  * late, and the next successful launch re-prompts.
  */
 export function TermsGate({ signedIn }: TermsGateProps) {
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
   const acceptance = useTermsAcceptance(signedIn);
-  const accept = useAcceptTerms();
-  const [signingOut, setSigningOut] = useState(false);
 
   // Signed out, still loading, already accepted, or the check failed → show nothing.
   if (!signedIn || acceptance.isPending || acceptance.isError || acceptance.data !== false) {
     return null;
   }
+
+  return <TermsGateScreen />;
+}
+
+/**
+ * The blocking screen itself, split out of {@link TermsGate} deliberately: every hook it needs
+ * (theme, safe-area insets, the accept mutation) then runs ONLY while an acceptance is actually
+ * outstanding. Mounting the gate in the root layout therefore costs a signed-out or
+ * already-accepted launch nothing but one query, and it does not drag safe-area or theme
+ * context into trees that never render the prompt.
+ */
+export function TermsGateScreen() {
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const accept = useAcceptTerms();
+  const [signingOut, setSigningOut] = useState(false);
 
   return (
     <View

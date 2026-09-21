@@ -20,7 +20,23 @@ import {
   describeSignUpError,
   normalizeFullName,
 } from '../../src/features/auth/signUpName';
+import { validateContent } from '../../src/features/moderation/contentFilter';
 import { supabase } from '../../src/services/supabase/client';
+
+/**
+ * Empty is `validateFullName`'s business; the filter only judges what was actually typed.
+ *
+ * It is handed the NORMALIZED name (`normalizeFullName`, i.e. trimmed and truncated to 120)
+ * rather than the raw field, for two reasons:
+ *  - that is the string other members actually see, so it is the one worth filtering;
+ *  - `checkContent` also caps length at 120, and running it on the raw value would turn an
+ *    over-long name into a hard block. Sign-up deliberately TRUNCATES instead of blocking
+ *    (see src/features/auth/signUpName.ts and its regression test) — re-introducing the
+ *    stuck-onboarding bug in the name of moderation would be a bad trade.
+ */
+function nameContentError(normalizedName: string): string | null {
+  return normalizedName ? validateContent(normalizedName, 'displayName') : null;
+}
 
 export default function SignUpScreen() {
   const router = useRouter();
@@ -39,7 +55,11 @@ export default function SignUpScreen() {
   // profiles_text_bounds CHECK added in 20260919152000 is never reached.
   const submittedName = normalizeFullName(fullName);
   const errors = {
-    fullName: validateFullName(fullName),
+    // Guideline 1.2 first line of defence: the display name is visible to every other member,
+    // so an objectionable one is refused here with a friendly inline reason rather than
+    // silently. `validateFullName` still owns "is it a name at all"; the filter only runs
+    // once something has been typed. Admin review remains the real backstop.
+    fullName: validateFullName(fullName) ?? nameContentError(submittedName),
     email: validateEmail(email),
     password: validateNewPassword(password),
   };

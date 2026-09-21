@@ -9,6 +9,12 @@ import { couldNotOpenMessage, openExternal } from './openExternal';
 const LINK_HEIGHT = 28;
 const LINK_HIT_SLOP = Math.ceil((44 - LINK_HEIGHT) / 2);
 
+/**
+ * Layout stays OUT of the pressed callback (enforced by `pressableSourceGuard`): a function
+ * style that returns layout keys re-runs layout on every press instead of just repainting.
+ */
+const LINK_LAYOUT = { justifyContent: 'center' } as const;
+
 export type LegalTextLinkProps = {
   label: string;
   url: string;
@@ -38,7 +44,7 @@ export function LegalTextLink({ label, url, target, testID }: LegalTextLinkProps
       accessibilityHint="Opens in your browser"
       hitSlop={LINK_HIT_SLOP}
       android_ripple={Platform.OS === 'android' ? { color: 'rgba(5,150,105,0.18)' } : undefined}
-      style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1, justifyContent: 'center' })}
+      style={({ pressed }) => [LINK_LAYOUT, { opacity: pressed ? 0.6 : 1 }]}
       testID={testID}
     >
       <Text role="bodySm" tone="brand" style={{ textDecorationLine: 'underline' }}>

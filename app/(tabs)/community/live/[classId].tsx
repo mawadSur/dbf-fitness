@@ -13,6 +13,7 @@ import { CoachClassControls } from '../../../../src/components/live/CoachClassCo
 import { GraceBanner, GraceNotice } from '../../../../src/components/live/GraceNotice';
 import { LiveStage } from '../../../../src/components/live/LiveStage';
 import { SubscriptionBlockedPanel } from '../../../../src/components/live/SubscriptionBlockedPanel';
+import { ParticipantModeration } from '../../../../src/features/moderation/ParticipantModeration';
 import {
   Badge,
   Banner,
@@ -242,6 +243,14 @@ export default function LiveClassScreen() {
           <ClassPresenceList
             entries={presence.participants}
             unavailable={presence.unavailable}
+            currentUserId={member?.id ?? null}
+          />
+
+          {/* Apple guideline 1.2: report and block must be reachable wherever other users
+              appear, so the live class gets the same two actions as the community roster
+              (same ReportPanel, same blocks table). Renders nothing when nobody else is here. */}
+          <ParticipantModeration
+            participants={presence.participants}
             currentUserId={member?.id ?? null}
           />
         </View>
