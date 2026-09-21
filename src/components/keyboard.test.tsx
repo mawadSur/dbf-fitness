@@ -59,8 +59,12 @@ describe('every KeyboardAvoidingView call site', () => {
     .filter(({ src }) => /<KeyboardAvoidingView\b/.test(src));
 
   it('finds the known call sites (guards against this scan going blind)', () => {
-    // 8th site: `src/components/ui/ScreenShell.tsx`, the design-system shell.
-    expect(sites.length).toBe(8);
+    // Six, down from eight: `app/(tabs)/profile.tsx` and `app/coach/profile.tsx` now compose
+    // `src/components/ui/ScreenShell.tsx`, which owns the KeyboardAvoidingView for them, so they no
+    // longer open one of their own. The remaining six are the two auth screens, the community
+    // screen, `ScheduleClassForm`, the notes `DraftEditor` and `ScreenShell` itself. Stage 2 is
+    // migrating the rest of the screens to the shell, so expect this number to keep falling.
+    expect(sites.length).toBe(6);
   });
 
   it.each(sites.map((s) => [s.file.replace(root + '/', ''), s.src] as const))(
