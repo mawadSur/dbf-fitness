@@ -45,7 +45,14 @@ export default function SignUpScreen() {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [touched, setTouched] = useState({ fullName: false, email: false, password: false });
+  const [touched, setTouched] = useState({
+    fullName: false,
+    email: false,
+    password: false,
+    // Its own flag rather than borrowing `touched.password`: a user who fills name and email,
+    // never blurs the password field and taps the disabled button was shown no reason why.
+    terms: false,
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<unknown>(null);
   // Apple guideline 1.2 wants an ACTIVE agreement, so this starts false and gates submit.
@@ -66,10 +73,24 @@ export default function SignUpScreen() {
   const isSubmitDisabled =
     isSubmitting || !submittedName || !email || !password || !agreedToTerms;
 
+  /**
+   * Why the disabled button is disabled.
+   *
+   * The submit button MUST stay disabled until the box is ticked (Apple guideline 1.2 wants an
+   * active agreement), which means a tap on it cannot itself surface the reason. So the error
+   * appears the moment the checkbox becomes the ONLY thing standing in the way — the three
+   * fields are filled and the box is not ticked — and stays visible once the user has touched
+   * the box at all (ticked then unticked).
+   */
+  const termsIsOnlyBlocker = Boolean(submittedName && email && password) && !agreedToTerms;
+  const showTermsError = !agreedToTerms && (touched.terms || termsIsOnlyBlocker);
+
   const handleSubmit = async () => {
+    // `onSubmitEditing` on the password field reaches here even while the button is disabled.
+    if (!agreedToTerms) setTouched((previous) => ({ ...previous, terms: true }));
     if (isSubmitDisabled) return;
     if (errors.fullName || errors.email || errors.password) {
-      setTouched({ fullName: true, email: true, password: true });
+      setTouched({ fullName: true, email: true, password: true, terms: true });
       return;
     }
     Keyboard.dismiss();
@@ -193,8 +214,11 @@ export default function SignUpScreen() {
 
         <TermsCheckbox
           checked={agreedToTerms}
-          onChange={setAgreedToTerms}
-          showError={touched.password && !agreedToTerms}
+          onChange={(next) => {
+            setTouched((previous) => ({ ...previous, terms: true }));
+            setAgreedToTerms(next);
+          }}
+          showError={showTermsError}
           testID="sign-up-terms"
         />
 

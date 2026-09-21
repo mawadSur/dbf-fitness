@@ -4,20 +4,53 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Banner, Heading, Text } from '../components/ui';
 import { useOptionalTheme } from '../theme/ThemeProvider';
 import {
+  checkLegalConfig,
   checkSupabaseConfig,
   CONFIG_PROBLEM_TEXT,
   NOT_CONFIGURED_BODY,
   NOT_CONFIGURED_TITLE,
+  type ConfigProblem,
   type SupabaseConfigVerdict,
 } from './env';
+
+export type ConfigVerdict = { blocked: boolean; problems: readonly ConfigProblem[] };
+
+function isDevBuild(): boolean {
+  return typeof __DEV__ !== 'undefined' && __DEV__;
+}
 
 /** Reads the build's own environment. Split out so tests can pass a verdict directly. */
 export function currentSupabaseVerdict(): SupabaseConfigVerdict {
   return checkSupabaseConfig({
     url: process.env.EXPO_PUBLIC_SUPABASE_URL,
     anonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
-    isDev: typeof __DEV__ !== 'undefined' && __DEV__,
+    isDev: isDevBuild(),
   });
+}
+
+/**
+ * The full shipping verdict: backend config AND the user-visible legal config.
+ *
+ * The legal half is here rather than in `checkSupabaseConfig` because it is a different
+ * failure — the app would work perfectly while linking a reviewer to
+ * `https://REPLACE_WITH_PRIVACY_URL` and mailing abuse reports to a template string. Both
+ * halves end on the same honest screen, which is the only screen a misconfigured build has
+ * any business showing.
+ */
+export function currentConfigVerdict(): ConfigVerdict {
+  const isDev = isDevBuild();
+  const supabase = currentSupabaseVerdict();
+  const legal = checkLegalConfig({
+    privacyUrl: process.env.EXPO_PUBLIC_PRIVACY_URL,
+    termsUrl: process.env.EXPO_PUBLIC_TERMS_URL,
+    supportUrl: process.env.EXPO_PUBLIC_SUPPORT_URL,
+    supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL,
+    isDev,
+  });
+  return {
+    blocked: supabase.blocked || legal.blocked,
+    problems: [...supabase.problems, ...legal.problems],
+  };
 }
 
 /**
@@ -31,17 +64,14 @@ export function currentSupabaseVerdict(): SupabaseConfigVerdict {
  * It renders `null` in dev and in any correctly-configured build, so it costs a healthy launch
  * nothing but one synchronous env read.
  */
-export function ConfigGate({ verdict = currentSupabaseVerdict() }: { verdict?: SupabaseConfigVerdict }) {
-  if (!verdict.blocked) return null;
-  return <NotConfiguredScreen problems={verdict.problems} />;
+export function ConfigGate({ verdict }: { verdict?: ConfigVerdict }) {
+  const resolved = verdict ?? currentConfigVerdict();
+  if (!resolved.blocked) return null;
+  return <NotConfiguredScreen problems={resolved.problems} />;
 }
 
 /** The screen itself; exported so the dev gallery and tests can mount it directly. */
-export function NotConfiguredScreen({
-  problems,
-}: {
-  problems: SupabaseConfigVerdict['problems'];
-}) {
+export function NotConfiguredScreen({ problems }: { problems: readonly ConfigProblem[] }) {
   const { colors } = useOptionalTheme();
   const insets = useSafeAreaInsets();
 

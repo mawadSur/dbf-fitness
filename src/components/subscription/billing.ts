@@ -12,10 +12,13 @@ import { SUPPORT_EMAIL, supportMailto } from '../../config/legal';
  * workout notes is therefore a DIGITAL SERVICE unlocked by an off-app payment. Both stores
  * restrict how such an app may talk about paying:
  *
- *  - Apple App Review Guideline 3.1.1 ("In-App Purchase") and 3.1.3(b) forbid buttons, links
- *    or "other calls to action" that steer users to a purchase mechanism other than IAP,
- *    outside the narrowly-scoped entitlements Apple grants (US "link-out" entitlement, reader
- *    apps, etc.), none of which we have applied for.
+ *  - Apple App Review Guideline 3.1.1 ("In-App Purchase") and the 3.1.3 PREAMBLE (the
+ *    chapeau above 3.1.3(a)-(d), NOT 3.1.3(b), which is "Multiplatform Services"):
+ *      "Apps in this section cannot, within the app, encourage users to use a purchasing
+ *       method other than in-app purchase, except for apps on the United States storefront
+ *       and as set forth in 3.1.1(a) and 3.1.3(a)."
+ *    We have not applied for the US link-out entitlement (3.1.1(a)) and are not a reader or
+ *    multiplatform-service app, so no exception applies to us.
  *    https://developer.apple.com/app-store/review/guidelines/#in-app-purchase
  *  - Google Play's Payments policy carries the same prohibition on steering for in-app
  *    digital purchases.

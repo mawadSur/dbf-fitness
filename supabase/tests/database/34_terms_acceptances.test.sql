@@ -297,7 +297,7 @@ reset role;
 select is(
   (select count(*)::int from public.terms_acceptances where user_id::text like '73400000%'),
   2,
-  'the anon accept_terms call wrote nothing');                                          -- 37
+  'the anon accept_terms call wrote nothing');                                          -- 38
 
 -- ---------------------------------------------------------------------------
 -- G. Privileges and function hardening

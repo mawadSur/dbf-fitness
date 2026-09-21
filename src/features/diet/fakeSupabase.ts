@@ -72,8 +72,25 @@ function makeBuilder(table: string) {
   return builder;
 }
 
+/**
+ * Records every `rpc()` the code under test fires, so a suite can assert on it.
+ * Reset with `fakeRpcCalls.length = 0` alongside `fakeCalls`.
+ */
+export const fakeRpcCalls: { fn: string; args: unknown }[] = [];
+
 export const fakeSupabase = {
   from: (table: string) => makeBuilder(table),
+  /**
+   * Sign-up calls `accept_terms` (Apple guideline 1.2) right after creating the account.
+   * Without this member the stub threw `_client.supabase.rpc is not a function`, which
+   * sign-up swallows as a non-fatal warning — so the suites still passed while the
+   * acceptance write was silently never exercised. Resolving `{ error: null }` keeps the
+   * happy path honest; a suite that cares can push a failure through `fakeRpcCalls`.
+   */
+  rpc: (fn: string, args?: unknown) => {
+    fakeRpcCalls.push({ fn, args });
+    return Promise.resolve({ data: null, error: null });
+  },
   auth: {
     getSession: () => Promise.resolve({ data: { session } }),
     onAuthStateChange: () => ({
