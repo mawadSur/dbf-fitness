@@ -31,10 +31,12 @@ Facts this runbook is built on (verified in the repo on 2026-09-21):
    (`TODO_OWNER: store it somewhere you will still have in a year`).
 3. **Region:** `{{SUPABASE_REGION}}` — pick the region closest to where members live; it is
    permanent and it is quoted in the Privacy Policy §11.
-4. **Plan:** Pro or above. The Free plan pauses projects and has no daily backups — not acceptable
-   for a paid membership product.
-5. Database → Backups: confirm daily backups; enable **Point-in-Time Recovery** if the plan offers
-   it. `TODO_OWNER:` write the retention window down — the Privacy Policy §7 quotes it.
+4. **Plan:** Pro or above. "Free projects are paused after 1 week of inactivity" and the Free plan
+   includes no automatic backups and no point-in-time recovery; Pro includes **daily backups with
+   7-day retention**, with PITR as a paid add-on (https://supabase.com/pricing — verified
+   2026-09-21, re-verify before you buy). A paused project means members cannot sign in.
+5. Database → Backups: confirm daily backups; enable **Point-in-Time Recovery** if you buy the
+   add-on. `TODO_OWNER:` write the retention window down — the Privacy Policy §7 quotes it.
 6. Copy the **project ref** (`{{SUPABASE_PROJECT_REF}}`), the **anon key** and the **service_role
    key** (Settings → API). The service_role key never leaves the owner's password manager and
    **never** goes in `eas.json`, the app, or git.
