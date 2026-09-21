@@ -3,7 +3,11 @@ import { useRef, useState } from 'react';
 import { Keyboard, View, type TextInput } from 'react-native';
 
 import { AuthAlert, AuthBrandHeader, AuthField, AuthSwitchLink } from '../../src/components/auth';
+import { LegalFooter } from '../../src/components/legal/LegalTextLink';
+import { TermsCheckbox } from '../../src/components/legal/TermsCheckbox';
 import { Button, ScreenShell } from '../../src/components/ui';
+import { TERMS_VERSION } from '../../src/config/legal';
+import { acceptTerms } from '../../src/features/legal/api';
 import {
   PASSWORD_MIN_LENGTH,
   errorBannerTitle,
@@ -28,6 +32,8 @@ export default function SignUpScreen() {
   const [touched, setTouched] = useState({ fullName: false, email: false, password: false });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<unknown>(null);
+  // Apple guideline 1.2 wants an ACTIVE agreement, so this starts false and gates submit.
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
 
   // Exactly what the server would store (`left(btrim(name), 120)`), so the
   // profiles_text_bounds CHECK added in 20260919152000 is never reached.
@@ -37,7 +43,8 @@ export default function SignUpScreen() {
     email: validateEmail(email),
     password: validateNewPassword(password),
   };
-  const isSubmitDisabled = isSubmitting || !submittedName || !email || !password;
+  const isSubmitDisabled =
+    isSubmitting || !submittedName || !email || !password || !agreedToTerms;
 
   const handleSubmit = async () => {
     if (isSubmitDisabled) return;
@@ -79,6 +86,18 @@ export default function SignUpScreen() {
       // typed name is best-effort; the raw driver text is never shown either way.
       if (profileError) {
         console.warn('[auth] could not reconcile the profile name', describeSignUpError(profileError));
+      }
+
+      // Record the agreement the user just gave (Apple guideline 1.2).
+      //
+      // NON-FATAL, like the name reconcile above: the account exists and the user HAS agreed, so
+      // failing them here would strand them on a screen whose only retry produces "User already
+      // registered". If this call is lost (offline, email-confirmation flow with no session yet),
+      // `TermsGate` catches it on the next launch and asks again — which is why the gate exists.
+      try {
+        await acceptTerms(TERMS_VERSION);
+      } catch (acceptError) {
+        console.warn('[auth] could not record terms acceptance', describeSignUpError(acceptError));
       }
     }
 
@@ -152,6 +171,13 @@ export default function SignUpScreen() {
           />
         </View>
 
+        <TermsCheckbox
+          checked={agreedToTerms}
+          onChange={setAgreedToTerms}
+          showError={touched.password && !agreedToTerms}
+          testID="sign-up-terms"
+        />
+
         <Button
           testID="sign-up-submit"
           label="Create account"
@@ -167,6 +193,8 @@ export default function SignUpScreen() {
           action="Sign in"
           href="/sign-in"
         />
+
+        <LegalFooter testID="sign-up-legal-footer" />
       </View>
     </ScreenShell>
   );

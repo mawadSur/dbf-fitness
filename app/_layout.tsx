@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { TermsGate } from '../src/features/legal/TermsGate';
 import { queryClient } from '../src/services/queryClient';
 import { bindAuthAutoRefresh } from '../src/services/supabase/autoRefresh';
 import { supabase } from '../src/services/supabase/client';
@@ -128,7 +129,8 @@ function RootNavigator() {
   const signedIn = !!session;
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <>
+      <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
         {/*
@@ -154,7 +156,12 @@ function RootNavigator() {
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
-    </Stack>
+      </Stack>
+      {/* Apple guideline 1.2: existing accounts and terms-version bumps are re-prompted here.
+          It renders AFTER the navigator so its overlay paints on top of every route, and it
+          returns null unless an acceptance is actually outstanding. */}
+      <TermsGate signedIn={signedIn} />
+    </>
   );
 }
 
