@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { StyleSheet } from 'react-native';
 
 import CommunityScreen from '../../../app/(tabs)/community/index';
-import { fetchGroups, fetchRoster, getMemberId } from '../../features/community/api';
+import { fetchGroups, fetchRoster, getMemberId, joinGroup, leaveGroup } from '../../features/community/api';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
@@ -174,6 +174,49 @@ describe('community screen', () => {
     expect(screen.getByLabelText('See groups')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Check again'));
     await waitFor(() => expect(fetchGroups).toHaveBeenCalledTimes(2));
+  });
+
+  it('a join in flight is busy and unpressable, then confirms', async () => {
+    (fetchGroups as jest.Mock).mockResolvedValue(TWO_GROUPS);
+    let settle: () => void = () => undefined;
+    (joinGroup as jest.Mock).mockReturnValue(
+      new Promise<void>((resolve) => {
+        settle = resolve;
+      })
+    );
+    await renderWithQuery(<CommunityScreen />);
+
+    const join = await screen.findByLabelText('Join Night Owls');
+    await fireEvent.press(join);
+
+    // Disabled AND announced busy: the pending state is never colour alone.
+    await waitFor(() =>
+      expect(screen.getByLabelText('Join Night Owls').props.accessibilityState).toMatchObject({
+        disabled: true,
+        busy: true,
+      })
+    );
+    expect(screen.getByTestId('button-spinner')).toBeTruthy();
+    expect((joinGroup as jest.Mock).mock.calls).toHaveLength(1);
+
+    // A second press while it is in flight must not fire a second join.
+    await fireEvent.press(screen.getByLabelText('Join Night Owls'));
+    expect((joinGroup as jest.Mock).mock.calls).toHaveLength(1);
+
+    await act(async () => {
+      settle();
+    });
+    expect(await screen.findByText('Joined Night Owls.')).toBeTruthy();
+  });
+
+  it('a failed leave says so inline and leaves the group joined', async () => {
+    // An unclassifiable failure falls back to the screen's own sentence.
+    (leaveGroup as jest.Mock).mockRejectedValue(new Error('boom'));
+    await renderWithQuery(<CommunityScreen />);
+
+    await fireEvent.press(await screen.findByLabelText('Leave Morning Crew'));
+    expect(await screen.findByText('Could not leave Morning Crew.')).toBeTruthy();
+    expect(screen.getByLabelText('Leave Morning Crew')).toBeTruthy();
   });
 
   it('shows a skeleton — never a bare spinner — while the first load is slow', async () => {

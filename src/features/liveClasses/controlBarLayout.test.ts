@@ -1,6 +1,21 @@
-import { shouldStackControls, STACK_FONT_SCALE } from './controlBarLayout';
+import { shouldStackControls, STACK_FONT_SCALE, toggleWidthNeeded } from './controlBarLayout';
+
+/** Footer inner width = screen width minus the 16pt gutter on each side. */
+const inner = (screenWidth: number) => screenWidth - 32;
 
 describe('shouldStackControls', () => {
+  it('keeps the two toggles in a row on a 390pt and a 412pt phone', () => {
+    expect(shouldStackControls(1, inner(390))).toBe(false);
+    expect(shouldStackControls(1, inner(412))).toBe(false);
+    expect(shouldStackControls(1, inner(1280))).toBe(false);
+  });
+
+  it('stacks on a 360pt phone, where "Camera off" cannot share the row', () => {
+    // The measured advance is what proves this, not a guessed breakpoint.
+    expect(toggleWidthNeeded(1) * 2 + 8).toBeGreaterThan(inner(360));
+    expect(shouldStackControls(1, inner(360))).toBe(true);
+  });
+
   it('keeps three controls in a row at default and mildly enlarged text', () => {
     expect(shouldStackControls(1)).toBe(false);
     expect(shouldStackControls(1.15)).toBe(false);

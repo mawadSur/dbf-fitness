@@ -47,7 +47,6 @@ export default function LiveScheduleScreen() {
   const memberQuery = useQuery({ queryKey: ['liveClasses', 'me'], queryFn: fetchCurrentMember });
   const subscription = useSubscriptionState();
 
-  const classes = data ?? [];
   const info = subscription.data ?? null;
   const canOpen = canOpenClassFromList(info);
   const role = memberQuery.data?.role;
@@ -55,7 +54,7 @@ export default function LiveScheduleScreen() {
   const myId = memberQuery.data?.id ?? null;
   const showSkeleton = useDelayedVisible(isLoading);
 
-  const rows = useMemo(() => buildScheduleRows(classes, now), [classes, now]);
+  const rows = useMemo(() => buildScheduleRows(data ?? [], now), [data, now]);
 
   const goBack = useCallback(
     () => (router.canGoBack() ? router.back() : router.replace('/community')),

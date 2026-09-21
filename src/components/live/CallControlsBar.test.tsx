@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react-native';
+import * as RN from 'react-native';
 import { PixelRatio, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -57,7 +58,7 @@ describe('CallControlsBar', () => {
     }
   });
 
-  it('lays the three controls in a row at normal text size', async () => {
+  it('pairs the two toggles in a row at normal text size', async () => {
     const scale = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1);
     try {
       await renderBar();
@@ -70,7 +71,43 @@ describe('CallControlsBar', () => {
     }
   });
 
-  it('stacks the three controls at 130% text so they cannot squash on a 360pt row', async () => {
+  it('keeps Leave out of the toggle row and full width, so no label has to wrap', async () => {
+    // Three labelled controls abreast wrapped "Camera off" mid-word on a 390pt
+    // phone; Leave owns the row below, where the destructive action is also
+    // harder to hit by accident.
+    await renderBar();
+    const leave = screen.getByTestId('call-controls-leave');
+    expect(leave).toBeTruthy();
+    const row = screen.getByTestId('call-controls-row');
+    const inRow = (node: unknown): boolean => {
+      let current = (node as { parent?: unknown }).parent as { parent?: unknown } | undefined;
+      while (current) {
+        if (current === row) return true;
+        current = current.parent as { parent?: unknown } | undefined;
+      }
+      return false;
+    };
+    expect(inRow(leave)).toBe(false);
+    expect(inRow(screen.getByLabelText('Mute my microphone'))).toBe(true);
+    expect(inRow(screen.getByLabelText('Turn my camera off'))).toBe(true);
+  });
+
+  it('stacks the toggles on a 360pt phone, where "Camera off" would wrap mid-word', async () => {
+    const dims = jest
+      .spyOn(RN, 'useWindowDimensions')
+      .mockReturnValue({ width: 360, height: 640, scale: 2, fontScale: 1 });
+    try {
+      await renderBar();
+      const row = StyleSheet.flatten(screen.getByTestId('call-controls-row').props.style) as {
+        flexDirection?: string;
+      };
+      expect(row.flexDirection).toBe('column');
+    } finally {
+      dims.mockRestore();
+    }
+  });
+
+  it('stacks the toggles at 130% text so they cannot squash on a 360pt row', async () => {
     const scale = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(1.3);
     try {
       await renderBar();

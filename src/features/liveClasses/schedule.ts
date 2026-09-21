@@ -1,5 +1,4 @@
-import type { IconName } from '../../components/ui';
-import type { BadgeTone } from '../../components/ui';
+import type { BadgeTone, IconName } from '../../components/ui';
 import { displayStateOf, type LiveClassDisplayState, type LiveClassStatus } from './status';
 
 export type ScheduleSectionId = 'live' | 'upcoming' | 'past';

@@ -426,7 +426,8 @@ describe('schedule class form', () => {
 
     await fireEvent.press(await screen.findByLabelText('Schedule class'));
     expect(await screen.findByText('Enter a class title.')).toBeTruthy();
-    expect(screen.getByText(/YYYY-MM-DD/, { exact: false })).toBeTruthy();
+    // Plain words, matching the field hint — no format jargon in member-facing copy.
+    expect(screen.getByText('Use year-month-day, like 2026-10-03.')).toBeTruthy();
     expect(createLiveClass).not.toHaveBeenCalled();
 
     await fireEvent.changeText(screen.getByLabelText('Class title'), 'Sunrise Mobility');
