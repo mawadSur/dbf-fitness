@@ -4,9 +4,13 @@
 > a lawyer in `{{GOVERNING_LAW}}` review it before publishing at `{{TERMS_URL}}`.
 >
 > **Why this document matters for the stores.** Apple App Review Guideline 1.2 requires apps with
-> user-generated content to publish terms with a zero-tolerance policy for objectionable content and
-> abusive users, plus in-app reporting, blocking and published contact information
-> (https://developer.apple.com/app-store/review/guidelines/ — re-verify at submission). Google Play's
+> user-generated content to include "a method for filtering objectionable material from being posted
+> to the app", "a mechanism to report offensive content and timely responses to concerns", "the
+> ability to block abusive users from the service" and "published contact information so users can
+> easily reach you" (https://developer.apple.com/app-store/review/guidelines/ — quoted verbatim,
+> re-verified 2026-09-21, re-verify at submission). The guideline text does **not** itself use the
+> words "zero tolerance" or mandate a EULA — that is App Review's standard ask when it rejects a UGC
+> app under 1.2, so section 4 below carries a zero-tolerance clause anyway. Google Play's
 > User Generated Content policy requires "terms of use and/or user policy" that users accept, an
 > in-app reporting and blocking system, and a moderation process
 > (https://support.google.com/googleplay/android-developer/answer/9876937 — re-verify at submission).
@@ -101,7 +105,7 @@ has been reviewed.
 
 We may suspend or terminate your access immediately if you break these Terms, if your membership
 ends, or if we must do so by law. You may stop using the app at any time and delete your account in
-the app (see 11). Sections 9, 10, 12, 13 and 14 survive termination.
+the app (see 11). Sections 6, 9, 12, 13, 14, 15 and 16 survive termination.
 
 ---
 
@@ -147,7 +151,7 @@ treatment, and no coach is acting as your doctor.**
 - `TODO_OWNER — DECISION NEEDED BEFORE SUBMISSION:` the app currently contains a "Renew now" button
   that opens an external billing page (`EXPO_PUBLIC_BILLING_URL`, `src/features/liveClasses/billing.ts`).
   On iOS, linking out to buy digital content can breach App Review Guidelines 3.1.1/3.1.3. See
-  `docs/store/app-store-connect.md` §"Payments risk" before you ship; the safe default is to leave
+  `docs/store/app-store-connect.md` §2 (Payments) before you ship; the safe default is to leave
   that URL unset on iOS so the app only says "Contact your coach to renew".
 
 ## 11. Your account and deletion
@@ -221,7 +225,8 @@ the new Terms.
 
 | Requirement | Clause here | Implemented in the app |
 |---|---|---|
-| Apple 1.2: terms with zero tolerance for objectionable content/abusive users | 4 | — |
+| Apple 1.2: zero-tolerance policy for objectionable content/abusive users (App Review's standard ask, not literal guideline text) | 4 | — |
+| Apple 1.2: "a method for filtering objectionable material from being posted to the app" | 4 (prohibited content), 6 (removal) | **No automated filter exists** (verified 2026-09-21). Structural controls only: private groups, known members, staff-only report text, coach-hosted classes — see `docs/store/app-store-connect.md` §6a |
 | Apple 1.2 / Play UGC: mechanism to report offensive content | 5 | Report action on the community roster (`src/features/community/*`, `moderation_reports` table) |
 | Apple 1.2 / Play UGC: ability to block abusive users | 5 | Block action on the community roster (`user_blocks` table, `20260919130000_community_blocks_and_roster.sql`) |
 | Apple 1.2: timely responses to concerns | 5 (24 hours) | staff review queue — **UNVERIFIED as a process**: the owner must actually staff it |

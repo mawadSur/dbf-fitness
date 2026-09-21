@@ -174,10 +174,11 @@ Store rating and the Privacy Policy (`{{MINIMUM_AGE}}`, recommended 16+).
 
 ## 6. Target audience and content
 
-- **Target age groups:** `{{MINIMUM_AGE}}`+ only (recommended: **18 and over**, or 16–17 and 18+ if
-  the owner wants 16+). **Do not tick any age band below 13** — that pulls the app into the
-  Families policy and Designed for Families requirements, which this app cannot meet (live video
-  with adults, UGC, no parental controls).
+- **Target age groups:** `{{MINIMUM_AGE}}`+ only. With the recommended minimum of **16**, tick
+  **16–17** and **18 and over** and nothing else; with a minimum of 18, tick only **18 and over**.
+  **Do not tick any age band below 13** — that pulls the app into the Families policy and Designed
+  for Families requirements, which this app cannot meet (live video with adults, UGC, no parental
+  controls).
 - **Could the app unintentionally appeal to children?** No — it is a private gym-member app; the
   store listing shows adults training.
 - **Ads:** none.
@@ -267,9 +268,14 @@ all-files access, `QUERY_ALL_PACKAGES` or `AD_ID`.
 
 ## 10. User-generated content policy compliance
 
-Play's UGC policy requires an "in-app system for reporting and blocking objectionable UGC and
-users", terms of use accepted by users, and a definition of prohibited content
-(https://support.google.com/googleplay/android-developer/answer/9876937 — re-verify at submission).
+Play's UGC policy requires moderation that (verbatim, re-verified 2026-09-21 at
+https://support.google.com/googleplay/android-developer/answer/9876937 — re-verify at submission):
+"Requires users accept the app's terms of use and/or user policy before users can create or upload
+UGC"; "Defines objectionable content and behaviors … and prohibits them in the app's terms of use or
+user policies"; "Conducts UGC moderation, as is reasonable and consistent with the type of UGC
+hosted by the app. This includes providing an in-app system for reporting and blocking objectionable
+UGC and users, and taking action against UGC or users where appropriate"; "Provides safeguards to
+prevent in-app monetization from encouraging objectionable user behavior".
 
 | Requirement | How DBF Fitness meets it |
 |---|---|
@@ -279,6 +285,8 @@ users", terms of use accepted by users, and a definition of prohibited content
 | Terms of use that users accept, with prohibited content defined | `docs/legal/terms-of-service.md` §4–7. **UNVERIFIED / `TODO_OWNER:`** the sign-up screen does not link to the Terms and Privacy Policy today — the compliance-code lane must add that link before submission |
 | Published contact information | `{{SUPPORT_EMAIL}}` on the support page and in the listing |
 | Content is private, not public | groups are visible only to a coach's own members (row-level security) |
+| Safeguards against monetization encouraging objectionable behaviour | nothing in the app is monetised: no IAP, no ads, no gifting, no rewards, no leaderboard prizes; membership is paid to the gym outside the app |
+| Proactive filtering of objectionable material (Apple 1.2 asks for this explicitly; Play asks for moderation "as is reasonable") | **no automated filter exists** — structural controls only (private groups, known members, staff-only report text, coach-hosted classes). See `docs/store/app-store-connect.md` §6a |
 
 ---
 

@@ -165,7 +165,7 @@ supabase functions list          # [VERIFY] 4 functions, all ACTIVE, verify_jwt 
 ```bash
 # 401 without a token
 curl -i -X POST "https://{{SUPABASE_PROJECT_REF}}.supabase.co/functions/v1/agora-rtc-token" \
-  -H "apikey: {{ANON_KEY}}" -H "content-type: application/json" -d '{"class_id":"…"}'
+  -H "apikey: {{PROD_ANON_KEY}}" -H "content-type: application/json" -d '{"class_id":"…"}'
 # expect 401 {"error":"unauthorized"}
 ```
 
@@ -362,8 +362,8 @@ Android:
   pushes to Android.
 - **Play service account JSON** for `eas submit` — Play Console → Setup → API access → create a
   service account with "Release manager" rights, download the JSON, and store it at the path in
-  `eas.json` (`./google-play-service-account.json`) **outside git** (add it to `.gitignore` —
-  `TODO_OWNER:` verify it is ignored before the first commit of it).
+  `eas.json` (`./google-play-service-account.json`). That filename is already in `.gitignore`
+  (line 53, verified 2026-09-21) — keep it that way and never commit the key.
 
 ## B4. Build — [RUN]
 
@@ -475,7 +475,8 @@ Collect these before starting; the runbook stops without them.
 
 **Supabase:** `{{SUPABASE_PROJECT_REF}}`, `{{SUPABASE_REGION}}`, `{{PROD_ANON_KEY}}`, the
 service_role key (owner's vault only), `{{EMAIL_PROVIDER}}` SMTP credentials, `{{SITE_URL}}`,
-backup/PITR retention, `{{MIN_PASSWORD_LENGTH}}`.
+backup/PITR retention, `{{MIN_PASSWORD_LENGTH}}`, `{{ACCOUNT_DELETION_URL}}` (the web page Play's
+Data safety form asks for — the support page covers it).
 
 **Third-party keys:** `{{AGORA_APP_ID}}`, `{{AGORA_APP_CERTIFICATE}}`, `{{DEEPGRAM_API_KEY}}`,
 `{{ANTHROPIC_API_KEY}}`, optional `{{SENTRY_DSN}}`, optional `{{BILLING_URL}}`.
@@ -489,6 +490,9 @@ on-call window.
 key, the 512 px icon, the 1024 x 500 feature graphic and phone screenshots.
 
 **Expo:** Expo account, `{{EAS_PROJECT_ID}}`.
+
+**Release:** `{{CLOSED_TEST_TESTERS}}` (how many closed testers, if Play asks) and `{{YEAR}}` for the
+App Store copyright line.
 
 **People:** `{{ADMIN_USER_UUID}}`, each coach UUID and bio, the demo account UUIDs.
 

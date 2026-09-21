@@ -5,9 +5,12 @@
 > supply it; never invent these.
 >
 > **Every policy statement below cites the official Apple page it came from. Re-verify each one at
-> submission** — Apple changes the guidelines and the questionnaires frequently (the age-rating
-> questionnaire changed in 2025 and new answers became mandatory for new submissions in September
-> 2026).
+> submission** — Apple changes the guidelines and the questionnaires frequently. The age-rating
+> questionnaire was replaced in 2025 and Apple's deadline for answering the updated questions
+> ("by January 31, 2026, to avoid an interruption when submitting your app updates in App Store
+> Connect", https://developer.apple.com/news/upcoming-requirements/?id=07242025a — re-verified
+> 2026-09-21) has **already passed**, so the new questionnaire must be answered for this app before
+> its first submission.
 
 - App: **DBF Fitness** — bundle id `com.dbffitness.app`
 - Publisher: `{{LEGAL_ENTITY}}` (company Apple Developer Program account, already held)
@@ -178,10 +181,12 @@ Decisions worth recording:
 
 Apple replaced the old questionnaire: the ratings are now **4+, 9+, 13+, 16+, 18+**, with new
 sections for In-App Controls, Capabilities, Medical or Wellness topics and Violent themes
-(https://developer.apple.com/news/?id=ks775ehf). Responses to the updated questions are required
-when submitting new apps from **September 2026**
-(https://developer.apple.com/news/upcoming-requirements/?id=07242025a — re-verify at submission;
-this is live now).
+(https://developer.apple.com/news/?id=ks775ehf). Apple's stated deadline for answering the updated
+questions was **January 31, 2026** — "Provide responses to the updated age rating questions for each
+of your apps by January 31, 2026, to avoid an interruption when submitting your app updates in App
+Store Connect" (https://developer.apple.com/news/upcoming-requirements/?id=07242025a — re-verified
+2026-09-21, re-verify at submission). That date has passed, so answer the new questionnaire in App
+Store Connect → App Information before the first submission or the submission will be interrupted.
 
 | Question area | Answer | Reasoning |
 |---|---|---|
@@ -266,6 +271,11 @@ MEMBERSHIPS AND PAYMENTS
   The demo member account is marked active, so the reviewer is never blocked.
 
 USER-GENERATED CONTENT (Guideline 1.2)
+  - Filtering: the app is not public or anonymous. Accounts are created for known gym members,
+    every member is attached to a named coach, and content is visible only inside that coach's
+    group - never to the public. Free-text input is limited to a member's own display name and the
+    detail field of an abuse report (max 500 characters), which only DBF staff can read. Live
+    classes are hosted by a DBF coach who can remove a participant.
   - Report: Community tab -> open a group -> a person's row -> Report -> pick a reason
     (Harassment / Spam / Inappropriate content / Other) -> send.
   - Block: same row -> Block -> "Yes, block". The person disappears from the roster immediately.
@@ -292,6 +302,27 @@ Support: TODO_OWNER_SUPPORT_URL
 `TODO_OWNER:` create the two demo accounts **on production** with the SQL in
 `docs/deploy/production.md` §A9, keep them active past the review, and never point the reviewer at
 a local or staging backend.
+
+### 6a. Guideline 1.2 — the four precautions, checked one by one
+
+Guideline 1.2 verbatim (re-verified 2026-09-21 at
+https://developer.apple.com/app-store/review/guidelines/ — re-verify at submission): "apps with
+user-generated content or social networking services must include: • A method for filtering
+objectionable material from being posted to the app • A mechanism to report offensive content and
+timely responses to concerns • The ability to block abusive users from the service • Published
+contact information so users can easily reach you".
+
+Note: the guideline text itself does **not** use the words "zero tolerance" and does not literally
+require a EULA. That wording comes from App Review's rejection letters for UGC apps, and Apple's
+Terms of Service template for 1.2 rejections asks for it — so `docs/legal/terms-of-service.md` §4
+carries a zero-tolerance clause anyway. Do not claim the guideline says something it does not.
+
+| Precaution | Status in DBF Fitness |
+|---|---|
+| Filtering objectionable material before it is posted | **WEAKEST POINT — no automated filter exists in the code** (no profanity/word list, no image or audio moderation; verified by grep on 2026-09-21). The compensating controls are structural: no public or anonymous surface, accounts are created for known gym members, content is scoped to one coach's group by row-level security, the only free-text a member can type is their display name and an abuse-report detail field (≤ 500 chars) readable only by staff, and a live class is hosted by a coach who can remove a participant. Explain exactly this in the review notes (§6). `TODO_OWNER:` if App Review pushes back, the cheapest additions are a display-name word filter and a coach "remove from class" control |
+| Mechanism to report offensive content + timely response | Report action on every roster row; 24-hour action commitment in the Terms, on the support page and in the review notes |
+| Ability to block abusive users | Block action on every roster row (`user_blocks`); instant and user-controlled |
+| Published contact information | `{{SUPPORT_EMAIL}}` on `{{SUPPORT_URL}}`, in the Terms §18 and in the listing |
 
 ---
 
@@ -348,8 +379,8 @@ Do these in order. Anything marked **owner** cannot be done by the build team.
    public pages (content in `docs/legal/`).
 5. Fill App Information (§1), Pricing (Free), and Availability.
 6. Complete **App Privacy** (§3) and publish it.
-7. Complete the **age rating** questionnaire (§4) — mandatory for new submissions since
-   September 2026.
+7. Complete the **updated age rating** questionnaire (§4) — Apple's answer deadline (31 January
+   2026) has passed, so an unanswered questionnaire interrupts the submission.
 8. Confirm the payments decision in §2 (`EXPO_PUBLIC_BILLING_URL` unset for the iOS production
    profile unless the owner decides otherwise).
 9. **owner** — create the demo member and coach accounts on the production backend and schedule a
@@ -373,7 +404,7 @@ Do these in order. Anything marked **owner** cannot be done by the build team.
 | Risk | Mitigation |
 |---|---|
 | 3.1.3(d) says one-to-many real-time services need IAP | ship with no purchase surface at all; explain the gym-membership model in the review notes; be ready to add IAP or drop live classes on iOS (§2) |
-| 1.2 UGC requirements | Report + Block are in the app, the Terms carry a zero-tolerance clause, the support page publishes contact details, and we commit to 24-hour action — all three documents say the same thing |
+| 1.2 UGC requirements | Report + Block are in the app, the Terms carry a zero-tolerance clause, the support page publishes contact details, and we commit to 24-hour action — all three documents say the same thing. **The "filtering" precaution has no automated implementation**; §6a explains the structural controls to give App Review and the cheapest fixes if they object |
 | Reviewer cannot join a live class | scheduled daily demo class + an on-call window in the notes |
 | Camera/mic prompts look unexplained | `NSCameraUsageDescription` / `NSMicrophoneUsageDescription` already explain the live-class purpose (`app.json`) |
 | Health claims | disclaimer in the app, in the Terms and in the description |
