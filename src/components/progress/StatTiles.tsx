@@ -5,14 +5,12 @@ import { Card } from '../ui/Card';
 import { Skeleton } from '../ui/Skeleton';
 import { Text } from '../ui/Typography';
 
+import { shouldStack } from './fontScale';
+
 export type StatTile = { label: string; value: string };
 
-/** Above this the tiles stack one per row (design system §9, 3+ in a row). */
-export const STACK_FONT_SCALE = 1.3;
-
-export function shouldStackTiles(fontScale: number): boolean {
-  return fontScale >= STACK_FONT_SCALE;
-}
+/** Re-exported so the tiles' own tests keep naming what they assert. */
+export { STACK_FONT_SCALE, shouldStack as shouldStackTiles } from './fontScale';
 
 /**
  * The stat row on the calendar and effort screens.
@@ -24,7 +22,7 @@ export function shouldStackTiles(fontScale: number): boolean {
  */
 export function StatTiles({ tiles, testID }: { tiles: readonly StatTile[]; testID?: string }) {
   const { tokens } = useOptionalTheme();
-  const stacked = shouldStackTiles(PixelRatio.getFontScale());
+  const stacked = shouldStack(PixelRatio.getFontScale());
 
   return (
     <View
@@ -59,7 +57,7 @@ export function StatTiles({ tiles, testID }: { tiles: readonly StatTile[]; testI
  */
 export function StatTilesSkeleton({ count = 4 }: { count?: number }) {
   const { tokens } = useOptionalTheme();
-  const stacked = shouldStackTiles(PixelRatio.getFontScale());
+  const stacked = shouldStack(PixelRatio.getFontScale());
 
   return (
     <View

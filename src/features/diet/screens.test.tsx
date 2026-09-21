@@ -445,7 +445,7 @@ describe('EffortScreen', () => {
       ])
     );
     await renderScreen(<EffortScreen />);
-    await screen.findByText('Effort Leaderboard');
+    await screen.findByText('Effort leaderboard');
     const rows = await screen.findAllByLabelText(/^Rank \d/);
     expect(rows.map((row) => row.props.accessibilityLabel)).toEqual([
       'Rank 1, Cy, 2 completed, average effort 9/10',
@@ -458,8 +458,11 @@ describe('EffortScreen', () => {
     setTable('member_workout_stats', () => ok([stat('a', 8)]));
     setTable('profiles', () => ok([{ id: 'a', full_name: 'Alex' }]));
     await renderScreen(<EffortScreen />);
-    expect(await screen.findByText('Your Effort')).toBeTruthy();
-    expect(screen.getByText('8/10')).toBeTruthy();
+    expect(await screen.findByText('Your effort')).toBeTruthy();
+    expect(screen.getByLabelText('Average effort 8 of 10')).toBeTruthy();
+    // The score is the ring's big number now, not a tile repeating "8/10".
+    expect(screen.getByTestId('effort-ring')).toBeTruthy();
+    expect(screen.getByText('8')).toBeTruthy();
   });
 
   it('Back uses history, or falls back home on a cold start', async () => {
@@ -483,7 +486,7 @@ describe('EffortScreen', () => {
     expect(await screen.findByText('Could not load effort data.')).toBeTruthy();
     expect(screen.queryByText('stats down')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('No effort data yet.')).toBeTruthy();
+    expect(await screen.findByText('No effort scores yet')).toBeTruthy();
   });
 });
 
@@ -496,7 +499,7 @@ describe('EffortReviewScreen', () => {
     expect(mockBack).toHaveBeenCalled();
   });
 
-  it('coach scores with 44pt selectable chips and the score is persisted', async () => {
+  it('coach scores with 44pt selectable buttons and the score is persisted', async () => {
     setTable('profiles', (ops) =>
       ops.filters.some(([col]) => col === 'id') &&
       ops.filters.length === 1 &&
@@ -523,7 +526,9 @@ describe('EffortReviewScreen', () => {
     const seven = await screen.findByRole('button', {
       name: 'Score Riley With A Very Long Name 7 out of 10',
     });
-    expect(seven.props.className ?? '').toContain('h-11 w-11');
+    const box = StyleSheet.flatten(seven.props.style);
+    expect(box.minWidth).toBeGreaterThanOrEqual(44);
+    expect(box.minHeight).toBeGreaterThanOrEqual(44);
     expect(
       screen.getByRole('button', {
         name: 'Score Riley With A Very Long Name 4 out of 10',
@@ -539,7 +544,16 @@ describe('EffortReviewScreen', () => {
 });
 
 describe('CalendarScreen', () => {
-  it('has no duplicate in-body title and shows stats plus history', async () => {
+  // The grid is keyed to the UTC clock, so the fixture has to live in the month
+  // the screen will actually open on. The 15th is in every month and is not
+  // today often enough to matter — the label regex tolerates it either way.
+  const midMonth = () => {
+    const now = new Date();
+    const month = `${now.getUTCMonth() + 1}`.padStart(2, '0');
+    return `${now.getUTCFullYear()}-${month}-15T12:00:00Z`;
+  };
+
+  it('has no duplicate in-body title and shows stats plus the month grid', async () => {
     setTable('member_workout_stats', () =>
       ok({
         current_streak: 4,
@@ -549,28 +563,26 @@ describe('CalendarScreen', () => {
       })
     );
     setTable('workout_completions', () =>
-      ok([
-        {
-          id: 'w1',
-          status: 'completed',
-          effort_score: 8,
-          completed_at: '2026-09-18T12:00:00Z',
-        },
-      ])
+      ok([{ id: 'w1', status: 'completed', effort_score: 8, completed_at: midMonth() }])
     );
     await renderScreen(<CalendarScreen />);
     expect(await screen.findByText('4d')).toBeTruthy();
     expect(screen.getByText('8.4/10')).toBeTruthy();
-    expect(screen.getByText('History')).toBeTruthy();
+    expect(screen.getByTestId('month-grid')).toBeTruthy();
     expect(screen.queryByText('Calendar')).toBeNull();
-    expect(screen.getByLabelText(/Completed, effort 8 out of 10$/)).toBeTruthy();
+    // The "Missed" tile is gone on purpose: nothing ever writes a missed row.
+    expect(screen.queryByText('Missed')).toBeNull();
+    expect(screen.getByText('This month')).toBeTruthy();
+    expect(
+      screen.getByLabelText(/15 \w+, (today, )?workout completed, effort 8 out of 10/)
+    ).toBeTruthy();
   });
 
   it('shows the empty history message', async () => {
     setTable('member_workout_stats', () => ok(null));
     setTable('workout_completions', () => ok([]));
     await renderScreen(<CalendarScreen />);
-    expect(await screen.findByText('No workouts logged yet.')).toBeTruthy();
+    expect(await screen.findByText('No workouts logged yet')).toBeTruthy();
   });
 
   it('error state offers Try again that refetches both queries', async () => {
@@ -590,6 +602,6 @@ describe('CalendarScreen', () => {
     setSession(null);
     setTable('workout_completions', () => ok([]));
     await renderScreen(<CalendarScreen />);
-    expect(await screen.findByText('No workouts logged yet.')).toBeTruthy();
+    expect(await screen.findByText('No workouts logged yet')).toBeTruthy();
   });
 });

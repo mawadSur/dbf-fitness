@@ -217,7 +217,7 @@ export function dayCellLabel(cell: DayCell): string {
   if (cell.isCompleted) {
     const scored = cell.completions.find((row) => row.effortScore != null);
     parts.push('workout completed');
-    if (scored) parts.push(effortLabel(scored.effortScore));
+    parts.push(effortLabel(scored ? scored.effortScore : null));
   } else {
     parts.push('no workout logged');
   }
