@@ -59,13 +59,13 @@ describe('every KeyboardAvoidingView call site', () => {
     .filter(({ src }) => /<KeyboardAvoidingView\b/.test(src));
 
   it('finds the known call sites (guards against this scan going blind)', () => {
-    // The scan must still see the design-system shell, which is where every
-    // redesigned screen now gets its keyboard handling from.
+    // Screens migrated onto the design system get keyboard avoidance from
+    // `ScreenShell keyboardAvoiding`, so the number of RAW call sites shrinks as
+    // the redesign lands. A fixed count would only record how far that has got;
+    // what must never happen is the scan finding nothing (which would make every
+    // assertion below pass vacuously) or losing the shell itself.
     const files = sites.map((s) => s.file.replace(root + '/', ''));
     expect(files).toContain('src/components/ui/ScreenShell.tsx');
-    // A lower bound, not an exact count: stage 2 keeps folding screens into
-    // `ScreenShell` (the two `app/(auth)` screens went first), so an exact number
-    // would only record how far the migration has got.
     expect(sites.length).toBeGreaterThanOrEqual(2);
     // Whatever is left, no screen may hand-roll the behavior — asserted per file below.
     expect(files.every((file) => /\.tsx$/.test(file))).toBe(true);
