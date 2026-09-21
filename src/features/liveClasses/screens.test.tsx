@@ -152,7 +152,7 @@ describe('live class screen', () => {
     (fetchLiveClass as jest.Mock).mockResolvedValue(liveClass());
     await renderWithQuery(<ClassScreen />);
 
-    await fireEvent.press(await screen.findByText('Join'));
+    await fireEvent.press(await screen.findByText('Join class'));
 
     expect(await screen.findByText('Camera preview (mock)')).toBeTruthy();
     // Once as the local video tile, once in the presence name list.
@@ -161,7 +161,7 @@ describe('live class screen', () => {
     expect(screen.getByText('In this class (2)')).toBeTruthy();
 
     await fireEvent.press(screen.getByText('Leave'));
-    expect(await screen.findByText('Join')).toBeTruthy();
+    expect(await screen.findByText('Join class')).toBeTruthy();
     expect(screen.queryByText('Camera preview (mock)')).toBeNull();
   });
 
@@ -170,7 +170,7 @@ describe('live class screen', () => {
     (fetchLiveClass as jest.Mock).mockResolvedValue(liveClass());
     await renderWithQuery(<ClassScreen />);
 
-    await fireEvent.press(await screen.findByText('Join'));
+    await fireEvent.press(await screen.findByText('Join class'));
 
     expect(await screen.findByText(/Participant list unavailable/)).toBeTruthy();
     // The rest of the screen still works: the video tile and Leave are both there, and the
@@ -189,7 +189,7 @@ describe('live class screen', () => {
     await renderWithQuery(<ClassScreen />);
 
     expect(await screen.findByText(message)).toBeTruthy();
-    await fireEvent.press(screen.getByText('Join'));
+    await fireEvent.press(screen.getByText('Join class'));
     expect(screen.queryByText('Camera preview (mock)')).toBeNull();
   });
 
