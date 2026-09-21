@@ -15,6 +15,27 @@
 > in-app reporting and blocking system, and a moderation process
 > (https://support.google.com/googleplay/android-developer/answer/9876937 — re-verify at submission).
 > Sections 4–7 below are written to satisfy both.
+>
+> **Engineering note on §10 (not part of the published text).** An earlier draft carried a
+> `TODO_OWNER` *inside* §10 describing a "Renew now" button that opened
+> `EXPO_PUBLIC_BILLING_URL`. That note has been removed from the body — §10 is destined for the
+> public `{{TERMS_URL}}` and a developer TODO naming an env var and a source file does not belong
+> in a published legal document. It was also out of date. The current state, on branch
+> `store/l1b`:
+> - The external billing link is governed by `billingLinkAllowed()`
+>   (`EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK`), which **defaults to false**, and
+>   `EXPO_PUBLIC_BILLING_URL` has been removed from the preview and production profiles in
+>   `eas.json`. With the flag off the subscription surfaces show the neutral `MANAGED_BY_DBF`
+>   copy — *"Your membership is managed by DBF. Contact your coach or DBF to renew."*
+>   (`src/components/subscription/billing.ts`) — with no purchase call to action. §10's wording
+>   matches that copy.
+> - **Known gap, must be closed or accepted before submission:** the flag governs only
+>   `src/components/subscription/**`. `src/features/liveClasses/billing.ts`,
+>   `src/components/live/SubscriptionBlockedPanel.tsx`, `src/components/live/GraceNotice.tsx` and
+>   `src/components/coaching/SubscriptionCard.tsx` still read `EXPO_PUBLIC_BILLING_URL` directly
+>   and would render "Subscribe" / "Renew now" external-link CTAs if that variable were ever set.
+>   Today it is set nowhere, which is the only reason the build is compliant. See
+>   `docs/store/app-store-connect.md` §2 (Payments).
 
 **Effective date:** `{{EFFECTIVE_DATE}}`
 **Provider:** `{{LEGAL_ENTITY}}`, `{{REGISTERED_ADDRESS}}` ("DBF", "we", "us")
@@ -148,11 +169,9 @@ treatment, and no coach is acting as your doctor.**
 - Prices, billing cycles, refunds, cancellations and any disputes about payment are handled under
   your DBF membership agreement with `{{LEGAL_ENTITY}}` — `TODO_OWNER: link or attach the membership
   agreement/refund policy`, not these Terms.
-- `TODO_OWNER — DECISION NEEDED BEFORE SUBMISSION:` the app currently contains a "Renew now" button
-  that opens an external billing page (`EXPO_PUBLIC_BILLING_URL`, `src/features/liveClasses/billing.ts`).
-  On iOS, linking out to buy digital content can breach App Review Guidelines 3.1.1/3.1.3. See
-  `docs/store/app-store-connect.md` §2 (Payments) before you ship; the safe default is to leave
-  that URL unset on iOS so the app only says "Contact your coach to renew".
+- The app itself will not send you to a payment page. Where your membership needs renewing, the app
+  says so and points you at DBF: *"Your membership is managed by DBF. Contact your coach or DBF to
+  renew."*
 
 ## 11. Your account and deletion
 
@@ -226,13 +245,13 @@ the new Terms.
 | Requirement | Clause here | Implemented in the app |
 |---|---|---|
 | Apple 1.2: zero-tolerance policy for objectionable content/abusive users (App Review's standard ask, not literal guideline text) | 4 | — |
-| Apple 1.2: "a method for filtering objectionable material from being posted to the app" | 4 (prohibited content), 6 (removal) | **No automated filter exists** (verified 2026-09-21). Structural controls only: private groups, known members, staff-only report text, coach-hosted classes — see `docs/store/app-store-connect.md` §6a |
-| Apple 1.2 / Play UGC: mechanism to report offensive content | 5 | Report action on the community roster (`src/features/community/*`, `moderation_reports` table) |
-| Apple 1.2 / Play UGC: ability to block abusive users | 5 | Block action on the community roster (`user_blocks` table, `20260919130000_community_blocks_and_roster.sql`) |
+| Apple 1.2: "a method for filtering objectionable material from being posted to the app" | 4 (prohibited content), 6 (removal) | **A curated word-list filter on the sign-up display name** (`src/features/moderation/contentFilter.ts` + `objectionableWords.ts`, wired at `app/(auth)/sign-up.tsx`), plus structural controls: private groups, known members, staff-only report text, coach-hosted classes. **Not yet applied to the coach bio or the class title** — see `docs/store/app-store-connect.md` §6a |
+| Apple 1.2 / Play UGC: mechanism to report offensive content | 5 | Report action on the community roster **and in the live class** (`src/features/community/*`, `src/features/moderation/ParticipantModeration.tsx`, `moderation_reports` table) |
+| Apple 1.2 / Play UGC: ability to block abusive users | 5 | Block action on the community roster **and in the live class** (`user_blocks` table, `20260919130000_community_blocks_and_roster.sql`) |
 | Apple 1.2: timely responses to concerns | 5 (24 hours) | staff review queue — **UNVERIFIED as a process**: the owner must actually staff it |
-| Apple 1.2 / Play: published contact information | 18, support page | `docs/legal/support-page.md` |
-| Play UGC: users accept terms before creating/uploading content | 1 | `TODO_OWNER:` confirm the sign-up screen links to these Terms and the Privacy Policy — **UNVERIFIED**, the sign-up link-out is owned by the compliance-code lane (L1b) |
+| Apple 1.2 / Play: published contact information | 18, support page | `docs/legal/support-page.md`, and in-app on Profile → **Legal & support** (`src/components/account/LegalSection.tsx`) |
+| Play UGC: users accept terms before creating/uploading content | 1 | **Done.** Required checkbox with tappable Terms and Privacy links on sign-up; the submit button stays disabled until it is ticked (`src/components/legal/TermsCheckbox.tsx`, `app/(auth)/sign-up.tsx`). The acceptance is recorded in `terms_acceptances` via `accept_terms(TERMS_VERSION)`, and `TermsGate` (`src/features/legal/TermsGate.tsx`) re-prompts existing accounts on every version bump |
 | Apple 5.1.1(v): in-app account deletion | 11 | Profile → Delete account (`supabase/functions/delete-account/`) |
 | Live-class consent and recording rules | 8 | recordings are coach-initiated uploads (`recordings` table, `transcribe-recording` function) |
-| Payments outside the app, no purchase steering | 10 | `subscriptions` table holds status only; **flagged risk**: external "Renew now" link |
+| Payments outside the app, no purchase steering | 10 | `subscriptions` holds status only. The external billing link is behind `billingLinkAllowed()` (`EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK`, **default false**) and `EXPO_PUBLIC_BILLING_URL` is absent from `eas.json`, so the app shows the neutral `MANAGED_BY_DBF` copy. **Residual risk:** four legacy surfaces read `EXPO_PUBLIC_BILLING_URL` without the flag — see the engineering note at the top of this document |
 | Health disclaimer (Apple 1.4.1 / Play Health apps policy) | 9 | — |

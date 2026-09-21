@@ -105,7 +105,7 @@ submission.
 | **COVID-19 contact tracing / status** | No |
 | **Data safety** | see §7 |
 | **Government apps** | No |
-| **Financial features** | **No** — the app has no payments, lending, crypto or financial features; membership payment happens outside the app |
+| **Financial features** | **No** — the app has no payment form, no payment SDK, no lending and no crypto; membership payment happens outside the app. (This answer is about *features*, so it stays No either way. The separate Data safety question about *financial information* is a pending decision — see §7) |
 | **Health apps** | see §8 — mandatory for every app, even one with no health features |
 | **Advertising ID permission** | Not declared — the app does not use `AD_ID` (no ad or analytics SDK) |
 
@@ -216,9 +216,29 @@ Processed ephemerally = No unless noted, and mark whether it is required.
 | Audio → **Voice or sound recordings** | Yes | No | Optional | App functionality | live-class microphone; coach recordings; transcripts |
 | App activity → **App interactions** | Yes | No | Required | App functionality | class join/leave times, check-in timestamps |
 | App activity → **Other user-generated content** | Yes | No | Required | App functionality | report reason text, coach bio/specialties, class notes |
+| App activity → **Other actions** (device timezone) | Yes | No | Required | App functionality | `profiles.timezone` — the IANA zone name the device reports, synced after sign-in and on every foreground (`src/features/auth/timezoneSync.ts`, migration `20260921112000_timezone_local_dates.sql`). Used only to decide which calendar day a check-in falls on. Declared here rather than under Location: it is a region name, not a position, and no location API is called |
+| Device or other IDs → **Device or other IDs** | **Yes** | No | Optional | App functionality | the **Expo/FCM push token** stored per device with its platform (`push_tokens.expo_push_token`, `platform`; `upsertPushToken` in `src/features/liveClasses/api.ts`). Google's Data safety definition covers "identifiers that relate to an individual device", and a push token does, so this is declared **Yes** rather than argued away. It is used solely to deliver class reminders, is never shared with a third party for their own purposes, and is deleted with the account. Only set when the member grants notification permission, hence Optional (https://support.google.com/googleplay/android-developer/answer/10787469 — re-verify at submission) |
 | Messages → any | **No** | | | | no messaging/chat feature exists |
-| Location, Financial info, Contacts, Calendar, Files, Web browsing, Device or other IDs | **No** | | | | no such collection in the code; no advertising ID |
+| Location, Contacts, Calendar, Files and docs, Web browsing | **No** | | | | no such collection in the code; no advertising ID |
 | App info and performance → Crash logs / Diagnostics | **No** | | | | no crash or analytics SDK in the app today (`TODO_OWNER:` changes if Sentry is added) |
+| Financial info → Purchase history / Other financial info | **DECISION PENDING** | | | | see the note below — currently **No** |
+
+**DECISION PENDING — Financial info.** Declared *No* above, which is true **only while the staff
+"mark as paid" screen does not ship**. `subscription_events.amount_cents` and `currency` exist
+(migration `20260921130000_admin_payments.sql`) and the `admin_mark_paid` RPC is reachable from
+`src/features/admin/api.ts`, but no screen calls it today (grep of `src/` + `app/` for `markPaid`
+finds no `.tsx` call site, verified 2026-09-21).
+
+- **Option A — the admin payments UI does NOT ship in v1 (current assumption):** keep *No*. Record
+  the decision against the migration and treat any PR adding a UI on `admin_mark_paid` as a
+  blocker that requires an updated Data safety form.
+- **Option B — it ships (or may ship in a v1.x update):** declare **Financial info → Purchase
+  history** as *Collected = Yes, Shared = No, Optional, purpose App functionality*, and add the
+  payment-record paragraph to the privacy policy §3.6 (already drafted). Note this also flips
+  "Financial features" in §5 of this document.
+
+Same decision, same two options, as `docs/store/app-store-connect.md` §3 and
+`docs/legal/privacy-policy.md` Appendix B item 15. The owner must pick one before submission.
 
 Ephemeral-processing note: the **live** audio/video stream is relayed by Agora in real time and is
 not stored by us — but because a coach-uploaded recording and its transcript **are** stored, the
@@ -282,11 +302,66 @@ prevent in-app monetization from encouraging objectionable user behavior".
 | In-app reporting | Community → group → person's row → **Report** → reason (Harassment / Spam / Inappropriate content / Other) + up to 500 characters of detail (`src/components/community/ReportPanel.tsx`, `src/features/community/reportReasons.ts`, `moderation_reports` table) |
 | In-app blocking | same row → **Block** → "Yes, block"; the pair disappear from each other's rosters (`user_blocks` table) |
 | Moderation and action | staff review queue; action within **24 hours**; removal, suspension or account termination |
-| Terms of use that users accept, with prohibited content defined | `docs/legal/terms-of-service.md` §4–7. **UNVERIFIED / `TODO_OWNER:`** the sign-up screen does not link to the Terms and Privacy Policy today — the compliance-code lane must add that link before submission |
+| Terms of use that users accept, with prohibited content defined | `docs/legal/terms-of-service.md` §4–7, **actively accepted in the app**: sign-up shows a required checkbox with tappable Terms and Privacy links and keeps the submit button disabled until it is ticked (`src/components/legal/TermsCheckbox.tsx`, `app/(auth)/sign-up.tsx`), and the acceptance is recorded server-side in `terms_acceptances` through the `accept_terms` RPC. Accounts that predate the terms and every future version bump are caught by `TermsGate` (`src/features/legal/TermsGate.tsx`), which blocks the app until the current `TERMS_VERSION` is accepted and offers a Sign-out escape |
 | Published contact information | `{{SUPPORT_EMAIL}}` on the support page and in the listing |
 | Content is private, not public | groups are visible only to a coach's own members (row-level security) |
 | Safeguards against monetization encouraging objectionable behaviour | nothing in the app is monetised: no IAP, no ads, no gifting, no rewards, no leaderboard prizes; membership is paid to the gym outside the app |
-| Proactive filtering of objectionable material (Apple 1.2 asks for this explicitly; Play asks for moderation "as is reasonable") | **no automated filter exists** — structural controls only (private groups, known members, staff-only report text, coach-hosted classes). See `docs/store/app-store-connect.md` §6a |
+| In-app reporting and blocking from the live class too | the live-class participant list carries the same Report and Block actions as the community roster, reusing the same `ReportPanel` and `user_blocks` (`src/features/moderation/ParticipantModeration.tsx`) |
+| Proactive filtering of objectionable material (Apple 1.2 asks for this explicitly; Play asks for moderation "as is reasonable") | **A curated word-list filter runs on the sign-up display name** (`src/features/moderation/contentFilter.ts` + `objectionableWords.ts`, wired at `app/(auth)/sign-up.tsx`): locale-neutral matching (NFKD fold, diacritics stripped, leet digits mapped, repeated letters collapsed, whole words only) that refuses the name inline before the account exists. **Limits, stated honestly:** a word list misses obfuscation, context, other languages, images and live speech; and it is wired to the display name **only** — the coach bio and the live-class title are not filtered yet (open work). Structural controls remain the larger part: private groups, known members, staff-only report text, coach-hosted classes. Human review is the backstop. See `docs/store/app-store-connect.md` §6a |
+
+---
+
+## 10a. Target API level — BLOCKING, and the deadline has already passed
+
+Google Play refuses an upload whose `targetSdkVersion` is below the current floor. From
+https://support.google.com/googleplay/android-developer/answer/11926878 (fetched 2026-09-21 —
+re-verify at submission):
+
+| Who | Requirement | From |
+|---|---|---|
+| **New apps and app updates** | must target **Android 16 (API level 36)** or higher | **31 August 2026** |
+| Existing apps (to stay available to new users on newer Android versions) | Android 15 (API level 35) | 31 August 2026 |
+| Wear OS / Android Automotive | Android 15 (API level 35) | 31 August 2026 |
+| Android TV | Android 14 (API level 34) | 31 August 2025 |
+
+The page also notes an extension mechanism: developers "will be able to request an extension to
+November 1, 2026" if they need more time.
+
+**Today is 2026-09-21, so the 31 August 2026 date is in the past.** This is not a future deadline
+to plan around — it gates the very first AAB upload. An upload below API 36 is rejected by the
+Play Console before any review happens.
+
+**Status in this repo: UNVERIFIED.** `app.json` pins no `compileSdkVersion` or `targetSdkVersion`
+and the project carries no `expo-build-properties` plugin (`plugins` lists only `expo-router`,
+`expo-splash-screen` and `expo-notifications`), so the value is whatever Expo SDK ~57
+(`package.json`: `"expo": "~57.0.24"`) defaults to. That is *plausibly* API 36, but nothing in
+this repo asserts it and the value cannot be read without generating the native project. **Do not
+assume it.**
+
+**[VERIFY] before the first AAB upload** — run either of these and read the number:
+
+```bash
+# A. From the generated native project (run in a scratch copy, never in the repo):
+CI=1 npx expo prebuild --platform android --no-install --clean
+grep -rn "targetSdkVersion\|compileSdkVersion" android/build.gradle android/app/build.gradle
+
+# B. Or from the introspected config, without a full prebuild:
+npx expo config --type introspect | grep -i -A3 "buildProperties\|targetSdk"
+```
+
+**If it is below 36**, pin it explicitly rather than relying on a default — add
+`expo-build-properties` to `app.json` → `plugins`:
+
+```json
+["expo-build-properties", { "android": { "compileSdkVersion": 36, "targetSdkVersion": 36 } }]
+```
+
+`TODO_OWNER:` adding that plugin needs `npx expo install expo-build-properties`, which is a
+dependency change outside the store lanes' scope — raise it with the build team if step A or B
+reports anything under 36. Then re-run the Android behaviour checks on a real device: a target
+API bump changes runtime behaviour (notification, foreground-service and media permissions are
+the usual casualties), so the real-device checklist in `docs/deploy/production.md` §D must be
+repeated after any change here.
 
 ---
 
@@ -339,12 +414,21 @@ testers who have been opted in continuously for at least 14 days"
 4. Store listing (§1) + graphic assets (§2).
 5. App content declarations (§3–§8): privacy policy, ads, app access, content rating, target
    audience, data safety, financial features, health apps.
-6. Set up the **app signing** key (Play App Signing, managed by EAS — see
+6. **[VERIFY] target API level ≥ 36 (§10a) — do this BEFORE building the AAB.** The 31 August
+   2026 deadline has already passed, so a lower target is rejected at upload.
+7. **[VERIFY] no external-billing steering**: `grep -rn 'EXPO_PUBLIC_BILLING_URL' eas.json .env`
+   must return nothing, and `EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK` must be unset or `false`
+   (see `docs/store/app-store-connect.md` §2 for why, including the four ungated legacy surfaces).
+8. **[VERIFY] no placeholders in the legal env vars**: `grep -n 'REPLACE_' eas.json` must return
+   nothing. A release build with a `REPLACE_` privacy/terms/support URL, or with no
+   `EXPO_PUBLIC_SUPPORT_EMAIL`, now refuses to start (`src/config/ConfigGate.tsx`) — but catch it
+   here rather than after the upload.
+9. Set up the **app signing** key (Play App Signing, managed by EAS — see
    `docs/deploy/production.md` §B) and upload the first AAB to **internal testing**.
-7. Verify on real devices (§11 step 1).
-8. Closed test if required/desired (§11 step 2).
-9. Apply for production access if the console asks, then roll out staged (§11 step 3).
-10. Keep the demo accounts in §4 alive for as long as the app is listed — Play re-reviews updates.
+10. Verify on real devices (§11 step 1).
+11. Closed test if required/desired (§11 step 2).
+12. Apply for production access if the console asks, then roll out staged (§11 step 3).
+13. Keep the demo accounts in §4 alive for as long as the app is listed — Play re-reviews updates.
 
 ### Known risks
 

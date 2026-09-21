@@ -98,11 +98,33 @@ First release of DBF Fitness.
 
 ## 2. Payments — read before you submit (RISK)
 
-**Finding from the code:** the app has no in-app purchase and takes no payment. It stores only a
-membership status (`subscriptions` table: `status`, `current_period_end`). **But** the subscription
-gate shows a "Renew now" button that opens an external billing page when `EXPO_PUBLIC_BILLING_URL`
-is set (`src/features/liveClasses/billing.ts`). With the variable unset, the app only says "Contact
-your coach to renew".
+**Finding from the code (re-audited against `store/l1b`, 2026-09-21):** the app has no in-app
+purchase and takes no payment. It stores only a membership status (`subscriptions` table: `status`,
+`current_period_end`).
+
+The external-billing link is now governed by a flag, `billingLinkAllowed()` =
+`EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK === 'true'`, which **defaults to false**
+(`src/components/subscription/billing.ts`). With the flag off the subscription surfaces show
+neutral copy — `MANAGED_BY_DBF`: *"Your membership is managed by DBF. Contact your coach or DBF to
+renew."* — plus the support mailto, and no purchase call to action. `EXPO_PUBLIC_BILLING_URL` has
+also been removed from the preview and production profiles in `eas.json` (`grep -n BILLING_URL
+eas.json` → no match).
+
+> **KNOWN GAP — verify before every submission.** The flag governs only
+> `src/components/subscription/**`. Four older modules still read `EXPO_PUBLIC_BILLING_URL`
+> directly, with **no flag check at all**:
+> `src/features/liveClasses/billing.ts` (`billingUrl()`/`openBilling()`),
+> `src/components/live/SubscriptionBlockedPanel.tsx` ("Subscribe" / "Renew subscription"),
+> `src/components/live/GraceNotice.tsx` ("Renew now" / "Renew"), and
+> `src/components/coaching/SubscriptionCard.tsx` (which defines its own duplicate `billingUrl()`).
+> Every one of those renders an `external-link` CTA the moment that variable is set. The build is
+> compliant **only because the variable is set nowhere** — it is one env var away from doing
+> exactly what the 3.1.3 preamble forbids.
+>
+> **Gate for the submission checklist:** `grep -rn 'EXPO_PUBLIC_BILLING_URL' eas.json .env` must
+> return nothing before any build is uploaded. The durable fix is to point those four modules at
+> the single flag-gated `billingUrl()` in `src/components/subscription/billing.ts` and delete the
+> duplicate; that work sits outside lane L1b's write set and is still open.
 
 Why that matters:
 
@@ -123,9 +145,11 @@ argument is that the DBF membership is a gym membership for in-person/physical s
 
 **Recommendation for v1 (lowest risk of rejection):**
 
-1. Ship with **`EXPO_PUBLIC_BILLING_URL` unset in the iOS production profile** so there is no link
-   out, no price and no purchase call-to-action anywhere in the app. The locked state should say
-   only "Contact your coach to renew" — no "Subscribe", no price, no URL.
+1. Ship with **`EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK` unset (false) and
+   `EXPO_PUBLIC_BILLING_URL` unset in every store profile** so there is no link out, no price and
+   no purchase call-to-action anywhere in the app. Both are already absent from `eas.json`; the
+   grep gate above is what keeps them that way. The locked state then reads *"Your membership is
+   managed by DBF. Contact your coach or DBF to renew."* — no "Subscribe", no price, no URL.
 2. State plainly in the App Review notes (§6) that memberships are sold by the gym outside the app,
    that the app sells nothing, and how the reviewer gets access anyway.
 3. `TODO_OWNER:` if Apple still objects, the options are (a) add an in-app purchase for the digital
@@ -159,11 +183,30 @@ attribution SDK, no data broker — verified by repo-wide grep on 2026-09-21)
 | User Content → **Other User Content** | Yes | Yes | No | App Functionality | report reason text, coach bio/specialties, class notes |
 | Identifiers → **User ID** | Yes | Yes | No | App Functionality | account UUID; Agora channel uid derived from it; Expo push token is tied to the account |
 | Usage Data → **Product Interaction** | Yes | Yes | No | App Functionality | class join/leave timestamps and check-in timestamps (product records, not analytics) |
+| Other Data → **Other Data Types** (device timezone) | Yes | Yes | No | App Functionality | `profiles.timezone`, the IANA zone name the device reports, synced by `src/features/auth/timezoneSync.ts` after sign-in and on every foreground (migration `20260921112000_timezone_local_dates.sql`). Used solely to decide which calendar day a check-in belongs to. **Not** Location: it is a region name, not a position, and no location API is called |
 
-**Not collected** (declare nothing): Financial Info (no payment in the app), Location, Sensitive
-Info, Contacts, Browsing History, Search History, Purchases, Advertising Data, Diagnostics (no
-crash/analytics SDK in the app; App Store Connect's own crash reporting is Apple's, not ours),
-Surroundings, Body, Other Data.
+**Not collected** (declare nothing): Location, Sensitive Info, Contacts, Browsing History, Search
+History, Advertising Data, Diagnostics (no crash/analytics SDK in the app; App Store Connect's own
+crash reporting is Apple's, not ours), Surroundings, Body.
+
+**DECISION PENDING — Financial Info and Purchases.** These are currently declared *not collected*,
+which is true **only while the staff "mark as paid" screen does not ship**. The column
+(`subscription_events.amount_cents` / `currency`, migration `20260921130000_admin_payments.sql`) and
+the `admin_mark_paid` RPC both exist and are reachable from `src/features/admin/api.ts`, but no
+`.tsx` file calls them today (verified by grep, 2026-09-21), so nothing in the shipped app can write
+an amount.
+
+- **Option A — the admin payments UI does NOT ship in v1 (current assumption):** leave both as *not
+  collected*. Record that decision against the migration, and treat any future PR that adds a UI on
+  `admin_mark_paid` as a blocker requiring a resubmitted privacy label.
+- **Option B — it ships (or may ship in a v1.x update):** declare **Financial Info → Other Financial
+  Info** as *Collected, Linked to the user, Not used for tracking, purpose App Functionality*, and
+  keep `Purchases` as *not collected* (there is no purchase in the app; the amount is a staff
+  bookkeeping note). Add the matching paragraph to the privacy policy §3.6, which is already
+  drafted.
+
+The owner must pick one — see `docs/legal/privacy-policy.md` Appendix B item 15 and
+`docs/store/google-play.md` §7.
 
 Decisions worth recording:
 
@@ -212,9 +255,10 @@ Privacy Policy, the Terms and the Play target-audience declaration.
 
 ## 5. Export compliance
 
-`app.json` does **not** currently set `ITSAppUsesNonExemptEncryption`
-(verified 2026-09-21 — the key is absent from `ios.infoPlist`), so App Store Connect will ask the
-encryption questions on every submission.
+**DONE.** `app.json` sets `ios.infoPlist.ITSAppUsesNonExemptEncryption = false` (added on branch
+`store/l1b`; confirmed present in `npx expo config --type public`), so App Store Connect will
+**not** ask the encryption questions on each submission. The reasoning behind that answer, which
+you remain responsible for, is below.
 
 - The app's only cryptography is HTTPS/TLS to Supabase, Agora, and the push services, all via the
   operating system's own stack. Apple: "The use of encryption that's built into the operating
@@ -226,13 +270,16 @@ encryption questions on every submission.
   export regulations or claiming exemption inaccurately"
   (https://developer.apple.com/help/app-store-connect/manage-app-information/overview-of-export-compliance/).
 
-**Action (owned by the compliance-code lane, L1b):** add to `app.json` → `ios.infoPlist`:
+**Action — DONE (lane L1b).** `app.json` → `ios.infoPlist` now contains:
 
 ```json
 "ITSAppUsesNonExemptEncryption": false
 ```
 
-Then App Store Connect stops asking. Answers if you are asked anyway:
+`TODO_OWNER:` re-check this claim if a dependency that ships its own crypto is ever added; the
+answer above is only valid while every encrypted connection goes through the OS stack.
+
+Answers if you are asked anyway (for example on an older build):
 *Does your app use encryption?* → Yes (HTTPS). *Does it qualify for an exemption?* → Yes, it only
 uses encryption that is standard/built into the OS for HTTPS. `TODO_OWNER:` confirm with your legal
 advisor for the countries you ship to; France still has its own declaration regime for some apps.
@@ -319,10 +366,24 @@ carries a zero-tolerance clause anyway. Do not claim the guideline says somethin
 
 | Precaution | Status in DBF Fitness |
 |---|---|
-| Filtering objectionable material before it is posted | **WEAKEST POINT — no automated filter exists in the code** (no profanity/word list, no image or audio moderation; verified by grep on 2026-09-21). The compensating controls are structural: no public or anonymous surface, accounts are created for known gym members, content is scoped to one coach's group by row-level security, the only free-text a member can type is their display name and an abuse-report detail field (≤ 500 chars) readable only by staff, and a live class is hosted by a coach who can remove a participant. Explain exactly this in the review notes (§6). `TODO_OWNER:` if App Review pushes back, the cheapest additions are a display-name word filter and a coach "remove from class" control |
-| Mechanism to report offensive content + timely response | Report action on every roster row; 24-hour action commitment in the Terms, on the support page and in the review notes |
-| Ability to block abusive users | Block action on every roster row (`user_blocks`); instant and user-controlled |
-| Published contact information | `{{SUPPORT_EMAIL}}` on `{{SUPPORT_URL}}`, in the Terms §18 and in the listing |
+| Filtering objectionable material before it is posted | **An automated word-list filter runs on the sign-up display name, plus structural controls.** Implementation: `src/features/moderation/contentFilter.ts` with the curated list in `src/features/moderation/objectionableWords.ts`, wired at `app/(auth)/sign-up.tsx` — a name containing a listed slur or sexual term is refused inline, before the account is created, with a friendly reason rather than silently. Matching is locale-neutral by construction (NFKD fold, diacritics stripped, non-locale lowercase, leet digits mapped back, repeated letters collapsed, word boundaries enforced) so `f4ggot`, `f.u.c.k` and `fuuuuck` are caught while *Cockburn* and *Scunthorpe* are not. **Honest limits, state them plainly if asked:** it is a word list, so it misses novel obfuscation, context, other languages, images, and speech inside a live class; and it is currently wired to the display name only — the coach bio (`app/coach/profile.tsx`) and the live-class title (`src/components/live/ScheduleClassForm.tsx`) are **not yet filtered** (open work, see §6a note below). The structural controls remain the larger part of the answer: no public or anonymous surface, accounts created for known gym members, content scoped to one coach's group by row-level security, abuse-report text readable only by staff, and coach-hosted classes. Human admin review and the report/block flow are the real backstop |
+| Mechanism to report offensive content + timely response | Report action on every community roster row **and on the live-class participant list** (`src/features/moderation/ParticipantModeration.tsx`, reusing the roster's own `ReportPanel`, so there is one report path, not two); 24-hour action commitment in the Terms, on the support page and in the review notes |
+| Ability to block abusive users | Block action on every roster row and in the live class (`user_blocks`); instant and user-controlled |
+| EULA / terms accepted by every user | A **required** checkbox on sign-up with tappable Terms and Privacy links (`src/components/legal/TermsCheckbox.tsx`; submit stays disabled until it is ticked) and the acceptance recorded server-side in `terms_acceptances` via the `accept_terms` RPC. Existing accounts and every future version bump are caught by `TermsGate` (`src/features/legal/TermsGate.tsx`), which re-prompts on the next launch when `has_accepted_terms(TERMS_VERSION)` is false and offers a Sign-out escape |
+| Published contact information | `{{SUPPORT_EMAIL}}` on `{{SUPPORT_URL}}`, in the Terms §18, in the listing, and in-app on Profile → **Legal & support** (`src/components/account/LegalSection.tsx`: Privacy policy, Terms, Help centre, Contact support, Report a problem) |
+
+> **§6a note — open work, tell the truth about it.** The word-list filter is wired to the sign-up
+> display name only. Ticket L1b item 6 also asked for the **coach bio** and the **live-class
+> title**; neither calls `validateContent` yet (`grep -rn 'validateContent' src app` outside the
+> moderation feature returns exactly one hit, `app/(auth)/sign-up.tsx`). Those two files sit
+> outside lane L1b's write set, so the work is open rather than done. Do not describe the filter
+> to App Review as covering all three fields.
+>
+> **Re-run this audit after `store/l1a` and `store/l1b` merge.** This section was first written
+> against commit `020fa7c`, before the moderation and legal code existed, and asserted that *no*
+> automated filter and *no* sign-up terms link existed. Both statements were false by the time
+> they were read, and pasting them into App Review notes would have told Apple our 1.2 compliance
+> was weaker than it is. Verify each row against the merged tree before submitting.
 
 ---
 
@@ -381,8 +442,15 @@ Do these in order. Anything marked **owner** cannot be done by the build team.
 6. Complete **App Privacy** (§3) and publish it.
 7. Complete the **updated age rating** questionnaire (§4) — Apple's answer deadline (31 January
    2026) has passed, so an unanswered questionnaire interrupts the submission.
-8. Confirm the payments decision in §2 (`EXPO_PUBLIC_BILLING_URL` unset for the iOS production
-   profile unless the owner decides otherwise).
+8. **[VERIFY] no external-billing steering (§2).** Both must return nothing:
+   `grep -rn 'EXPO_PUBLIC_BILLING_URL' eas.json .env` and
+   `grep -n 'ALLOW_EXTERNAL_BILLING_LINK.*true' eas.json`. This is a grep, not a judgement call —
+   four legacy surfaces bypass the flag and read that variable directly.
+8a. **[VERIFY] no placeholders in the legal env vars:** `grep -n 'REPLACE_' eas.json` returns
+   nothing, and `EXPO_PUBLIC_SUPPORT_EMAIL` is a real monitored mailbox. A release build that
+   fails either check now refuses to start (`src/config/ConfigGate.tsx`) rather than linking a
+   reviewer to `https://REPLACE_WITH_PRIVACY_URL` — but catch it here, not in Resolution Center.
+   Apple guideline 2.1 rejects placeholder URLs outright.
 9. **owner** — create the demo member and coach accounts on the production backend and schedule a
    daily demo live class.
 10. Build and upload: `eas build --platform ios --profile production` then
@@ -404,7 +472,7 @@ Do these in order. Anything marked **owner** cannot be done by the build team.
 | Risk | Mitigation |
 |---|---|
 | 3.1.3(d) says one-to-many real-time services need IAP | ship with no purchase surface at all; explain the gym-membership model in the review notes; be ready to add IAP or drop live classes on iOS (§2) |
-| 1.2 UGC requirements | Report + Block are in the app, the Terms carry a zero-tolerance clause, the support page publishes contact details, and we commit to 24-hour action — all three documents say the same thing. **The "filtering" precaution has no automated implementation**; §6a explains the structural controls to give App Review and the cheapest fixes if they object |
+| 1.2 UGC requirements | Report + Block are in the app on **both** the community roster and the live-class participant list; a required sign-up checkbox records agreement to the Terms and Privacy Policy server-side and `TermsGate` re-prompts on version bumps; the Terms carry a zero-tolerance clause; the support page and Profile → Legal & support publish contact details; and we commit to 24-hour action. **The "filtering" precaution has a real but modest implementation** — a curated word list on the sign-up display name (`contentFilter.ts` + `objectionableWords.ts`), *not yet* on the coach bio or class title. §6a has the exact wording to give App Review, including that limit |
 | Reviewer cannot join a live class | scheduled daily demo class + an on-call window in the notes |
 | Camera/mic prompts look unexplained | `NSCameraUsageDescription` / `NSMicrophoneUsageDescription` already explain the live-class purpose (`app.json`) |
 | Health claims | disclaimer in the app, in the Terms and in the description |

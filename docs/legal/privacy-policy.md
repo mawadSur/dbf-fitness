@@ -35,7 +35,7 @@ on our behalf, how long we keep it, and how you delete it.
 | What | Examples | Where it lives |
 |---|---|---|
 | Account credentials | email address, password (stored only as a hash by our auth provider) | Supabase Auth |
-| Profile | full name, role (member/coach/admin), which coach you belong to | `profiles` |
+| Profile | full name, role (member/coach/admin), which coach you belong to, your device's timezone | `profiles` |
 | Coach profile (coaches only) | bio, specialties, whether accepting members | `coach_profiles` |
 | Training activity | workout plans assigned to you, completed workout days, completed exercises, effort/milestone records | `workout_plans`, `workout_days`, `workout_completions`, `exercise_completions`, `milestones` |
 | Nutrition activity | diet plan assigned to you, which diet items you ticked off and on what date | `diet_plans`, `diet_plan_assignments`, `diet_items`, `diet_checkins` |
@@ -56,6 +56,14 @@ When you sign up you give us your **full name**, an **email address** and a **pa
 Authentication is handled by Supabase Auth; we never see or store your password in readable form.
 Your profile row also records your **role** (member by default) and, for members, the **coach you
 are assigned to** (set by staff, not by you).
+
+**Your timezone.** The app reads the **IANA timezone name your device reports** (for example
+`Europe/Berlin`) and stores it on your profile. It is refreshed after you sign in and each time the
+app returns to the foreground, so it follows you if you travel. We use it for one thing: working out
+which calendar day a workout or diet check-in belongs to, so your streak does not break when you
+train late at night or move between countries. It is a **timezone name, not a location** — it is not
+GPS, not an address, and it is no more precise than the region your phone is set to. We do not keep
+a history of previous timezones; the field holds only the current value.
 
 ### 3.2 Training and nutrition activity
 When you tick an exercise, finish a workout day, log effort, or tick a diet item, we store that the
@@ -95,10 +103,20 @@ and your words may appear in the transcript and in the notes.** Coaches must tel
 recording (see the Terms of Service).
 
 ### 3.6 Membership status
-Memberships are sold and collected by DBF **outside the app**. The app stores only the **status**
-(`active` / `past_due` / `canceled`), the **end date of the paid period**, and an optional internal
-reference. **No card numbers, bank details or payment credentials are ever entered into or stored by
-the app.**
+Memberships are sold and collected by DBF **outside the app**. Your membership record holds the
+**status** (`active` / `past_due` / `canceled`), the **end date of the paid period**, and an
+optional internal reference.
+
+**Payment records entered by staff.** When DBF records that you have paid, that action is logged in
+a staff-only membership history (`subscription_events`) which can also hold the **amount and
+currency** of the payment DBF received from you, together with who recorded it and when. This is a
+bookkeeping note typed in by an administrator — it is **not** a card transaction and it is never
+entered by you. `TODO_OWNER:` see Appendix B — whether the staff screen that writes these amounts
+ships in the first release decides whether both stores must also declare "financial information"
+(see `docs/store/app-store-connect.md` §3 and `docs/store/google-play.md` §7).
+
+**No card numbers, bank details or payment credentials are ever entered into or stored by the
+app.** There is no payment form anywhere in the app and no payment processor is integrated.
 
 ### 3.7 Push notifications
 If you allow notifications, the app registers an **Expo push token** and stores it with the platform
@@ -123,10 +141,11 @@ Checked against the code in this repository on 2026-09-21:
 - **No location data.** The app never asks for or reads location.
 - **No contacts, calendar, photo library or health-kit data.** The app does not integrate with Apple
   Health or Google Health Connect.
-- **No timezone collection.** Daily check-in dates are computed in UTC (`src/features/diet/dates.ts`).
 - **No profile photos.** The database has an unused `avatar_url` column; nothing in the app uploads
   or displays a profile picture today.
-- **No payment data.** See 3.6.
+- **No card or bank data, and no payment processor.** The app has no payment form and integrates no
+  payment SDK. The one money-shaped field that exists is a staff-typed amount in the membership
+  history described in 3.6 — read that section, not this bullet, for the full picture.
 
 ---
 
@@ -282,8 +301,17 @@ Website: https://dbf-fitness.com/
 
 ## Appendix A — Claim → where verified in code
 
-Every factual claim in this policy, checked against the repository at commit `020fa7c` on
-2026-09-21. Paths are relative to the repo root.
+Every factual claim in this policy, checked against the repository. Paths are relative to the repo
+root.
+
+> **Audit basis.** The first pass of this appendix was run against commit `020fa7c`, which is the
+> branch point of this document's worktree — not the tip of `main`. That produced at least one
+> confidently wrong negative claim ("no timezone collection"), because
+> `supabase/migrations/20260921112000_timezone_local_dates.sql` had not landed at `020fa7c`
+> (`git ls-tree -r --name-only 020fa7c | grep timezone` is empty). **The whole appendix was
+> re-audited against `main` on 2026-09-21** and the affected rows rewritten. Anyone re-running this
+> audit must grep the tip of `main`, not this branch — and must re-run it again after the store
+> branches merge, because a negative claim in a privacy policy is the expensive kind of wrong.
 
 | Claim in the policy | Verified in |
 |---|---|
@@ -302,12 +330,17 @@ Every factual claim in this policy, checked against the repository at commit `02
 | Deepgram transcribes from a signed URL | `supabase/functions/_shared/asr.ts` (`DEEPGRAM_URL = https://api.deepgram.com/v1/listen`, `DEEPGRAM_MODEL = nova-2`, "Deepgram fetches the media itself from the signed URL") |
 | Anthropic drafts the notes from the transcript text | `supabase/functions/_shared/drafter.ts` (`ANTHROPIC_URL = https://api.anthropic.com/v1/messages`) |
 | Transcript text stored | `supabase/migrations/20260919114451_live_classes_schema.sql` (`transcripts.raw_text`) |
-| Membership status only; no payment data | `supabase/migrations/20260919150000_subscriptions_and_live_access.sql` (`subscriptions`: `status`, `current_period_end`, `provider`, `provider_ref` — no payment fields); no payment SDK anywhere in `src/` |
+| Membership row holds status and period end only | `supabase/migrations/20260919150000_subscriptions_and_live_access.sql` (`subscriptions`: `status`, `current_period_end`, `provider`, `provider_ref` — no payment fields) |
+| Staff membership history can hold an amount and currency | `supabase/migrations/20260921130000_admin_payments.sql` (`subscription_events.amount_cents integer`, `currency text`, `check currency ~ '^[A-Z]{3}$'`), written through `rpc('admin_mark_paid')` in `src/features/admin/api.ts` (`p_amount_cents`) |
+| No staff payment screen ships today | grep of `src/` + `app/` for `markPaid` finds only `src/features/admin/api.ts` and `types.ts` — **no `.tsx` call site, no `app/admin` route** (verified 2026-09-21). This is what makes the exposure latent; see Appendix B |
+| No card data, no payment form, no payment SDK | no payment provider package in `package.json`; no payment input anywhere in `src/` or `app/` |
 | Push token + platform stored | `supabase/migrations/20260919130100_push_tokens_and_reminders.sql` (`push_tokens.expo_push_token`, `platform`), `src/features/liveClasses/api.ts` `upsertPushToken` |
 | Push delivered through Expo | `supabase/functions/live-class-reminder/index.ts` (`EXPO_PUBLIC_… exp.host/--/api/v2/push/send`), `src/services/push/realPushService.ts` (`getExpoPushTokenAsync`) |
 | No analytics / ads / crash SDK | repo-wide grep for `sentry`, `analytics`, `amplitude`, `firebase` over `src/`, `app/`, `package.json` → no matches (2026-09-21) |
 | No location / contacts / calendar / HealthKit | no such permission in `app.json`; no matching API use in `src/` |
-| No timezone collected | `src/features/diet/dates.ts` computes the check-in date in UTC and documents that a per-member timezone would need a SQL change |
+| Device timezone (IANA name) stored on the profile | `supabase/migrations/20260921112000_timezone_local_dates.sql` (`profiles add column if not exists timezone text not null default 'UTC'`, validated against `pg_timezone_names`); written by `src/features/auth/timezoneSync.ts` (`deviceTimezone()` = `Intl.DateTimeFormat().resolvedOptions().timeZone`, then `.update({ timezone })`) |
+| Timezone refreshed after sign-in and on foreground; only the current value kept | `src/features/auth/useTimezoneSync.ts`, mounted at `src/features/auth/SessionEffects.tsx`; the column is a single `text`, overwritten in place — no history table |
+| Timezone used only for the local check-in day | the 20260921112000 migration header: streaks and the one-completion-per-day rule are computed in the member's timezone |
 | `avatar_url` unused | column exists in `profiles`; repo-wide grep for `avatar_url` in `src/` and `app/` → no matches |
 | In-app deletion: type `DELETE` + password, deletes the session owner only | `supabase/functions/delete-account/logic.ts` ("the account being deleted is ALWAYS the owner of the verified JWT"; confirm word is case-sensitive `DELETE`), `logic.test.ts` ("returns NO user identifier, so a forged body cannot retarget the delete") |
 | Deletion cascades to member data | every table above declares `references public.profiles (id) on delete cascade` |
@@ -344,3 +377,18 @@ Every factual claim in this policy, checked against the repository at commit `02
 12. Whether a crash/monitoring SDK (e.g. Sentry) will be in the **first** build — if yes, sections 4 and 6 and both store privacy forms change before submission.
 13. Whether members outside the EU/UK only, or also inside (drives the GDPR sections).
 14. The process for removing a member from a coach's recording on request.
+15. **DECISION — does the staff "mark as paid" screen ship in v1?** The database column
+    (`subscription_events.amount_cents` / `currency`) and the `admin_mark_paid` RPC both exist and
+    are reachable from `src/features/admin/api.ts`, but **no screen calls them today**. The answer
+    changes three documents, so it must be made before submission:
+    - **If it ships** (or may ship in a v1.x update without a new review): keep §3.6's payment-record
+      paragraph, declare **Financial Info → Other Financial Info** on Apple's App Privacy form and
+      **Financial info → Purchase history** on Play's Data safety form (both *collected, linked to
+      the user, not shared, not used for tracking*).
+    - **If it does not ship in v1:** §3.6's payment-record paragraph may be cut and both forms may
+      stay as they are — but record that decision against
+      `supabase/migrations/20260921130000_admin_payments.sql`, because the moment a UI lands on that
+      RPC the declarations become false and both store forms must be resubmitted.
+    The build team cannot make this call: it is a product decision about what staff tooling ships.
+    Both options are written out in `docs/store/app-store-connect.md` §3 and
+    `docs/store/google-play.md` §7.

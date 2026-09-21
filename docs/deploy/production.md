@@ -9,16 +9,29 @@
 >
 > `{{PLACEHOLDER}}` / `TODO_OWNER:` = never invent these values.
 >
-> **Scope note:** section **A11** (Vault secret + cron scheduling for the class-reminder pushes)
-> depends on the B0 lane that is still in flight at the time of writing. **A11 is finalised only
-> after that lane merges** — re-read it before you run it.
+> **Scope note:** section **A11** (cron scheduling for the class-reminder pushes) is now finalised:
+> migration `20260921142000_notification_scheduling.sql` installs the extensions, the tick
+> functions and the two cron jobs. The only owner input left there is the pair of Vault secrets.
 >
 > Nothing here is destructive to local development: this runbook only touches the **cloud** project.
 
-Facts this runbook is built on (verified in the repo on 2026-09-21):
-19 migrations in `supabase/migrations/`, 4 Edge Functions (`agora-rtc-token`, `delete-account`,
-`live-class-reminder`, `transcribe-recording`), one private storage bucket `recordings`, and
-6 `EXPO_PUBLIC_*` variables read by the app.
+Facts this runbook is built on (re-counted against `main` on 2026-09-21):
+**29 migrations** in `supabase/migrations/` (30 once the store lane's `20260921150000` merges),
+**5 Edge Functions** (`agora-rtc-token`, `delete-account`, `live-class-reminder`,
+`notification-drain`, `transcribe-recording`), one private storage bucket `recordings`, and
+**11 `EXPO_PUBLIC_*`** variables read by the app (§B2).
+
+> **These counts go stale — recount, do not trust them.** The first version of this runbook said
+> "19 migrations, 4 Edge Functions" because it was written against commit `020fa7c`, the branch
+> point of its own worktree, rather than `main`. Following §A8 verbatim would have silently
+> skipped deploying `notification-drain`, so class-reminder pushes would never have been sent.
+> Recount before every deploy:
+>
+> ```bash
+> ls supabase/migrations/*.sql | wc -l
+> ls -d supabase/functions/*/ | grep -v _shared
+> grep -rho 'EXPO_PUBLIC_[A-Z_]*' src app | sort -u
+> ```
 
 ---
 
@@ -55,7 +68,9 @@ supabase projects list                          # [VERIFY] the linked project is
 ```bash
 supabase migration list                         # [VERIFY] local vs remote; remote should be empty
 supabase db push                                # applies every file in supabase/migrations/
-supabase migration list                         # [VERIFY] all 19 applied remotely
+supabase migration list                         # [VERIFY] every local file is applied remotely
+# Compare against the real count rather than a number written here:
+ls supabase/migrations/*.sql | wc -l            # 29 on main at 2026-09-21; 30 with the store lane
 ```
 
 **Never run `supabase db reset` against production. Never push `supabase/seed.sql` to production** —
@@ -85,7 +100,7 @@ Authentication → Providers / Sign In / Providers:
 | Password strength / leaked-password protection | **On** (HaveIBeenPwned check) | free, blocks the worst credentials |
 | Sign-ups | **Enabled** `TODO_OWNER:` disable only if every account is created by staff | |
 | Phone / OAuth providers | Off | not implemented in the app |
-| **MFA** | `TODO_OWNER:` enable TOTP for **staff** accounts at minimum; the app does not implement an MFA challenge screen, so enabling it org-wide would lock members out — **UNVERIFIED**, test with one staff account before turning it on broadly |
+| **MFA** | `TODO_OWNER:` enable TOTP for **staff** accounts at minimum | The app implements no MFA challenge screen, so enabling it org-wide would lock members out — **UNVERIFIED**; test with one staff account before turning it on broadly |
 | JWT expiry | default (1 h) with refresh rotation on | |
 
 Authentication → URL Configuration:
@@ -157,9 +172,18 @@ supabase secrets list            # [VERIFY] names only — values are never prin
 supabase functions deploy agora-rtc-token
 supabase functions deploy delete-account
 supabase functions deploy live-class-reminder
+supabase functions deploy notification-drain
 supabase functions deploy transcribe-recording
 
-supabase functions list          # [VERIFY] 4 functions, all ACTIVE, verify_jwt on
+supabase functions list          # [VERIFY] 5 functions, all ACTIVE, verify_jwt on
+```
+
+**Deploy whatever is actually on disk, not this list.** `notification-drain` was missing from an
+earlier version of this section, which would have left the reminder queue with nothing to drain.
+Check first:
+
+```bash
+ls -d supabase/functions/*/ | grep -v _shared   # must match the deploy commands above, one for one
 ```
 
 [VERIFY] with a real user JWT (never the service_role key from a client):
@@ -265,35 +289,62 @@ values (gen_random_uuid(), '{{DEMO_COACH_UUID}}', 'Demo class for app review',
 is a template, not a verified statement (**UNVERIFIED**). Either create the class in the coach UI
 instead (safer), or schedule a daily insert.
 
-## A11. Scheduled work — [RUN] after the B0 lane merges
+## A11. Scheduled work — [RUN]
 
-`live-class-reminder` is **not scheduled by anything in this repo** (its header says so
-explicitly). It must be invoked **every minute** with
-`Authorization: Bearer <SUPABASE_SERVICE_ROLE_KEY>`; any other caller gets 401/405 and nothing is
-sent. Two ways to schedule it:
+Class reminders are driven every minute from the database, not from an external scheduler. The
+work is split in two: `enqueue_live_class_reminders_tick()` queues the reminders, and
+`drain_notifications_tick()` POSTs to the `notification-drain` Edge Function through `pg_net`,
+fire-and-forget (the drain is idempotent — leases plus dedupe — so a lost response costs at most
+one lease period).
 
-- **Supabase scheduled functions / cron** in the dashboard (simplest), or
-- **`pg_cron` + `pg_net`** with the service-role key stored in **Supabase Vault**, never inline in
-  the cron command (a cron definition is readable by anyone with SQL access).
+The service-role key lives in **Supabase Vault**, never inline in the cron command: a cron
+definition is readable by anyone with SQL access.
+
+**The migration already does almost all of this.** `supabase/migrations/20260921142000_notification_scheduling.sql`
+(applied by the `supabase db push` in §A3) creates `pg_net` and `pg_cron`, defines
+`public.notification_setting(text)`, `public.drain_notifications_tick()` and
+`public.enqueue_live_class_reminders_tick()`, and — when `pg_cron` is available — calls
+`public.schedule_notification_jobs()`, which idempotently (re)creates two every-minute jobs,
+`dbf-notification-drain` and `dbf-live-class-reminders`.
+
+**The only thing left is owner input: the two Vault secrets.** Until they exist, each tick logs
+`notification drain is not configured` and returns — deliberately a no-op, not an error, so an
+unwired environment does not log a failure every minute.
 
 ```sql
--- sketch; finalise after the B0 lane lands
-select vault.create_secret('{{SUPABASE_SERVICE_ROLE_KEY}}', 'service_role_key');
-select cron.schedule('live-class-reminder', '* * * * *', $$
-  select net.http_post(
-    url     := 'https://{{SUPABASE_PROJECT_REF}}.supabase.co/functions/v1/live-class-reminder',
-    headers := jsonb_build_object('Content-Type','application/json',
-                 'Authorization','Bearer '||(select decrypted_secret from vault.decrypted_secrets
-                                              where name='service_role_key')));
-$$);
-select * from cron.job;               -- [VERIFY]
+-- [OWNER] Both values come from your own project. Run once, as the service role.
+select vault.create_secret(
+  'https://{{SUPABASE_PROJECT_REF}}.supabase.co/functions/v1/notification-drain',
+  'notification_drain_url');
+select vault.create_secret('{{SUPABASE_SERVICE_ROLE_KEY}}', 'notification_service_role_key');
 ```
 
-**BLOCKED / UNVERIFIED:** `pg_cron`, `pg_net` and Vault are **not set up by any migration in this
-repo today** (grep for `pg_cron`/`vault`/`pg_net` in `supabase/migrations/` → no matches on
-2026-09-21). The B0 lane is adding the scheduling piece; **re-read this section after that merge
-and replace the sketch with the real commands.** Until then, class reminders will not fire in
-production.
+The secret **names are fixed** — `notification_setting()` looks them up by exactly
+`notification_drain_url` and `notification_service_role_key`. A typo is silent: the tick treats a
+missing secret as "not configured".
+
+```sql
+-- [VERIFY]
+select jobname, schedule, active from cron.job
+ where jobname in ('dbf-notification-drain', 'dbf-live-class-reminders');   -- expect 2 active rows
+select name from vault.secrets
+ where name in ('notification_drain_url', 'notification_service_role_key'); -- expect 2 rows
+-- After a minute, confirm requests are actually going out:
+select id, created from net._http_response order by created desc limit 5;
+```
+
+If `cron.job` is empty (for example `pg_cron` was not yet enabled when the migration ran), re-run
+the scheduler by hand — it is idempotent and unschedules by name first:
+
+```sql
+select public.schedule_notification_jobs();
+```
+
+> A previous revision of this section said `pg_cron`, `pg_net` and Vault were "**not** set up by
+> any migration in this repo today". That was true at commit `020fa7c` and false on `main`:
+> `grep -l 'pg_cron\|vault\|pg_net' supabase/migrations/*.sql` matches
+> `20260921142000_notification_scheduling.sql`. Re-verify with that grep rather than trusting
+> either statement.
 
 Transcription is triggered by the coach's upload flow calling `transcribe-recording`, not by a
 schedule.
@@ -328,18 +379,37 @@ step needs a dependency that is not installed, stop and raise it.
 
 ## B2. Environment variables per profile — [OWNER]
 
-The app reads exactly these six variables (grep of `src/` on 2026-09-21):
+The app reads the **eleven** variables below. Regenerated after the store branches merged, from
+`grep -rho 'EXPO_PUBLIC_[A-Z_]*' src app | sort -u` (2026-09-21).
+
+> An earlier revision of this table claimed "exactly these six variables" and listed six. That was
+> true at commit `020fa7c` and wrong by the time anyone read it: lane L1b added the four legal
+> values and the billing flag. An owner following the old table verbatim would have shipped the
+> `REPLACE_WITH_*` placeholder legal URLs straight to App Review. **Re-run the grep whenever this
+> runbook is touched; do not trust a counted list.**
 
 | Variable | development | preview (staging) | production | Notes |
 |---|---|---|---|---|
-| `EXPO_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:54321` | staging project URL | `https://{{SUPABASE_PROJECT_REF}}.supabase.co` | required |
-| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | local anon key | staging anon key | `{{PROD_ANON_KEY}}` | the anon key is public by design; the **service_role** key must never appear here |
-| `EXPO_PUBLIC_AGORA_APP_ID` | unset (mock video) | `{{AGORA_APP_ID}}` | `{{AGORA_APP_ID}}` | App ID only — the **certificate** stays server-side (A7) |
-| `EXPO_PUBLIC_REAL_PUSH` | `false` | `true` | `true` | |
+| `EXPO_PUBLIC_SUPABASE_URL` | `http://127.0.0.1:54321` | staging project URL | `https://{{SUPABASE_PROJECT_REF}}.supabase.co` | **REQUIRED.** A release build with this missing, localhost or a `REPLACE_` placeholder shows the blocking "This build is not configured" screen (`src/config/ConfigGate.tsx`) |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | local anon key | staging anon key | `{{PROD_ANON_KEY}}` | **REQUIRED**, same gate. The anon key is public by design; the **service_role** key must never appear here |
+| `EXPO_PUBLIC_PRIVACY_URL` | unset | `{{PRIVACY_POLICY_URL}}` | `{{PRIVACY_POLICY_URL}}` | **REQUIRED, RELEASE-BLOCKING.** Read by `src/config/legal.ts`; shown on sign-up, sign-in, Profile and the TermsGate. A `REPLACE_` value blocks the build at launch. Apple 2.1 rejects placeholder URLs outright |
+| `EXPO_PUBLIC_TERMS_URL` | unset | `{{TERMS_URL}}` | `{{TERMS_URL}}` | **REQUIRED, RELEASE-BLOCKING.** Same gate. Apple guideline 1.2 expects a reachable EULA for a UGC app |
+| `EXPO_PUBLIC_SUPPORT_URL` | unset | `{{SUPPORT_URL}}` | `{{SUPPORT_URL}}` | **REQUIRED, RELEASE-BLOCKING.** Same gate. This is the "Support URL" both consoles fetch |
+| `EXPO_PUBLIC_SUPPORT_EMAIL` | unset | `{{SUPPORT_EMAIL}}` | `{{SUPPORT_EMAIL}}` | **REQUIRED, RELEASE-BLOCKING, NO DEFAULT.** Deliberately has no fallback — inventing a mailbox would send every abuse report into a black hole. Unset ⇒ the blocking screen. Apple 1.2: "published contact information so users can easily reach you" |
+| `EXPO_PUBLIC_AGORA_APP_ID` | unset (mock video) | `{{AGORA_APP_ID}}` | `{{AGORA_APP_ID}}` | App ID only — the **certificate** stays server-side (A7). Missing in a release build ⇒ "Live video is not available in this build" instead of a silent mock call |
+| `EXPO_PUBLIC_REAL_PUSH` | `false` | `true` | `true` | Off in a release build ⇒ the live-class screen shows a visible "Class reminders are off" banner rather than silently using the no-op adapter |
 | `EXPO_PUBLIC_EAS_PROJECT_ID` | — | `{{EAS_PROJECT_ID}}` | `{{EAS_PROJECT_ID}}` | needed by `getExpoPushTokenAsync` |
-| `EXPO_PUBLIC_BILLING_URL` | unset | `{{BILLING_URL}}` | **see the iOS payments decision** | with it unset the app says "Contact your coach to renew". `docs/store/app-store-connect.md` §2 recommends leaving it **unset for iOS**. `TODO_OWNER:` decide, then set it per platform |
+| `EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK` | unset | unset | **unset / `false`** | Default false. `true` re-enables "Subscribe"/"Renew" external-purchase CTAs, which Apple guideline 3.1.3 forbids for digital services. Set it only for internal distribution that never goes through review |
+| `EXPO_PUBLIC_BILLING_URL` | unset | unset | **unset** | Superseded by the flag above and removed from the store profiles in `eas.json`. **Leave it unset.** It is read *directly*, with no flag check, by `src/features/liveClasses/billing.ts`, `src/components/live/SubscriptionBlockedPanel.tsx`, `src/components/live/GraceNotice.tsx` and `src/components/coaching/SubscriptionCard.tsx`, so setting it reinstates payment steering on those screens **regardless of the flag**. See `docs/store/app-store-connect.md` §2 |
 
-`eas.json` currently holds `REPLACE_…` strings for all of these — replace them, or move them to
+**[VERIFY] before any store build** — both of these must return nothing:
+
+```bash
+grep -n 'REPLACE_' eas.json                               # no placeholder survived
+grep -rn 'EXPO_PUBLIC_BILLING_URL' eas.json .env 2>/dev/null   # no billing steering
+```
+
+`eas.json` ships `REPLACE_…` strings for the owner-supplied values — replace them, or move them to
 EAS environment variables (`eas env:create`) so the real values are not committed to git.
 **[VERIFY]** after a build: `npx eas-cli@latest build:inspect` or simply confirm the built app
 talks to the production Supabase URL and gets real (non-mock) Agora tokens.
@@ -429,7 +499,7 @@ Android submits to the **internal** track first (already configured).
 | Edge Function errors | Supabase → Edge Functions → Logs (per function) | 5xx on `agora-rtc-token` (nobody can join), 5xx on `delete-account` (a store-compliance feature), repeated failures on `transcribe-recording` |
 | Auth | Supabase → Authentication → Logs | sign-up spikes (abuse), confirmation emails not sending |
 | Database | Supabase → Reports | connection saturation, slow queries, storage growth from recordings |
-| Push delivery | `live-class-reminder` logs (`{classes, sent, failed}`) | `failed > 0`, or the function not running at all (see A11 — **it is not scheduled yet**) |
+| Push delivery | `live-class-reminder` logs (`{classes, sent, failed}`) | `failed > 0`, or no rows arriving at all — then check `cron.job` and the two Vault secrets (A11) |
 | Agora | Agora console usage/minutes | unexpected minute burn = a stuck client or an unauthorised channel |
 | Deepgram / Anthropic | provider dashboards | cost spikes, 429s |
 | Moderation | `select * from public.moderation_reports where status='open' order by created_at;` | anything open for more than 24 hours breaks the commitment made in the Terms and to Apple |
@@ -454,7 +524,7 @@ against the production backend. Simulators do not exercise camera, microphone or
 | 4 | Tick exercises, finish a day, log effort — values persist after a restart | ☐ | ☐ |
 | 5 | **Join a live class**: camera + microphone permission prompts appear with the DBF wording, two participants see and hear each other, leaving works | ☐ | ☐ |
 | 6 | Deny camera/microphone → the app still works and the class can be entered as a viewer | ☐ | ☐ |
-| 7 | **Push**: allow notifications, receive a "starting soon" reminder, tapping it opens the class (requires A11 scheduling) | ☐ | ☐ |
+| 7 | **Push**: allow notifications, receive a "starting soon" reminder, tapping it opens the class (requires the A11 Vault secrets to be set) | ☐ | ☐ |
 | 8 | **Coach flow**: upload a recording, transcript appears, AI-drafted notes appear, publish them, the member sees them | ☐ | ☐ |
 | 9 | Report and Block from the community roster; the blocked person disappears | ☐ | ☐ |
 | 10 | Expired membership: live class is locked with the right message, and no purchase link appears on iOS | ☐ | ☐ |
