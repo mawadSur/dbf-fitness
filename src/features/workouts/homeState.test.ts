@@ -112,16 +112,23 @@ describe('greeting', () => {
 });
 
 describe('staffLinks', () => {
-  it('gives a coach live classes, recordings and effort review', () => {
+  it('gives a coach live classes, recordings, roster and effort review', () => {
     expect(staffLinks('coach').map((l) => l.href)).toEqual([
       '/community/live',
       '/notes',
+      '/roster',
       '/effort-review',
     ]);
   });
 
-  it('withholds effort review from an admin, who does not score members', () => {
-    expect(staffLinks('admin').map((l) => l.href)).toEqual(['/community/live', '/notes']);
+  it('withholds effort review from an admin, who does not score members, and gives subscriptions + moderation instead', () => {
+    expect(staffLinks('admin').map((l) => l.href)).toEqual([
+      '/community/live',
+      '/notes',
+      '/roster',
+      '/admin/subscriptions',
+      '/admin/moderation',
+    ]);
   });
 
   it('gives every row an icon and a label', () => {

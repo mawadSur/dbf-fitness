@@ -89,16 +89,32 @@ export function firstName(fullName: string | null | undefined): string | null {
   return name ?? null;
 }
 
-/** The staff rows on Home. Effort review is coach-only (admins do not score). */
-export type StaffLink = { label: string; href: string; icon: 'video' | 'file-text' | 'trophy' };
+/**
+ * The staff rows on Home. Effort review is coach-only (admins do not score). Roster is
+ * coach-or-admin (roster_scope() in the DB: a coach sees their own roster, an admin sees
+ * every coach's). Subscriptions and moderation are admin-only (coaches are no longer
+ * moderators, and payment operations are an admin-only surface).
+ */
+export type StaffLink = {
+  label: string;
+  href: string;
+  icon: 'video' | 'file-text' | 'trophy' | 'community' | 'crown' | 'shield';
+};
 
 export function staffLinks(role: ProfileRole): StaffLink[] {
   const links: StaffLink[] = [
     { label: 'Live classes', href: '/community/live', icon: 'video' },
     { label: 'Recordings', href: '/notes', icon: 'file-text' },
   ];
+  if (role === 'coach' || role === 'admin') {
+    links.push({ label: 'Roster', href: '/roster', icon: 'community' });
+  }
   if (role === 'coach') {
     links.push({ label: 'Effort review', href: '/effort-review', icon: 'trophy' });
+  }
+  if (role === 'admin') {
+    links.push({ label: 'Subscriptions', href: '/admin/subscriptions', icon: 'crown' });
+    links.push({ label: 'Moderation', href: '/admin/moderation', icon: 'shield' });
   }
   return links;
 }

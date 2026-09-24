@@ -166,6 +166,10 @@ function RootNavigator() {
         <Stack.Screen name="calendar" options={{ presentation: 'modal' }} />
         <Stack.Screen name="effort" />
         <Stack.Screen name="effort-review" />
+        <Stack.Screen name="roster" />
+        <Stack.Screen name="roster/[memberId]" />
+        <Stack.Screen name="admin/subscriptions" />
+        <Stack.Screen name="admin/moderation" />
         <Stack.Screen name="notes/index" />
         <Stack.Screen name="notes/upload" />
         <Stack.Screen name="notes/[recordingId]" />
