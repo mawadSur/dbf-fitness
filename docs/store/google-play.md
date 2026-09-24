@@ -167,15 +167,14 @@ real-time communication, not a game).
 
 Expected rating: **PEGI 3 / ESRB Everyone / USK 0** on content, adjusted upward by the
 interaction/UGC answers (typically an "Users interact" descriptor rather than a higher age band).
-`TODO_OWNER:` whatever IARC returns, keep the store-facing minimum age consistent with the App
-Store rating and the Privacy Policy (`{{MINIMUM_AGE}}`, recommended 16+).
+Keep the store-facing minimum age consistent with the App
+Store rating and the Privacy Policy: **16**, whatever IARC returns.
 
 ---
 
 ## 6. Target audience and content
 
-- **Target age groups:** `{{MINIMUM_AGE}}`+ only. With the recommended minimum of **16**, tick
-  **16–17** and **18 and over** and nothing else; with a minimum of 18, tick only **18 and over**.
+- **Target age groups:** 16+ only. Tick **16–17** and **18 and over** and nothing else.
   **Do not tick any age band below 13** — that pulls the app into the Families policy and Designed
   for Families requirements, which this app cannot meet (live video with adults, UGC, no parental
   controls).

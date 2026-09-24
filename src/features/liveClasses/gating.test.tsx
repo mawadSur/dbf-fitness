@@ -97,10 +97,12 @@ async function renderWithQuery(ui: ReactElement) {
 }
 
 const originalBilling = process.env.EXPO_PUBLIC_BILLING_URL;
+const originalBillingFlag = process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK;
 
 beforeEach(() => {
   jest.clearAllMocks();
   delete process.env.EXPO_PUBLIC_BILLING_URL;
+  delete process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK;
   (fetchCurrentMember as jest.Mock).mockResolvedValue(JORDAN);
   (fetchLiveClass as jest.Mock).mockResolvedValue(cls());
   (fetchUpcomingLiveClasses as jest.Mock).mockResolvedValue([cls()]);
@@ -112,6 +114,8 @@ beforeEach(() => {
 afterAll(() => {
   if (originalBilling === undefined) delete process.env.EXPO_PUBLIC_BILLING_URL;
   else process.env.EXPO_PUBLIC_BILLING_URL = originalBilling;
+  if (originalBillingFlag === undefined) delete process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK;
+  else process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK = originalBillingFlag;
 });
 
 describe('schedule screen gating', () => {
@@ -136,7 +140,8 @@ describe('schedule screen gating', () => {
     expect(mockPush).toHaveBeenCalledWith(`/community/live/${CLASS_ID}`);
   });
 
-  it('renew CTA opens the billing URL when configured', async () => {
+  it('renew CTA opens the billing URL when configured and the store-compliance flag is on', async () => {
+    process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK = 'true';
     process.env.EXPO_PUBLIC_BILLING_URL = 'https://pay.example.com/renew';
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     (useSubscriptionState as jest.Mock).mockReturnValue(sub('expired'));
@@ -146,6 +151,18 @@ describe('schedule screen gating', () => {
     expect(open).toHaveBeenCalledWith('https://pay.example.com/renew');
     expect(screen.queryByText('Contact your coach to renew.')).toBeNull();
     open.mockRestore();
+  });
+
+  it('renew CTA stays hidden when the URL is set but the store-compliance flag is off', async () => {
+    // Regression test: a URL alone used to be enough to show a purchase-steering CTA here,
+    // bypassing src/components/subscription/billing.ts's flag. Apple 3.1.1/3.1.3 + Google
+    // Play Payments policy forbid that. See EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK.
+    process.env.EXPO_PUBLIC_BILLING_URL = 'https://pay.example.com/renew';
+    (useSubscriptionState as jest.Mock).mockReturnValue(sub('expired'));
+    await renderWithQuery(<ScheduleScreen />);
+    await screen.findByLabelText('Saturday Conditioning: subscription required');
+    expect(screen.queryByText('Renew subscription')).toBeNull();
+    expect(screen.getByText('Contact your coach to renew.')).toBeTruthy();
   });
 
   it('shows Schedule class only to coaches', async () => {
@@ -260,6 +277,7 @@ describe('grace reminders', () => {
   });
 
   it('offers Renew now in the notice and a Renew action in the banner when billing is configured', async () => {
+    process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK = 'true';
     process.env.EXPO_PUBLIC_BILLING_URL = 'https://pay.example.com/renew';
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     await renderWithQuery(<ClassScreen />);

@@ -111,7 +111,11 @@ function findObjectionableToken(folded: string): string | null {
 export function checkContent(value: string, field: ContentField): ContentFilterResult {
   const trimmed = value.trim();
   if (!trimmed) return { ok: false, reason: 'empty' };
-  if (trimmed.length > MAX_LENGTH[field]) {
+  // Unicode code points, not UTF-16 units (`.length`) — a surrogate-pair character (most
+  // emoji) counts as 2 in `.length` but 1 in Postgres char_length and in every caller's own
+  // length check (coaching/validators.ts, sign-up's FULL_NAME_MAX_LENGTH), which would make
+  // this reject a value its own caller already accepted as within bounds.
+  if (Array.from(trimmed).length > MAX_LENGTH[field]) {
     return { ok: false, reason: 'too_long', max: MAX_LENGTH[field] };
   }
 

@@ -542,8 +542,9 @@ against the production backend. Simulators do not exercise camera, microphone or
 Collect these before starting; the runbook stops without them.
 
 **Company and legal:** `{{LEGAL_ENTITY}}`, `{{REGISTERED_ADDRESS}}`, `{{SUPPORT_EMAIL}}`,
-`{{SUPPORT_PHONE}}`, `{{GOVERNING_LAW}}`, `{{COURTS_VENUE}}`, `{{MINIMUM_AGE}}`,
+`{{SUPPORT_PHONE}}`, `{{GOVERNING_LAW}}`, `{{COURTS_VENUE}}`,
 `{{EFFECTIVE_DATE}}`, published `{{PRIVACY_POLICY_URL}}` / `{{TERMS_URL}}` / `{{SUPPORT_URL}}`.
+Minimum age already resolved: **16** (docs/legal/privacy-policy.md §9).
 
 **Supabase:** `{{SUPABASE_PROJECT_REF}}`, `{{SUPABASE_REGION}}`, `{{PROD_ANON_KEY}}`, the
 service_role key (owner's vault only), `{{EMAIL_PROVIDER}}` SMTP credentials, `{{SITE_URL}}`,

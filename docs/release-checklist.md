@@ -6,8 +6,6 @@ Everything here needs accounts or decisions the codebase cannot provision. Every
 
 | Gap | Why it matters |
 |---|---|
-| **In-app account deletion: NOT BUILT** | Apple 5.1.1(v) requires it for apps with account creation; Google Play has an equivalent data-deletion requirement |
-| **User-generated content (Apple 1.2)** | Report and block exist. EULA/terms acceptance, objectionable-content filtering, and a published contact method do NOT |
 | First-run coach onboarding | Not built; new sign-ups have `coach_id` null (coach-selection screen is in progress) |
 | Monitoring / crash reporting | Not set up (no Sentry/Crashlytics, no function alerting) |
 | Payment webhook | **Still not built.** Payments happen outside the app, so the backend path is now admin mark-paid: `public.admin_mark_paid` / `admin_cancel_subscription` / `admin_list_subscriptions` (migration `20260921130000`) write `public.subscriptions` + the append-only `public.subscription_events` ledger, admin-gated in-body. No provider webhook and **no admin UI screen** yet — an admin must call the RPC by hand |
@@ -18,7 +16,7 @@ Everything here needs accounts or decisions the codebase cannot provision. Every
 ## Accounts and stores
 
 - [ ] Apple Developer Program + App Store Connect app record (bundle id must match `app.json`, owned by a later final pass)
-- [ ] Google Play Console app + service-account JSON for `eas submit` (`google-play-service-account.json` is NOT in `.gitignore`; add it before creating the file, never commit)
+- [ ] Google Play Console app + service-account JSON for `eas submit` (`google-play-service-account.json` is already in `.gitignore` — just never commit the file itself)
 - [ ] Expo/EAS account, `eas init` project id, put it in `eas.json` and `EXPO_PUBLIC_EAS_PROJECT_ID`
 - [ ] APNs key uploaded to EAS; FCM (Firebase) credentials uploaded for Android push (UNVERIFIED)
 - [ ] Replace every `REPLACE_*` placeholder in `eas.json` (public values only)

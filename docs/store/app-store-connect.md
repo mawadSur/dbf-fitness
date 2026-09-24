@@ -245,10 +245,10 @@ Store Connect → App Information before the first submission or the submission 
 | Sexuality or nudity | **None** | forbidden by the Terms and moderated |
 | Violence (all kinds) | **None** | |
 | Chance-based activities (gambling, loot boxes, contests) | **None** | |
-| Age assurance / higher self-selected minimum | **Set the app's minimum age to `{{MINIMUM_AGE}}`** | Apple: "If your app has a policy requiring a higher minimum user age than the rating assigned by Apple, you can set a higher age rating". Build-team recommendation: **16+**, matching the Privacy Policy and Play's target audience |
+| Age assurance / higher self-selected minimum | **Set the app's minimum age to 16** | Apple: "If your app has a policy requiring a higher minimum user age than the rating assigned by Apple, you can set a higher age rating". Owner-confirmed, matching the Privacy Policy and Play's target audience |
 
 Expected outcome: the UGC + real-time communication answers alone put the app at **13+**; setting
-the higher minimum takes it to `{{MINIMUM_AGE}}` (recommended 16+). Use the SAME number in the
+the higher minimum takes it to **16**. Use the SAME number in the
 Privacy Policy, the Terms and the Play target-audience declaration.
 
 ---

@@ -4,7 +4,15 @@ import { graceReminderCopy, type SubscriptionInfo } from '../../features/subscri
 import { Badge, Button, Text } from '../ui';
 import { subscriptionChip } from './coachCardState';
 
+// A deliberate small duplicate of src/components/subscription/billing.ts's gate (owned
+// elsewhere): see that file's STORE-COMPLIANCE FLAG comment for the full Apple 3.1.1/3.1.3
+// + Google Play Payments-policy reasoning. Both copies must stay in sync.
+function billingLinkAllowed(): boolean {
+  return process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK === 'true';
+}
+
 export function billingUrl(): string | null {
+  if (!billingLinkAllowed()) return null;
   const url = process.env.EXPO_PUBLIC_BILLING_URL;
   return url && url.trim() ? url.trim() : null;
 }

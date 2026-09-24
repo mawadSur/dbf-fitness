@@ -57,7 +57,7 @@ platform terms govern for that platform.
 
 ## 2. Who may use DBF Fitness
 
-- You must be at least `{{MINIMUM_AGE}}` years old. (`TODO_OWNER:` same number as the Privacy Policy,
+- You must be at least 16 years old. (Same number as the Privacy Policy §9,
   the App Store age rating and Play's target-audience declaration.)
 - DBF Fitness is a **private app for DBF members and staff**. You need an account, and members are
   connected to a DBF coach.

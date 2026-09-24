@@ -125,6 +125,14 @@ describe('checkContent — length and emptiness', () => {
     expect(ok(value, 'classTitle')).toBe(false);
     expect(ok(value, 'bio')).toBe(true);
   });
+
+  it('counts Unicode code points, not UTF-16 units — a surrogate-pair char (most emoji) is ONE', () => {
+    // Regression: this used to use `.length`, which counts most emoji as 2 (a surrogate
+    // pair). 500 emoji has `.length` 1000, which falsely tripped the too_long check for a
+    // caller (coaching/validators.ts) that had already accepted it as exactly at MAX_LENGTH.
+    expect(ok('😀'.repeat(MAX_LENGTH.bio), 'bio')).toBe(true);
+    expect(ok('😀'.repeat(MAX_LENGTH.bio + 1), 'bio')).toBe(false);
+  });
 });
 
 describe('validateContent — the message shown inline', () => {

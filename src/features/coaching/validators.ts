@@ -1,3 +1,4 @@
+import { validateContent } from '../moderation/contentFilter';
 import type { CoachProfileFieldErrors, CoachProfileInput } from './types';
 
 export const BIO_MAX = 500;
@@ -9,9 +10,22 @@ function length(s: string): number {
   return Array.from(s).length;
 }
 
-/** Returns an error message, or null when valid. Surrounding whitespace is ignored. */
+/**
+ * Returns an error message, or null when valid. Surrounding whitespace is ignored.
+ *
+ * Length first, content filter second: an over-long bio should say so, not report a false
+ * "objectionable word" hit on a token past the point the member would ever see restored (the
+ * length check truncates nothing here — it blocks — so there is no truncation-vs-block
+ * ordering hazard like sign-up's display name has).
+ *
+ * A coach's bio is a `bio` field, not a `displayName`: it is member-visible free text the
+ * coach fully controls, so Apple guideline 1.2's "filtering objectionable material"
+ * requirement applies here exactly as it does to the sign-up name.
+ */
 export function validateBio(bio: string): string | null {
-  return length(bio.trim()) > BIO_MAX ? `Bio must be ${BIO_MAX} characters or fewer.` : null;
+  const trimmed = bio.trim();
+  if (length(trimmed) > BIO_MAX) return `Bio must be ${BIO_MAX} characters or fewer.`;
+  return trimmed ? validateContent(trimmed, 'bio') : null;
 }
 
 /** Trim, drop empties, dedupe case-insensitively (first spelling wins). */

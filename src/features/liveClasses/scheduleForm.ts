@@ -1,3 +1,5 @@
+import { validateContent } from '../moderation/contentFilter';
+
 export const TITLE_MAX_LENGTH = 80;
 const MIN_LEAD_MS = 60_000;
 
@@ -48,6 +50,15 @@ export function validateScheduleForm(values: ScheduleFormValues, now: Date = new
   const title = values.title.trim();
   if (!title) errors.title = 'Enter a class title.';
   else if (title.length > TITLE_MAX_LENGTH) errors.title = `Keep the title under ${TITLE_MAX_LENGTH} characters.`;
+  else {
+    // A scheduled title is visible to every member browsing the schedule before they join —
+    // member-visible free text a coach controls, same as a bio. Apple guideline 1.2.
+    // NOT `errors.title = validateContent(...) ?? undefined`: assigning `undefined` still
+    // creates an enumerable own property, which would make the `Object.keys(errors).length
+    // === 0` check below permanently false even for a valid title.
+    const contentError = validateContent(title, 'classTitle');
+    if (contentError) errors.title = contentError;
+  }
 
   const date = parseDateInput(values.date);
   // Plain words, and the same words as the field's hint — "YYYY-MM-DD" is jargon.

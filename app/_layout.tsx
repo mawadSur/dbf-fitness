@@ -15,6 +15,7 @@ import { RoleProvider } from '../src/features/auth/RoleProvider';
 import { SessionEffects } from '../src/features/auth/SessionEffects';
 import { TermsGate } from '../src/features/legal/TermsGate';
 import { bindAuthCacheReset } from '../src/services/authCacheReset';
+import { initSentry, wrapRootComponent } from '../src/services/monitoring/sentry';
 import { queryClient } from '../src/services/queryClient';
 import { bindAuthAutoRefresh } from '../src/services/supabase/autoRefresh';
 import { supabase } from '../src/services/supabase/client';
@@ -24,6 +25,9 @@ import { ThemeProvider, useTheme } from '../src/theme/ThemeProvider';
 import { themes } from '../src/theme/tokens';
 
 const SESSION_TIMEOUT_MS = 8000;
+
+// As early as possible, before the first render. No-ops without EXPO_PUBLIC_SENTRY_DSN.
+initSentry();
 
 // Keep the native splash up until the session gate resolves.
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
@@ -183,7 +187,7 @@ function RootNavigator() {
   );
 }
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
@@ -195,3 +199,6 @@ export default function RootLayout() {
     </QueryClientProvider>
   );
 }
+
+// A no-op passthrough (returns RootLayout unchanged) unless EXPO_PUBLIC_SENTRY_DSN is set.
+export default wrapRootComponent(RootLayout);

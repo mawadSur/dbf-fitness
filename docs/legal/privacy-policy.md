@@ -228,16 +228,14 @@ You can also email `{{SUPPORT_EMAIL}}` and we will delete the account for you.
 
 ## 9. Children
 
-DBF Fitness is **not intended for children**. You must be at least `{{MINIMUM_AGE}}` years old to
+DBF Fitness is **not intended for children**. You must be at least 16 years old to
 create an account.
 
-`TODO_OWNER: choose the minimum age and use the SAME number everywhere` — in this policy, in the
-Terms, in the App Store age rating and in Play's "Target audience and content" declaration.
-Recommendation from the build team: **16+**, because the app has live video with other people,
-user-generated reports and free-text content, and no parental-control layer. 13+ is the floor if you
-want a lower number; below 13 is not an option (COPPA in the US, and Play's Families policy would
-apply). We do not knowingly collect data from anyone under that age; if we learn that we have, we
-delete the account.
+Minimum age set at **16** (owner decision), matching the build team's recommendation: the app
+has live video with other people, user-generated reports and free-text content, and no
+parental-control layer. Used consistently in this policy, in the Terms, in the App Store age
+rating and in Play's "Target audience and content" declaration. We do not knowingly collect data
+from anyone under that age; if we learn that we have, we delete the account.
 
 ---
 
@@ -369,7 +367,7 @@ root.
 4. `{{PRIVACY_POLICY_URL}}` — where this document will live (public, no login).
 5. `{{EFFECTIVE_DATE}}`.
 6. `{{GOVERNING_LAW}}` — country/state whose law governs, for the lawyer review and the Terms.
-7. `{{MINIMUM_AGE}}` — must match the App Store age rating and Play's target-audience declaration (build team recommends 16+).
+7. ~~`{{MINIMUM_AGE}}`~~ — **resolved: 16** (see §9). Matches the App Store age rating and Play's target-audience declaration.
 8. `{{SUPABASE_REGION}}` — hosting region, plus backup/PITR retention.
 9. `{{EMAIL_PROVIDER}}` — SMTP provider for auth emails.
 10. Retention periods for recordings, transcripts and moderation reports, and who runs the deletion.
