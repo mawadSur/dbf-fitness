@@ -66,19 +66,28 @@ export default function ForgotPasswordScreen() {
   const verifiedRef = useRef(false);
   const cooldown = useResendCooldown();
 
-  // Abandoned mid-flow (back button, "Sign in" link): drop the recovery session locally and let
-  // routing go, so nobody ends up signed in without having chosen a password.
-  useEffect(
-    () => () => {
-      if (!verifiedRef.current) return;
-      verifiedRef.current = false;
-      void supabase.auth
-        .signOut({ scope: 'local' })
-        .catch(() => undefined)
-        .finally(releaseAuthRouting);
-    },
-    []
-  );
+  // False once the screen has unmounted. A request still in flight then finishes the cleanup
+  // itself: the unmount cannot sign out a session that `verifyOtp` has not created yet.
+  const mountedRef = useRef(true);
+
+  // Drop the recovery session locally and let routing go, so nobody ends up signed in (or stuck
+  // behind the hold) without having chosen a password.
+  const abandonRecovery = () => {
+    verifiedRef.current = false;
+    void supabase.auth
+      .signOut({ scope: 'local' })
+      .catch(() => undefined)
+      .finally(releaseAuthRouting);
+  };
+
+  // Abandoned mid-flow (back button, swipe back, "Sign in" link).
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (verifiedRef.current) abandonRecovery();
+    };
+  }, []);
 
   const errors = {
     email: validateEmail(email),
@@ -151,6 +160,12 @@ export default function ForgotPasswordScreen() {
       // Hold BEFORE the request: the session is announced to the root layout inside verifyOtp.
       holdAuthRouting();
       const { error } = await supabase.auth.verifyOtp({ email: sentTo, token: code, type: 'recovery' });
+      if (!mountedRef.current) {
+        // Left while verifying (swipe back / hardware back): undo whatever the request created.
+        if (error) releaseAuthRouting();
+        else abandonRecovery();
+        return;
+      }
       if (error) {
         releaseAuthRouting();
         setIsSubmitting(false);
@@ -162,6 +177,8 @@ export default function ForgotPasswordScreen() {
     }
 
     const { error: updateError } = await supabase.auth.updateUser({ password });
+    // Left while saving: the unmount already signed the recovery session out and released.
+    if (!mountedRef.current) return;
     if (updateError) {
       // Still held: the recovery session stays, and the next tap only retries the password.
       setIsSubmitting(false);

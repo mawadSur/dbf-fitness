@@ -259,6 +259,76 @@ describe('forgot password: step 2 (code + new password)', () => {
     await waitFor(() => expect(isAuthRoutingHeld()).toBe(false));
   });
 
+  it('signs out and releases when the screen is swiped away while the code is being verified', async () => {
+    let resolveVerify: (value: unknown) => void = () => undefined;
+    mockVerifyOtp.mockImplementation(() => new Promise((resolve) => (resolveVerify = resolve)));
+    const view = await renderScreen(<ForgotPasswordScreen />);
+    await requestCode();
+    await fillReset();
+    // Not awaited: the request is deliberately left pending.
+    void fireEvent.press(screen.getByTestId('forgot-password-submit'));
+    await waitFor(() => expect(mockVerifyOtp).toHaveBeenCalled());
+    expect(isAuthRoutingHeld()).toBe(true);
+
+    await act(async () => {
+      view.unmount();
+    });
+    // Nothing to sign out yet: the session only exists once verifyOtp resolves.
+    expect(mockSignOut).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveVerify({ data: { session: { user: { id: 'u1' } } }, error: null });
+    });
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+    await waitFor(() => expect(isAuthRoutingHeld()).toBe(false));
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('releases the hold when a code verified after the screen left turns out wrong', async () => {
+    let resolveVerify: (value: unknown) => void = () => undefined;
+    mockVerifyOtp.mockImplementation(() => new Promise((resolve) => (resolveVerify = resolve)));
+    const view = await renderScreen(<ForgotPasswordScreen />);
+    await requestCode();
+    await fillReset();
+    // Not awaited: the request is deliberately left pending.
+    void fireEvent.press(screen.getByTestId('forgot-password-submit'));
+    await waitFor(() => expect(mockVerifyOtp).toHaveBeenCalled());
+
+    await act(async () => {
+      view.unmount();
+    });
+    await act(async () => {
+      resolveVerify({ data: { session: null }, error: { code: 'otp_expired', status: 403, message: 'expired' } });
+    });
+    expect(isAuthRoutingHeld()).toBe(false);
+    expect(mockSignOut).not.toHaveBeenCalled();
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+  });
+
+  it('stays released when the screen leaves while the new password is being saved', async () => {
+    let resolveUpdate: (value: unknown) => void = () => undefined;
+    mockUpdateUser.mockImplementation(() => new Promise((resolve) => (resolveUpdate = resolve)));
+    const view = await renderScreen(<ForgotPasswordScreen />);
+    await requestCode();
+    await fillReset();
+    // Not awaited: the request is deliberately left pending.
+    void fireEvent.press(screen.getByTestId('forgot-password-submit'));
+    await waitFor(() => expect(mockUpdateUser).toHaveBeenCalled());
+
+    await act(async () => {
+      view.unmount();
+    });
+    expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
+    await waitFor(() => expect(isAuthRoutingHeld()).toBe(false));
+
+    await act(async () => {
+      resolveUpdate({ data: null, error: { code: 'weak_password', message: 'Too short.' } });
+    });
+    expect(isAuthRoutingHeld()).toBe(false);
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
   it('does not sign anyone out when the screen unmounts after a successful reset', async () => {
     const view = await renderScreen(<ForgotPasswordScreen />);
     await requestCode();
