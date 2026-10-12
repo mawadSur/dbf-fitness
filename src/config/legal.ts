@@ -5,12 +5,12 @@
  * LegalSection and the store listings all read from here, so a version bump is
  * a one-line change that automatically re-prompts every signed-in user.
  *
- * TODO_OWNER: the three URLs below MUST be live, publicly reachable pages before
+ * The three URLs below MUST be live, publicly reachable pages before
  * submission — App Store Connect and Play Console both fetch them, and a 404
- * privacy-policy URL is an automatic rejection. The defaults point at
- * https://dbf-fitness.com/ paths that DO NOT EXIST YET. Drafts of the content
- * live in docs/legal/ (lane L1a). Either host those drafts at these paths or
- * override each URL per build profile in eas.json.
+ * privacy-policy URL is an automatic rejection. They are served from site/ (a
+ * Vercel project) at https://help.dbf-fitness.com (owner decision 2026-10-12;
+ * the dbf-fitness.com root stays on Hostinger). eas.json sets the same URLs per
+ * build profile; the defaults here only apply when a profile leaves them out.
  */
 
 import { isPlaceholder } from './env';
@@ -33,8 +33,8 @@ export const TERMS_VERSION = '2026-10-12';
  */
 export const MINIMUM_AGE = 16;
 
-/** Marketing site root. TODO_OWNER: confirm this is the canonical domain. */
-const SITE_ROOT = 'https://dbf-fitness.com';
+/** Help/legal site root (site/ on Vercel, CNAME help → Vercel in Hostinger DNS). */
+const SITE_ROOT = 'https://help.dbf-fitness.com';
 
 /**
  * Reads a URL from the build environment, treating an UNFILLED TEMPLATE as absent.

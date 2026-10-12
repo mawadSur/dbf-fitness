@@ -2,7 +2,7 @@
 # DBF Fitness — Support page content (DRAFT)
 
 > This is the copy for the public **Support URL** that both stores require. Publish it at
-> `{{SUPPORT_URL}}` (suggested: https://dbf-fitness.com/support). It must be public, load without a
+> `{{SUPPORT_URL}}` (live at https://help.dbf-fitness.com/support). It must be public, load without a
 > login, and stay live — App Store Connect requires a Support URL on the product page, and Apple
 > Guideline 1.2 requires "published contact information so users can easily reach you"
 > (https://developer.apple.com/app-store/review/guidelines/ — re-verify at submission).
