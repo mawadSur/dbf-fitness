@@ -22,6 +22,7 @@ import {
 import { Chip, EmptyState, ListSkeleton, ScreenHeader, ScreenShell } from '../../src/components/ui';
 import { useDelayedVisible } from '../../src/components/ui/useDelayedVisible';
 import { adminErrorMessage } from '../../src/features/admin/errors';
+import { useMfaStepUp, withoutStepUpRetry } from '../../src/features/admin/useMfaStepUp';
 import { listReports, removeFromGroup, reviewReport } from '../../src/features/admin/api';
 import type { AdminReportRow, ReportCursor, ReportStatusFilter } from '../../src/features/admin/types';
 import { useRole } from '../../src/features/auth/RoleProvider';
@@ -46,24 +47,30 @@ export default function AdminModerationScreen() {
   const [removeGroupError, setRemoveGroupError] = useState<string | null>(null);
   const [removeNoteError, setRemoveNoteError] = useState<string | null>(null);
 
+  // An admin with a verified authenticator gets `mfa_required` from every admin RPC until the
+  // session is aal2: each call goes through mfa.run, which prompts for a code and retries once.
+  const mfa = useMfaStepUp();
+
   const isAdmin = roleState.isAdmin;
 
   const reportsQuery = useInfiniteQuery({
     queryKey: ['admin', 'moderation', 'reports', statusFilter],
     queryFn: ({ pageParam }: { pageParam: ReportCursor | null }) =>
-      listReports({ status: statusFilter, after: pageParam, limit: PAGE_LIMIT }),
+      mfa.run(() => listReports({ status: statusFilter, after: pageParam, limit: PAGE_LIMIT })),
     initialPageParam: null as ReportCursor | null,
     getNextPageParam: (lastPage: AdminReportRow[]) => nextReportCursor(lastPage, PAGE_LIMIT),
     enabled: isAdmin,
+    // A cancelled code prompt is final: retrying would only reopen it.
+    retry: withoutStepUpRetry(queryClient.getDefaultOptions().queries?.retry),
   });
 
   const reviewMutation = useMutation({
     mutationFn: (vars: { reportId: string; resolution: ReviewResolution; note: string | null }) =>
-      reviewReport(vars.reportId, vars.resolution, vars.note),
+      mfa.run(() => reviewReport(vars.reportId, vars.resolution, vars.note)),
   });
   const removeMutation = useMutation({
     mutationFn: (vars: { groupId: string; memberId: string; reportId: string | null; note: string | null }) =>
-      removeFromGroup(vars),
+      mfa.run(() => removeFromGroup(vars)),
   });
 
   // Each "done" panel closes itself so the admin is back on the (now refreshed) list.
@@ -311,6 +318,7 @@ export default function AdminModerationScreen() {
           )
         }
       />
+      {mfa.prompt}
     </ScreenShell>
   );
 }

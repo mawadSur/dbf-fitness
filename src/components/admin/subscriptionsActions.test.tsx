@@ -15,7 +15,10 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGo
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 
 jest.mock('../../services/supabase/client', () => ({
-  supabase: { auth: { getSession: jest.fn() }, from: jest.fn() },
+  supabase: {
+    auth: { getSession: jest.fn(), mfa: { listFactors: jest.fn(), challengeAndVerify: jest.fn() } },
+    from: jest.fn(),
+  },
 }));
 jest.mock('../../features/admin/api');
 
@@ -24,6 +27,8 @@ const markPaidMock = markPaid as jest.Mock;
 const cancelSubscriptionMock = cancelSubscription as jest.Mock;
 const authGetSession = supabase.auth.getSession as jest.Mock;
 const from = supabase.from as jest.Mock;
+const mfa = supabase.auth.mfa as unknown as { listFactors: jest.Mock; challengeAndVerify: jest.Mock };
+const MFA_REQUIRED = { code: '42501', message: 'mfa_required' };
 
 function setAdmin() {
   authGetSession.mockResolvedValue({ data: { session: { user: { id: 'admin-1' } } } });
@@ -163,7 +168,7 @@ describe('mark paid', () => {
   });
 
   it('a mark-paid failure surfaces adminErrorMessage copy, never the raw error', async () => {
-    markPaidMock.mockRejectedValue({ code: '42501', message: 'mfa_required' });
+    markPaidMock.mockRejectedValue({ code: '42501', message: 'stale_subscription' });
     await renderScreen(<AdminSubscriptionsScreen />);
     await screen.findByTestId('admin-sub-m1');
     await fireEvent.press(screen.getByTestId('admin-sub-mark-paid-m1'));
@@ -172,8 +177,64 @@ describe('mark paid', () => {
     await fireEvent.changeText(screen.getByTestId('mark-paid-form-m1-period-end'), '2026-10-21');
     await fireEvent.press(screen.getByTestId('mark-paid-form-m1-submit'));
 
+    expect(await screen.findByText(/Someone else changed this subscription/)).toBeTruthy();
+    expect(screen.queryByText('stale_subscription')).toBeNull();
+    expect(screen.queryByTestId('mfa-challenge-code')).toBeNull();
+  });
+
+  it('mfa_required prompts for an authenticator code, then retries the same mark-paid once', async () => {
+    mfa.listFactors.mockResolvedValue({
+      data: { all: [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }] },
+      error: null,
+    });
+    mfa.challengeAndVerify.mockResolvedValue({ data: {}, error: null });
+    markPaidMock.mockRejectedValueOnce(MFA_REQUIRED).mockResolvedValueOnce(SUCCESS_RESULT);
+    await renderScreen(<AdminSubscriptionsScreen />);
+    await screen.findByTestId('admin-sub-m1');
+    await fireEvent.press(screen.getByTestId('admin-sub-mark-paid-m1'));
+    await screen.findByTestId('mark-paid-form-m1');
+    await fireEvent.changeText(screen.getByTestId('mark-paid-form-m1-period-end'), '2026-10-21');
+    await fireEvent.press(screen.getByTestId('mark-paid-form-m1-submit'));
+
+    await fireEvent.changeText(await screen.findByTestId('mfa-challenge-code'), '135790');
+    await fireEvent.press(screen.getByTestId('mfa-challenge-submit'));
+
+    expect(await screen.findByText('Payment recorded for Riley Chen.')).toBeTruthy();
+    expect(mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId: 'factor-1', code: '135790' });
+    expect(markPaidMock).toHaveBeenCalledTimes(2);
+    expect(markPaidMock.mock.calls[1][0]).toEqual(markPaidMock.mock.calls[0][0]);
+  });
+
+  it('cancelling the code prompt shows the mfa_required copy, never the raw error', async () => {
+    markPaidMock.mockRejectedValue(MFA_REQUIRED);
+    await renderScreen(<AdminSubscriptionsScreen />);
+    await screen.findByTestId('admin-sub-m1');
+    await fireEvent.press(screen.getByTestId('admin-sub-mark-paid-m1'));
+    await screen.findByTestId('mark-paid-form-m1');
+    await fireEvent.changeText(screen.getByTestId('mark-paid-form-m1-period-end'), '2026-10-21');
+    await fireEvent.press(screen.getByTestId('mark-paid-form-m1-submit'));
+
+    await fireEvent.press(await screen.findByTestId('mfa-challenge-cancel'));
+
     expect(await screen.findByText('Confirm your authenticator code first, then try again.')).toBeTruthy();
     expect(screen.queryByText('mfa_required')).toBeNull();
+    expect(markPaidMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a list load answered mfa_required prompts, and the list loads after the code', async () => {
+    mfa.listFactors.mockResolvedValue({
+      data: { all: [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }] },
+      error: null,
+    });
+    mfa.challengeAndVerify.mockResolvedValue({ data: {}, error: null });
+    listSubscriptionsMock.mockRejectedValueOnce(MFA_REQUIRED).mockResolvedValue([row()]);
+    await renderScreen(<AdminSubscriptionsScreen />);
+
+    await fireEvent.changeText(await screen.findByTestId('mfa-challenge-code'), '135790');
+    await fireEvent.press(screen.getByTestId('mfa-challenge-submit'));
+
+    expect(await screen.findByTestId('admin-sub-m1')).toBeTruthy();
+    expect(listSubscriptionsMock).toHaveBeenCalledTimes(2);
   });
 
   it('disables the OTHER row\'s quick actions while a mark-paid submission is in flight', async () => {

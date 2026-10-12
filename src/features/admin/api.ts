@@ -3,7 +3,9 @@
 // build against and so the mapping is unit-tested before any screen exists.
 //
 // Every function throws on failure. Screens should render
-// adminErrorMessage(error, '<screen fallback>') from ./errors.
+// adminErrorMessage(error, '<screen fallback>') from ./errors, and call these through
+// useMfaStepUp().run(...) (./useMfaStepUp) so an `mfa_required` answer opens the
+// authenticator-code prompt and retries instead of dead-ending.
 
 import { supabase } from '../../services/supabase/client';
 import type { SubscriptionState } from '../subscriptions/state';

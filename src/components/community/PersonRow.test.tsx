@@ -16,7 +16,7 @@ jest.mock('../../features/community/api', () => ({
 const ENTRY: RosterEntry = { memberId: 'u-sam', fullName: 'Sam Rivera', online: true };
 
 async function renderRow(scrollIntoView = jest.fn(), onNotice = jest.fn()) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } });
   await render(
     <QueryClientProvider client={client}>
       <ScrollIntoViewContext.Provider value={scrollIntoView}>
@@ -53,7 +53,7 @@ describe('PersonRow', () => {
   });
 
   it('shows an offline person as Offline with the muted dot', async () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
     await render(
       <QueryClientProvider client={client}>
         <PersonRow entry={{ ...ENTRY, online: false }} onNotice={jest.fn()} />

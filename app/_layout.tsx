@@ -175,6 +175,8 @@ function RootNavigator() {
         <Stack.Screen name="notes/[recordingId]" />
         <Stack.Screen name="coach/pick" />
         <Stack.Screen name="coach/profile" />
+        <Stack.Screen name="blocked-people" />
+        <Stack.Screen name="admin/security" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />

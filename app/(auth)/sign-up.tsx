@@ -4,7 +4,7 @@ import { Keyboard, View, type TextInput } from 'react-native';
 
 import { AuthAlert, AuthBrandHeader, AuthField, AuthSwitchLink } from '../../src/components/auth';
 import { LegalFooter } from '../../src/components/legal/LegalTextLink';
-import { TermsCheckbox } from '../../src/components/legal/TermsCheckbox';
+import { AgeCheckbox, TermsCheckbox } from '../../src/components/legal/TermsCheckbox';
 import { Button, ScreenShell } from '../../src/components/ui';
 import { TERMS_VERSION } from '../../src/config/legal';
 import { acceptTerms } from '../../src/features/legal/api';
@@ -52,11 +52,16 @@ export default function SignUpScreen() {
     // Its own flag rather than borrowing `touched.password`: a user who fills name and email,
     // never blurs the password field and taps the disabled button was shown no reason why.
     terms: false,
+    age: false,
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<unknown>(null);
   // Apple guideline 1.2 wants an ACTIVE agreement, so this starts false and gates submit.
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  // Minimum age (MINIMUM_AGE in src/config/legal): a second, separate tick. Both must be ticked;
+  // they are recorded together as the one acceptance of TERMS_VERSION.
+  const [confirmedAge, setConfirmedAge] = useState(false);
+  const attested = agreedToTerms && confirmedAge;
 
   // Exactly what the server would store (`left(btrim(name), 120)`), so the
   // profiles_text_bounds CHECK added in 20260919152000 is never reached.
@@ -71,7 +76,7 @@ export default function SignUpScreen() {
     password: validateNewPassword(password),
   };
   const isSubmitDisabled =
-    isSubmitting || !submittedName || !email || !password || !agreedToTerms;
+    isSubmitting || !submittedName || !email || !password || !attested;
 
   /**
    * Why the disabled button is disabled.
@@ -82,15 +87,18 @@ export default function SignUpScreen() {
    * fields are filled and the box is not ticked — and stays visible once the user has touched
    * the box at all (ticked then unticked).
    */
-  const termsIsOnlyBlocker = Boolean(submittedName && email && password) && !agreedToTerms;
-  const showTermsError = !agreedToTerms && (touched.terms || termsIsOnlyBlocker);
+  const fieldsFilled = Boolean(submittedName && email && password);
+  const showTermsError = !agreedToTerms && (touched.terms || fieldsFilled);
+  // Same rule for the age box: visible once it is touched, or once the boxes are all that is left.
+  const showAgeError = !confirmedAge && (touched.age || fieldsFilled);
 
   const handleSubmit = async () => {
     // `onSubmitEditing` on the password field reaches here even while the button is disabled.
     if (!agreedToTerms) setTouched((previous) => ({ ...previous, terms: true }));
+    if (!confirmedAge) setTouched((previous) => ({ ...previous, age: true }));
     if (isSubmitDisabled) return;
     if (errors.fullName || errors.email || errors.password) {
-      setTouched({ fullName: true, email: true, password: true, terms: true });
+      setTouched({ fullName: true, email: true, password: true, terms: true, age: true });
       return;
     }
     Keyboard.dismiss();
@@ -129,7 +137,8 @@ export default function SignUpScreen() {
         console.warn('[auth] could not reconcile the profile name', describeSignUpError(profileError));
       }
 
-      // Record the agreement the user just gave (Apple guideline 1.2).
+      // Record the agreement the user just gave (Apple guideline 1.2) — terms, privacy and the
+      // minimum-age attestation, which the terms at TERMS_VERSION state.
       //
       // NON-FATAL, like the name reconcile above: the account exists and the user HAS agreed, so
       // failing them here would strand them on a screen whose only retry produces "User already
@@ -220,6 +229,16 @@ export default function SignUpScreen() {
           }}
           showError={showTermsError}
           testID="sign-up-terms"
+        />
+
+        <AgeCheckbox
+          checked={confirmedAge}
+          onChange={(next) => {
+            setTouched((previous) => ({ ...previous, age: true }));
+            setConfirmedAge(next);
+          }}
+          showError={showAgeError}
+          testID="sign-up-age"
         />
 
         <Button

@@ -55,7 +55,7 @@ const flush = () =>
   });
 
 const newClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 
 beforeEach(() => {
   jest.clearAllMocks();

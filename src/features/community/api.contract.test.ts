@@ -1,5 +1,14 @@
 import { supabase } from '../../services/supabase/client';
-import { blockUser, fetchGroups, fetchRoster, joinGroup, leaveGroup, reportUser } from './api';
+import {
+  blockUser,
+  fetchGroups,
+  fetchMyBlocks,
+  fetchRoster,
+  joinGroup,
+  leaveGroup,
+  reportUser,
+  unblockUser,
+} from './api';
 
 type Call = [string, unknown[]];
 type Recorder = { calls: Call[]; table: string };
@@ -149,5 +158,51 @@ describe('writes use the session id and never a privileged column', () => {
       .flatMap(([, args]) => args as Record<string, unknown>[]);
     expect(payloads.length).toBe(3);
     for (const payload of payloads) for (const key of PRIVILEGED) expect(payload).not.toHaveProperty(key);
+  });
+});
+
+describe('blocked people', () => {
+  it('fetchMyBlocks reads names through list_my_blocks, not profiles', async () => {
+    rpc.mockResolvedValue({
+      data: [
+        { blocked_id: 'u2', full_name: 'Casey', blocked_at: '2026-10-12T00:00:00Z' },
+        { blocked_id: 'u3', full_name: '  ', blocked_at: null },
+        { blocked_id: null, full_name: 'junk' },
+      ],
+      error: null,
+    });
+
+    await expect(fetchMyBlocks()).resolves.toEqual([
+      { id: 'u2', fullName: 'Casey', blockedAt: '2026-10-12T00:00:00Z' },
+      // A blank name still renders as a person, never as an empty row.
+      { id: 'u3', fullName: 'DBF member', blockedAt: null },
+    ]);
+    expect(rpc).toHaveBeenCalledWith('list_my_blocks');
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('fetchMyBlocks tolerates a null payload and throws the rpc error', async () => {
+    await expect(fetchMyBlocks()).resolves.toEqual([]);
+    rpc.mockResolvedValue({ data: null, error: new Error('nope') });
+    await expect(fetchMyBlocks()).rejects.toThrow('nope');
+  });
+
+  it('unblockUser deletes scoped by BOTH my blocker_id and the blocked_id', async () => {
+    await unblockUser('u2');
+    expect(callsFor('user_blocks')).toEqual([
+      ['delete', []],
+      ['eq', ['blocker_id', 'me']],
+      ['eq', ['blocked_id', 'u2']],
+    ]);
+  });
+
+  it('unblockUser surfaces errors and refuses when signed out', async () => {
+    results.user_blocks = { error: { code: '42501' } };
+    await expect(unblockUser('u2')).rejects.toEqual({ code: '42501' });
+
+    getSession.mockResolvedValue({ data: { session: null } });
+    from.mockClear();
+    await expect(unblockUser('u2')).rejects.toThrow('You need to be signed in.');
+    expect(from).not.toHaveBeenCalled();
   });
 });

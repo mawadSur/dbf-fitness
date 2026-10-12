@@ -13,7 +13,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { TERMS_VERSION } from '../../config/legal';
+import { MINIMUM_AGE, TERMS_VERSION } from '../../config/legal';
 import { ThemeProvider } from '../../theme/ThemeProvider';
 import { TermsGate } from './TermsGate';
 
@@ -53,6 +53,12 @@ function deferred<T>() {
     reject = rej;
   });
   return { promise, resolve, reject };
+}
+
+/** Waits for the gate, then ticks BOTH required boxes (terms + minimum age). */
+async function tickBoth() {
+  await fireEvent.press(await screen.findByTestId('terms-gate-terms-box'));
+  await fireEvent.press(screen.getByTestId('terms-gate-age-box'));
 }
 
 beforeEach(() => {
@@ -123,10 +129,49 @@ describe('TermsGate: when acceptance is outstanding', () => {
     expect(screen.getByText(`Version ${TERMS_VERSION}`)).toBeTruthy();
   });
 
+  it('asks existing accounts for the SAME combined attestation as sign-up', async () => {
+    await renderGate(<TermsGate signedIn />);
+
+    const accept = await screen.findByTestId('terms-gate-accept');
+    // Neither box ticked: accept is dead, and the hint says why.
+    expect(accept.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByTestId('terms-gate-hint')).toBeTruthy();
+    expect(screen.getByTestId('terms-gate-age-box').props.accessibilityLabel).toBe(
+      `I am ${MINIMUM_AGE} or older`
+    );
+
+    // Terms alone is not enough.
+    await fireEvent.press(screen.getByTestId('terms-gate-terms-box'));
+    expect(screen.getByTestId('terms-gate-accept').props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    await fireEvent.press(screen.getByTestId('terms-gate-accept'));
+    expect(mockRpc).not.toHaveBeenCalledWith('accept_terms', expect.anything());
+
+    // Age alone is not enough either.
+    await fireEvent.press(screen.getByTestId('terms-gate-terms-box'));
+    await fireEvent.press(screen.getByTestId('terms-gate-age-box'));
+    expect(screen.getByTestId('terms-gate-accept').props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+
+    await fireEvent.press(screen.getByTestId('terms-gate-terms-box'));
+    expect(screen.getByTestId('terms-gate-accept').props.accessibilityState).toMatchObject({
+      disabled: false,
+    });
+    expect(screen.queryByTestId('terms-gate-hint')).toBeNull();
+  });
+
+  it('re-prompts at the version that introduced the age attestation', () => {
+    // Accounts that accepted 2026-09-21 never attested to their age; this bump is what asks them.
+    expect(TERMS_VERSION).toBe('2026-10-12');
+  });
+
   it('records the acceptance and gets out of the way', async () => {
     await renderGate(<TermsGate signedIn />);
 
-    await fireEvent.press(await screen.findByTestId('terms-gate-accept'));
+    await tickBoth();
+    await fireEvent.press(screen.getByTestId('terms-gate-accept'));
 
     await waitFor(() =>
       expect(mockRpc).toHaveBeenCalledWith('accept_terms', { p_version: TERMS_VERSION })
@@ -143,7 +188,8 @@ describe('TermsGate: when acceptance is outstanding', () => {
     );
 
     await renderGate(<TermsGate signedIn />);
-    await fireEvent.press(await screen.findByTestId('terms-gate-accept'));
+    await tickBoth();
+    await fireEvent.press(screen.getByTestId('terms-gate-accept'));
 
     await waitFor(() =>
       expect(screen.getByTestId('terms-gate-accept').props.accessibilityState).toMatchObject({
@@ -171,7 +217,8 @@ describe('TermsGate: when acceptance is outstanding', () => {
     });
 
     await renderGate(<TermsGate signedIn />);
-    await fireEvent.press(await screen.findByTestId('terms-gate-accept'));
+    await tickBoth();
+    await fireEvent.press(screen.getByTestId('terms-gate-accept'));
 
     // Error is visible, and the gate is still up — the agreement was NOT recorded.
     await screen.findByTestId('terms-gate-error');

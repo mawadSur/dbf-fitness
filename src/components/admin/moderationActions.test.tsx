@@ -15,7 +15,10 @@ const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGo
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter }));
 
 jest.mock('../../services/supabase/client', () => ({
-  supabase: { auth: { getSession: jest.fn() }, from: jest.fn() },
+  supabase: {
+    auth: { getSession: jest.fn(), mfa: { listFactors: jest.fn(), challengeAndVerify: jest.fn() } },
+    from: jest.fn(),
+  },
 }));
 jest.mock('../../features/admin/api');
 
@@ -24,6 +27,16 @@ const reviewReportMock = reviewReport as jest.Mock;
 const removeFromGroupMock = removeFromGroup as jest.Mock;
 const authGetSession = supabase.auth.getSession as jest.Mock;
 const from = supabase.from as jest.Mock;
+const mfa = supabase.auth.mfa as unknown as { listFactors: jest.Mock; challengeAndVerify: jest.Mock };
+const MFA_REQUIRED = { code: '42501', message: 'mfa_required' };
+
+function setVerifiedFactor() {
+  mfa.listFactors.mockResolvedValue({
+    data: { all: [{ id: 'factor-1', factor_type: 'totp', status: 'verified' }] },
+    error: null,
+  });
+  mfa.challengeAndVerify.mockResolvedValue({ data: {}, error: null });
+}
 
 let groups: { id: string; name: string }[] = [];
 
@@ -196,5 +209,57 @@ describe('remove-from-group action', () => {
     await renderScreen(<AdminModerationScreen />);
     await screen.findByTestId('admin-report-r1');
     expect(screen.getByTestId('admin-report-r1-remove').props.accessibilityState.disabled).toBe(true);
+  });
+});
+
+describe('mfa_required step-up', () => {
+  it('a review answered mfa_required prompts for a code and retries the same review once', async () => {
+    setVerifiedFactor();
+    reviewReportMock
+      .mockRejectedValueOnce(MFA_REQUIRED)
+      .mockResolvedValueOnce({ reportId: 'r1', actionId: 'a1', status: 'dismissed' });
+    await renderScreen(<AdminModerationScreen />);
+    await screen.findByTestId('admin-report-r1');
+
+    await fireEvent.press(screen.getByLabelText('Review report about Sam'));
+    await fireEvent.press(screen.getByTestId('review-resolution-dismissed'));
+    await fireEvent.press(screen.getByTestId('review-submit'));
+
+    await fireEvent.changeText(await screen.findByTestId('mfa-challenge-code'), '246810');
+    await fireEvent.press(screen.getByTestId('mfa-challenge-submit'));
+
+    expect(await screen.findByTestId('review-panel-done')).toBeTruthy();
+    expect(mfa.challengeAndVerify).toHaveBeenCalledWith({ factorId: 'factor-1', code: '246810' });
+    expect(reviewReportMock).toHaveBeenCalledTimes(2);
+    expect(reviewReportMock).toHaveBeenNthCalledWith(2, 'r1', 'dismissed', null);
+  });
+
+  it('a remove answered mfa_required prompts, and cancelling shows the step-up copy', async () => {
+    groups = [{ id: 'g1', name: 'Beginners' }];
+    removeFromGroupMock.mockRejectedValue(MFA_REQUIRED);
+    await renderScreen(<AdminModerationScreen />);
+    await screen.findByTestId('admin-report-r1');
+
+    await fireEvent.press(screen.getByLabelText('Remove Sam from a group'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Beginners' }));
+    await fireEvent.press(screen.getByTestId('remove-submit'));
+    await fireEvent.press(screen.getByTestId('remove-confirm'));
+
+    await fireEvent.press(await screen.findByTestId('mfa-challenge-cancel'));
+
+    expect(await screen.findByText('Confirm your authenticator code first, then try again.')).toBeTruthy();
+    expect(removeFromGroupMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('a queue load answered mfa_required prompts, and the queue loads after the code', async () => {
+    setVerifiedFactor();
+    listReportsMock.mockRejectedValueOnce(MFA_REQUIRED).mockResolvedValue([report()]);
+    await renderScreen(<AdminModerationScreen />);
+
+    await fireEvent.changeText(await screen.findByTestId('mfa-challenge-code'), '246810');
+    await fireEvent.press(screen.getByTestId('mfa-challenge-submit'));
+
+    expect(await screen.findByTestId('admin-report-r1')).toBeTruthy();
+    expect(listReportsMock).toHaveBeenCalledTimes(2);
   });
 });

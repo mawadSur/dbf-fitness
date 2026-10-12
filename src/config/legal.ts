@@ -20,7 +20,18 @@ import { isPlaceholder } from './env';
  * materially. Every signed-in user is re-prompted by TermsGate on the next launch.
  * Format: ISO date of the document's effective date.
  */
-export const TERMS_VERSION = '2026-09-21';
+export const TERMS_VERSION = '2026-10-12';
+
+/**
+ * Minimum age to hold an account (owner decision, 2026-10). Sign-up and TermsGate both ask for an
+ * explicit "I am 16 or older" attestation next to the terms checkbox, and the two are recorded as
+ * ONE acceptance of {@link TERMS_VERSION}: the 2026-10-12 bump is what re-prompts accounts that
+ * signed up before the age line existed.
+ *
+ * TODO_OWNER: docs/legal still carries `{{MINIMUM_AGE}}`; fill it with this same number, and keep
+ * the App Store age rating and Play's target-audience declaration consistent with it.
+ */
+export const MINIMUM_AGE = 16;
 
 /** Marketing site root. TODO_OWNER: confirm this is the canonical domain. */
 const SITE_ROOT = 'https://dbf-fitness.com';

@@ -12,7 +12,7 @@
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
-import { isAllowedRoute } from './allowedRoute';
+import { isAllowedRoute } from '../routes';
 import { loadNotifications } from './deviceToken';
 
 type Subscription = { remove: () => void };

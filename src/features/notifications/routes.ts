@@ -13,7 +13,15 @@
 // outbox.sql), but the client MUST re-validate rather than trust the payload: a stored route is
 // data, never a capability.
 //
-// Contract consumed by D4's useNotificationTaps(): `isAllowedRoute(route: unknown): route is string`.
+// Consumed by client/useNotificationTaps(): `isAllowedRoute(route: unknown): route is string`. This
+// is the ONLY allowlist — the D4 branch shipped a temporary stub (client/allowedRoute.ts) that has
+// been folded in here and deleted, so there is exactly one list to keep in step with the backend.
+//
+// Backend contract: every `route` the database or an Edge Function writes into
+// notification_outbox.payload MUST be accepted here, or the tap silently falls back to home.
+// routes.backend.test.ts scans supabase/migrations and supabase/functions for those literals and
+// fails when one is not routable, so adding a new notification kind (roster, admin, coach) without
+// listing its screen is caught in CI rather than on a device.
 
 /**
  * Exact routes a notification may open.
@@ -31,6 +39,8 @@ export const ALLOWED_STATIC_ROUTES = [
   '/community/live',
   '/calendar',
   '/effort',
+  // Coach-facing: the effort queue a coach works through (StaffHome links it too).
+  '/effort-review',
   '/notes',
 ] as const;
 
@@ -47,6 +57,8 @@ const UUID = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-
  */
 export const ALLOWED_DYNAMIC_ROUTES: readonly RegExp[] = [
   new RegExp(`^/community/live/${UUID}$`),
+  // The same live-class screen addressed through its tab group; Expo Router resolves both.
+  new RegExp(`^/\\(tabs\\)/community/live/${UUID}$`),
   new RegExp(`^/notes/${UUID}$`),
   new RegExp(`^/\\(tabs\\)/workout/${UUID}$`),
 ];

@@ -16,6 +16,7 @@ import {
   Banner,
   Button,
   Card,
+  ListRow,
   ScreenHeader,
   ScreenShell,
   SectionHeader,
@@ -169,6 +170,18 @@ export default function ProfileScreen() {
         ) : null}
 
         <AppearanceSection />
+
+        {account.data ? (
+          <Section title="Privacy">
+            <ListRow
+              title="Blocked people"
+              subtitle="See who you blocked and unblock them"
+              icon="shield"
+              onPress={() => router.push('/blocked-people')}
+              testID="profile-blocked-people"
+            />
+          </Section>
+        ) : null}
 
         <Section title="Account">
           <View style={{ gap: 12 }}>

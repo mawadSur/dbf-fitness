@@ -1,5 +1,5 @@
 /**
- * The sign-up half of Apple guideline 1.2: nobody gets an account without an ACTIVE
+ * The sign-up half of Apple guideline 1.2 (and the minimum-age attestation, MINIMUM_AGE): nobody gets an account without an ACTIVE
  * agreement to the Terms and Privacy Policy, and the agreement is RECORDED server-side.
  *
  * Why this file exists: the other sign-up suites only ever press `sign-up-terms` on their
@@ -13,7 +13,7 @@ import type { ReactElement } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import SignUpScreen from '../../../app/(auth)/sign-up';
-import { TERMS_VERSION } from '../../config/legal';
+import { MINIMUM_AGE, TERMS_VERSION } from '../../config/legal';
 
 jest.mock('expo-router', () => ({ useRouter: () => ({ replace: jest.fn(), push: jest.fn() }) }));
 
@@ -42,6 +42,12 @@ async function renderSignUp(ui: ReactElement) {
 }
 
 /** Fills the three real fields and deliberately leaves the checkbox alone. */
+/** Ticks BOTH required boxes: the terms agreement and the age attestation. */
+async function tickBoth() {
+  await fireEvent.press(screen.getByTestId('sign-up-terms'));
+  await fireEvent.press(screen.getByTestId('sign-up-age'));
+}
+
 async function fillFieldsOnly() {
   await fireEvent.changeText(screen.getByTestId('sign-up-name'), 'Dana Ali');
   await fireEvent.changeText(screen.getByTestId('sign-up-email'), 'dana@example.com');
@@ -55,7 +61,7 @@ beforeEach(() => {
 });
 
 describe('sign-up: the terms checkbox actually gates submission', () => {
-  it('keeps the submit button disabled and announced as disabled until the box is ticked', async () => {
+  it('keeps the submit button disabled and announced as disabled until BOTH boxes are ticked', async () => {
     await renderSignUp(<SignUpScreen />);
     await fillFieldsOnly();
 
@@ -65,10 +71,47 @@ describe('sign-up: the terms checkbox actually gates submission', () => {
     });
 
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
+    // Terms alone is not enough: the age attestation is required too.
+    expect(screen.getByTestId('sign-up-submit').props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+
+    await fireEvent.press(screen.getByTestId('sign-up-age'));
 
     expect(screen.getByTestId('sign-up-submit').props.accessibilityState).toMatchObject({
       disabled: false,
     });
+  });
+
+  it('creates NO account when only the age box is ticked', async () => {
+    await renderSignUp(<SignUpScreen />);
+    await fillFieldsOnly();
+    await fireEvent.press(screen.getByTestId('sign-up-age'));
+
+    await fireEvent.press(screen.getByTestId('sign-up-submit'));
+    await fireEvent(screen.getByTestId('sign-up-password'), 'submitEditing');
+
+    expect(mockSignUp).not.toHaveBeenCalled();
+  });
+
+  it('creates NO account when only the terms box is ticked, even from the keyboard', async () => {
+    await renderSignUp(<SignUpScreen />);
+    await fillFieldsOnly();
+    await fireEvent.press(screen.getByTestId('sign-up-terms'));
+
+    await fireEvent(screen.getByTestId('sign-up-password'), 'submitEditing');
+
+    expect(mockSignUp).not.toHaveBeenCalled();
+    expect(screen.getByTestId('sign-up-age-error')).toBeTruthy();
+  });
+
+  it('labels the age box with the minimum age for screen readers', async () => {
+    await renderSignUp(<SignUpScreen />);
+
+    const box = screen.getByTestId('sign-up-age');
+    expect(box.props.accessibilityRole).toBe('checkbox');
+    expect(box.props.accessibilityLabel).toBe(`I am ${MINIMUM_AGE} or older`);
+    expect(box.props.accessibilityState).toMatchObject({ checked: false });
   });
 
   it('creates NO account when the box is never ticked, however hard the button is pressed', async () => {
@@ -98,19 +141,25 @@ describe('sign-up: the terms checkbox actually gates submission', () => {
     // Nothing filled in yet: the terms error would be noise among three empty fields.
     expect(screen.getByTestId('sign-up-terms')).toBeTruthy();
     expect(screen.queryByTestId('sign-up-terms-error')).toBeNull();
+    expect(screen.queryByTestId('sign-up-age-error')).toBeNull();
 
     await fillFieldsOnly();
 
-    // Now the checkbox is the sole blocker, so the reason must be visible without a tap.
+    // Now the checkboxes are the sole blockers, so the reasons must be visible without a tap.
     expect(screen.getByTestId('sign-up-terms-error')).toBeTruthy();
+    expect(screen.getByTestId('sign-up-age-error')).toBeTruthy();
   });
 
-  it('clears the reason once the box is ticked', async () => {
+  it('clears each reason once its box is ticked', async () => {
     await renderSignUp(<SignUpScreen />);
     await fillFieldsOnly();
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
 
     expect(screen.queryByTestId('sign-up-terms-error')).toBeNull();
+    expect(screen.getByTestId('sign-up-age-error')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('sign-up-age'));
+    expect(screen.queryByTestId('sign-up-age-error')).toBeNull();
   });
 });
 
@@ -118,7 +167,7 @@ describe('sign-up: the agreement is recorded server-side', () => {
   it('calls accept_terms with the current version after the account is created', async () => {
     await renderSignUp(<SignUpScreen />);
     await fillFieldsOnly();
-    await fireEvent.press(screen.getByTestId('sign-up-terms'));
+    await tickBoth();
     await fireEvent.press(screen.getByTestId('sign-up-submit'));
 
     await waitFor(() => expect(mockSignUp).toHaveBeenCalled());
@@ -132,7 +181,7 @@ describe('sign-up: the agreement is recorded server-side', () => {
 
     await renderSignUp(<SignUpScreen />);
     await fillFieldsOnly();
-    await fireEvent.press(screen.getByTestId('sign-up-terms'));
+    await tickBoth();
     await fireEvent.press(screen.getByTestId('sign-up-submit'));
 
     await waitFor(() => expect(mockSignUp).toHaveBeenCalled());
@@ -147,7 +196,7 @@ describe('sign-up: the agreement is recorded server-side', () => {
 
     await renderSignUp(<SignUpScreen />);
     await fillFieldsOnly();
-    await fireEvent.press(screen.getByTestId('sign-up-terms'));
+    await tickBoth();
     await fireEvent.press(screen.getByTestId('sign-up-submit'));
 
     await waitFor(() => expect(mockRpc).toHaveBeenCalled());

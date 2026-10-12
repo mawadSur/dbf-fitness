@@ -52,6 +52,8 @@ export type TextProps = {
   testID?: string;
   /** Escape hatch for a colour the tone list cannot express (e.g. a tier hue). */
   color?: string;
+  /** Lets the user long-press to copy (e.g. an authenticator set-up key). Off by default. */
+  selectable?: boolean;
 };
 
 /**
@@ -72,6 +74,7 @@ export function Text({
   accessibilityLabel,
   testID,
   color,
+  selectable,
 }: TextProps) {
   const { colors } = useOptionalTheme();
   return (
@@ -79,6 +82,7 @@ export function Text({
       numberOfLines={numberOfLines}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       ellipsizeMode={numberOfLines ? 'tail' : undefined}
+      selectable={selectable}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       testID={testID}

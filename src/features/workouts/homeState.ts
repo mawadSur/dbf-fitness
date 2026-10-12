@@ -93,12 +93,13 @@ export function firstName(fullName: string | null | undefined): string | null {
  * The staff rows on Home. Effort review is coach-only (admins do not score). Roster is
  * coach-or-admin (roster_scope() in the DB: a coach sees their own roster, an admin sees
  * every coach's). Subscriptions and moderation are admin-only (coaches are no longer
- * moderators, and payment operations are an admin-only surface).
+ * moderators, and payment operations are an admin-only surface), as is Admin security
+ * (authenticator enrolment for the admin RPCs' aal2 step-up).
  */
 export type StaffLink = {
   label: string;
   href: string;
-  icon: 'video' | 'file-text' | 'trophy' | 'community' | 'crown' | 'shield';
+  icon: 'video' | 'file-text' | 'trophy' | 'community' | 'crown' | 'shield' | 'lock';
 };
 
 export function staffLinks(role: ProfileRole): StaffLink[] {
@@ -115,6 +116,7 @@ export function staffLinks(role: ProfileRole): StaffLink[] {
   if (role === 'admin') {
     links.push({ label: 'Subscriptions', href: '/admin/subscriptions', icon: 'crown' });
     links.push({ label: 'Moderation', href: '/admin/moderation', icon: 'shield' });
+    links.push({ label: 'Admin security', href: '/admin/security', icon: 'lock' });
   }
   return links;
 }

@@ -94,6 +94,13 @@ describe('profile tab', () => {
     expect(mockRouter.push).toHaveBeenCalledWith('/coach/pick');
   });
 
+  it.each([member, coach])('$role reaches Blocked people from Profile', async (who) => {
+    setAccount(who);
+    await renderWithQuery(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('profile-blocked-people'));
+    expect(mockRouter.push).toHaveBeenCalledWith('/blocked-people');
+  });
+
   it('coach sees My coach profile and no subscription or picker', async () => {
     setAccount(coach);
     await renderWithQuery(<ProfileScreen />);

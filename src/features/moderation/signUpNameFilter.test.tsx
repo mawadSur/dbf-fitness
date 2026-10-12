@@ -53,6 +53,7 @@ describe('sign-up display name: objectionable-content filter', () => {
     await fireEvent.changeText(screen.getByTestId('sign-up-email'), 'a@b.com');
     await fireEvent.changeText(screen.getByTestId('sign-up-password'), 'longenoughpw');
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
+    await fireEvent.press(screen.getByTestId('sign-up-age'));
     await fireEvent.press(screen.getByTestId('sign-up-submit'));
 
     expect(mockSignUp).not.toHaveBeenCalled();
@@ -74,6 +75,7 @@ describe('sign-up display name: objectionable-content filter', () => {
     await fireEvent.changeText(screen.getByTestId('sign-up-email'), 'a@b.com');
     await fireEvent.changeText(screen.getByTestId('sign-up-password'), 'longenoughpw');
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
+    await fireEvent.press(screen.getByTestId('sign-up-age'));
     await fireEvent.press(screen.getByTestId('sign-up-submit'));
 
     await waitFor(() => expect(mockSignUp).toHaveBeenCalled());

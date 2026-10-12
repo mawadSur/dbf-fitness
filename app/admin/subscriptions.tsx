@@ -24,6 +24,7 @@ import {
 import { useRole } from '../../src/features/auth/RoleProvider';
 import { cancelSubscription, listSubscriptions, markPaid } from '../../src/features/admin/api';
 import { adminErrorMessage } from '../../src/features/admin/errors';
+import { useMfaStepUp, withoutStepUpRetry } from '../../src/features/admin/useMfaStepUp';
 import type { AdminSubscriptionRow } from '../../src/features/admin/types';
 import type { SubscriptionState } from '../../src/features/subscriptions/state';
 import { useOptionalTheme } from '../../src/theme/ThemeProvider';
@@ -95,15 +96,20 @@ function SubscriptionsList({ header }: { header: ReactElement }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [markPaidTarget, setMarkPaidTarget] = useState<AdminSubscriptionRow | null>(null);
   const [cancelFlow, dispatchCancel] = useReducer(cancelFlowReducer, initialCancelFlow);
+  // An admin with a verified authenticator gets `mfa_required` from every admin RPC until the
+  // session is aal2: each call goes through mfa.run, which prompts for a code and retries once.
+  const mfa = useMfaStepUp();
 
   // A new filter is a fresh keyset walk: it gets its OWN query key, so switching
   // filters can never show a page that belonged to the previous one.
   const listQuery = useInfiniteQuery({
     queryKey: [...ADMIN_SUBSCRIPTIONS_KEY, stateFilter],
     queryFn: ({ pageParam }: { pageParam: string | null }) =>
-      listSubscriptions({ state: stateFilter, afterMemberId: pageParam, limit: PAGE_SIZE }),
+      mfa.run(() => listSubscriptions({ state: stateFilter, afterMemberId: pageParam, limit: PAGE_SIZE })),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage: AdminSubscriptionRow[]) => nextSubscriptionCursor(lastPage),
+    // A cancelled code prompt is final: retrying would only reopen it.
+    retry: withoutStepUpRetry(queryClient.getDefaultOptions().queries?.retry),
   });
 
   const rows = listQuery.data?.pages.flat() ?? [];
@@ -130,7 +136,7 @@ function SubscriptionsList({ header }: { header: ReactElement }) {
   // --- mark paid -----------------------------------------------------------
 
   const markPaidMutation = useMutation({
-    mutationFn: markPaid,
+    mutationFn: (input: Parameters<typeof markPaid>[0]) => mfa.run(() => markPaid(input)),
     onSuccess: refreshAfterChange,
   });
 
@@ -171,7 +177,7 @@ function SubscriptionsList({ header }: { header: ReactElement }) {
   // --- cancel ---------------------------------------------------------------
 
   const cancelMutation = useMutation({
-    mutationFn: (memberId: string) => cancelSubscription(memberId),
+    mutationFn: (memberId: string) => mfa.run(() => cancelSubscription(memberId)),
   });
 
   const openCancel = useCallback((row: AdminSubscriptionRow) => {
@@ -327,6 +333,7 @@ function SubscriptionsList({ header }: { header: ReactElement }) {
           )
         }
       />
+      {mfa.prompt}
     </ScreenShell>
   );
 }

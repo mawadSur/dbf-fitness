@@ -57,10 +57,13 @@ describe('createAuthIdentityWatcher', () => {
   });
 });
 
+// `gcTime: Infinity` in every client below: the default (5 min) schedules a garbage-collection
+// timer per cached query, and that live timer is what kept the Jest worker from exiting
+// ("A worker process has failed to exit gracefully"). Infinity schedules none.
 describe('bindAuthCacheReset', () => {
   it("account A's cached data is gone for account B", () => {
     const auth = fakeAuth();
-    const client = new QueryClient();
+    const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
     bindAuthCacheReset(auth, client);
 
     auth.emit('INITIAL_SESSION', session('a'));
@@ -76,7 +79,7 @@ describe('bindAuthCacheReset', () => {
 
   it('keeps the cache across a token refresh for the same user', () => {
     const auth = fakeAuth();
-    const client = new QueryClient();
+    const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } });
     bindAuthCacheReset(auth, client);
 
     auth.emit('INITIAL_SESSION', session('a'));

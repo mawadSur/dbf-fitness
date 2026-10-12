@@ -128,7 +128,13 @@ describe('staffLinks', () => {
       '/roster',
       '/admin/subscriptions',
       '/admin/moderation',
+      '/admin/security',
     ]);
+  });
+
+  it('gives an admin (and only an admin) the authenticator security screen', () => {
+    expect(staffLinks('admin').map((l) => l.href)).toContain('/admin/security');
+    expect(staffLinks('coach').map((l) => l.href)).not.toContain('/admin/security');
   });
 
   it('gives every row an icon and a label', () => {

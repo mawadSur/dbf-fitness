@@ -210,6 +210,7 @@ describe('sign-up: idle, invalid, pending, offline', () => {
     // Guideline 1.2: submit stays disabled until the terms box is ticked, so every
     // sign-up path in these tests has to agree first.
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
+    await fireEvent.press(screen.getByTestId('sign-up-age'));
     await fireEvent.press(screen.getByTestId('sign-up-submit'));
 
     expect(screen.getByTestId('sign-up-password-message')).toHaveTextContent(
@@ -227,6 +228,7 @@ describe('sign-up: idle, invalid, pending, offline', () => {
     await fireEvent.changeText(screen.getByLabelText('Email'), 'ada@example.test');
     await fireEvent.changeText(screen.getByLabelText('Password'), 'password123');
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
+    await fireEvent.press(screen.getByTestId('sign-up-age'));
     fireEvent.press(screen.getByTestId('sign-up-submit'));
 
     await waitFor(() =>

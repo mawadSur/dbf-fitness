@@ -17,6 +17,21 @@ describe('isAllowedRoute', () => {
     expect(isAllowedRoute(`/community/live/${CLASS_ID}`)).toBe(true);
     expect(isAllowedRoute(`/notes/${CLASS_ID}`)).toBe(true);
     expect(isAllowedRoute(`/(tabs)/workout/${CLASS_ID}`)).toBe(true);
+    expect(isAllowedRoute(`/(tabs)/community/live/${CLASS_ID}`)).toBe(true);
+  });
+
+  it('accepts the coach-facing effort review queue', () => {
+    expect(isAllowedRoute('/effort-review')).toBe(true);
+  });
+
+  it('accepts an upper-case UUID', () => {
+    expect(isAllowedRoute(`/community/live/${CLASS_ID.toUpperCase()}`)).toBe(true);
+  });
+
+  it('rejects near misses on known routes', () => {
+    expect(isAllowedRoute('/calendarx')).toBe(false);
+    expect(isAllowedRoute('/calendar/')).toBe(false);
+    expect(isAllowedRoute(`/notes/${CLASS_ID}x`)).toBe(false);
   });
 
   it('requires a UUID in the dynamic segment, not arbitrary text', () => {
@@ -62,6 +77,7 @@ describe('isAllowedRoute', () => {
     expect(isAllowedRoute('/dev/gallery')).toBe(false);
     expect(isAllowedRoute('/coach/pick')).toBe(false);
     expect(isAllowedRoute('/(auth)/sign-in')).toBe(false);
+    expect(isAllowedRoute('/admin/secrets')).toBe(false);
   });
 
   it('rejects an over-long route', () => {
