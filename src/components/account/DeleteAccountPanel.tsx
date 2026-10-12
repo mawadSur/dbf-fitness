@@ -14,6 +14,7 @@ import {
 } from '../../features/account/deleteAccount';
 import type { DeleteAccountErrorCode } from '../../features/account/api';
 import { useOptionalTheme } from '../../theme/ThemeProvider';
+import { ManageSubscriptionButton } from '../subscription/SubscriptionActions';
 import { Banner, Button, Card, Heading, Icon, Text } from '../ui';
 import { PanelInput } from './PanelInput';
 
@@ -152,9 +153,14 @@ export function DeleteAccountPanel({ role, memberCount, onDelete, onDeleted, onO
           ))}
         </View>
 
-        <Text role="caption" tone="secondary">
-          {STORE_SUBSCRIPTION_NOTE}
-        </Text>
+        <View style={{ gap: 8 }} testID="delete-account-store-note">
+          <Text role="caption" tone="secondary">
+            {STORE_SUBSCRIPTION_NOTE}
+          </Text>
+          {/* Cancelling is the store's job, so hand the member straight to it (renders nothing on
+              web, where there is no store). */}
+          <ManageSubscriptionButton variant="ghost" testID="delete-account-manage-subscription" />
+        </View>
 
         {showForm ? (
           <>

@@ -1,10 +1,13 @@
 import easJson from '../../eas.json';
 import {
+  appEnv,
   checkServicesConfig,
   checkSupabaseConfig,
+  DEFAULT_REVENUECAT_ENTITLEMENT,
   isLocalUrl,
   isPlaceholder,
   pushMode,
+  revenueCatConfig,
   shouldWarnPushDisabled,
   videoAvailability,
 } from './env';
@@ -212,5 +215,38 @@ describe('checkServicesConfig', () => {
       isDev: false,
     });
     expect(verdict).toEqual({ blocked: false, problems: [] });
+  });
+});
+
+describe('appEnv', () => {
+  it.each(['development', 'preview', 'production', ' Production '])('accepts %s', (raw) => {
+    expect(appEnv(raw, false)).toBe(raw.trim().toLowerCase());
+  });
+
+  it('falls back by __DEV__, and never relaxes a release build', () => {
+    expect(appEnv(undefined, true)).toBe('development');
+    expect(appEnv(undefined, false)).toBe('production');
+    expect(appEnv('staging', false)).toBe('production');
+  });
+});
+
+describe('revenueCatConfig', () => {
+  const keys = { iosKey: 'appl_ios', androidKey: 'goog_android', entitlement: undefined };
+
+  it('picks the key for the running platform', () => {
+    expect(revenueCatConfig({ ...keys, os: 'ios' }).apiKey).toBe('appl_ios');
+    expect(revenueCatConfig({ ...keys, os: 'android' }).apiKey).toBe('goog_android');
+  });
+
+  it('has no key on web, when unset, or when still a REPLACE_ template', () => {
+    expect(revenueCatConfig({ ...keys, os: 'web' }).apiKey).toBeNull();
+    expect(revenueCatConfig({ ...keys, iosKey: '  ', os: 'ios' }).apiKey).toBeNull();
+    expect(revenueCatConfig({ ...keys, iosKey: 'REPLACE_WITH_RC_IOS_KEY', os: 'ios' }).apiKey).toBeNull();
+  });
+
+  it('defaults the entitlement to "member"', () => {
+    expect(DEFAULT_REVENUECAT_ENTITLEMENT).toBe('member');
+    expect(revenueCatConfig({ ...keys, os: 'ios' }).entitlement).toBe('member');
+    expect(revenueCatConfig({ ...keys, entitlement: 'pro', os: 'ios' }).entitlement).toBe('pro');
   });
 });

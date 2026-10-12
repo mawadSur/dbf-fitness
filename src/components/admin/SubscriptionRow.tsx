@@ -31,13 +31,17 @@ export function formatPeriodEnd(iso: string | null): string {
  * `Cancel subscription` is disabled when there is nothing to cancel (no
  * subscription row yet, or already canceled) — `admin_cancel_subscription`
  * would only fail with `subscription_not_found` for the first case, and the
- * second is already a no-op the admin does not need reminding of.
+ * second is already a no-op the admin does not need reminding of. It is also disabled for an
+ * in-app (`provider = 'revenuecat'`) subscription: Apple / Google own that billing, so a database
+ * cancel would not stop the charge and the next store renewal webhook would reactivate the row.
+ * The member cancels in their store settings instead.
  */
 export function SubscriptionRow({ row, disabled = false, onMarkPaid, onCancel }: SubscriptionRowProps) {
   const { tokens } = useOptionalTheme();
   const chip = subscriptionChip(row.state, row.graceDaysLeft);
   const name = row.fullName ?? 'Unknown member';
-  const canCancel = !!row.status && row.status !== 'canceled';
+  const isStoreBilled = row.provider === 'revenuecat';
+  const canCancel = !!row.status && row.status !== 'canceled' && !isStoreBilled;
 
   return (
     <Card testID={`admin-sub-${row.memberId}`} tone="soft" style={{ gap: tokens.space.sm }}>
@@ -70,6 +74,11 @@ export function SubscriptionRow({ row, disabled = false, onMarkPaid, onCancel }:
           Cancels at period end
         </Text>
       ) : null}
+      {isStoreBilled ? (
+        <Text role="caption" tone="muted" testID={`admin-sub-store-${row.memberId}`}>
+          Billed in-app (App Store / Google Play). The member cancels in their store settings.
+        </Text>
+      ) : null}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tokens.space.sm }}>
         <Button
@@ -88,7 +97,11 @@ export function SubscriptionRow({ row, disabled = false, onMarkPaid, onCancel }:
           size="sm"
           disabled={disabled || !canCancel}
           accessibilityLabel={
-            canCancel ? `Cancel ${name}'s subscription` : `${name} has no active subscription to cancel`
+            canCancel
+              ? `Cancel ${name}'s subscription`
+              : isStoreBilled
+                ? `${name}'s subscription is billed in-app and is canceled in their store settings`
+                : `${name} has no active subscription to cancel`
           }
           onPress={() => onCancel(row)}
         />

@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 
-import { billingUrl, CONTACT_COACH_TO_RENEW, openBilling } from '../../features/liveClasses/billing';
 import { graceBannerText, graceNoticeFacts } from '../../features/liveClasses/graceCopy';
 import { graceReminderCopy, type SubscriptionInfo } from '../../features/subscriptions/state';
 import { useOptionalTheme } from '../../theme/ThemeProvider';
+import { SubscribeButton } from '../subscription/SubscriptionActions';
 import { Banner, Button, Card, Icon, Text } from '../ui';
 
 /** Pre-join payment reminder for a member in the grace window. Shown on EVERY join. */
@@ -22,7 +22,6 @@ export function GraceNotice({
   const { colors, tokens } = useOptionalTheme();
   const copy = graceReminderCopy(info);
   const facts = graceNoticeFacts(info);
-  const hasBilling = billingUrl() !== null;
 
   return (
     <Card testID="grace-notice" tone="raised" style={{ gap: tokens.space.md }}>
@@ -39,13 +38,7 @@ export function GraceNotice({
         ))}
       </View>
 
-      {hasBilling ? (
-        <Button label="Renew now" onPress={() => void openBilling()} trailingIcon="external-link" />
-      ) : (
-        <Text role="bodySm" tone="warning">
-          {CONTACT_COACH_TO_RENEW}
-        </Text>
-      )}
+      <SubscribeButton label="Renew now" fullWidth={false} testID="grace-renew" />
       <Button
         label={joining ? 'Joining…' : 'Join anyway'}
         variant="secondary"
@@ -62,20 +55,18 @@ export function GraceNotice({
 /** Persistent in-call banner. Sits in normal flow above the video so it never pushes controls off screen. */
 export function GraceBanner({ info }: { info: SubscriptionInfo }) {
   const { tokens } = useOptionalTheme();
-  const hasBilling = billingUrl() !== null;
 
   return (
     <View testID="grace-banner" style={{ gap: tokens.space.sm }}>
       <Banner tone="warning" title={graceBannerText(info)} />
-      {hasBilling ? (
-        <Button
-          label="Renew"
-          variant="ghost"
-          size="sm"
-          onPress={() => void openBilling()}
-          accessibilityLabel="Renew subscription"
-        />
-      ) : null}
+      <SubscribeButton
+        label="Renew"
+        variant="ghost"
+        size="sm"
+        fullWidth={false}
+        accessibilityLabel="Renew subscription"
+        testID="grace-banner-renew"
+      />
     </View>
   );
 }

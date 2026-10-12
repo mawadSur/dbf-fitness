@@ -67,8 +67,6 @@ const sub = (state: string, extra = {}) => ({ state, currentPeriodEnd: '2026-10-
 
 beforeEach(() => {
   jest.clearAllMocks();
-  delete process.env.EXPO_PUBLIC_BILLING_URL;
-  delete process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK;
   setAccount(member);
   subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
   api.fetchMyCoach.mockResolvedValue(null);
@@ -116,8 +114,6 @@ describe('profile tab', () => {
     ['expired', 'Expired', 'Renew'],
     ['none', 'Not subscribed', 'Subscribe'],
   ])('shows the %s subscription state', async (state, chip, cta) => {
-    process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK = 'true';
-    process.env.EXPO_PUBLIC_BILLING_URL = 'https://billing.example.com';
     subs.fetchSubscriptionState.mockResolvedValue(sub(state, state === 'grace' ? { daysOverdue: 3, graceDaysLeft: 7 } : {}));
     await renderWithQuery(<ProfileScreen />);
     expect((await screen.findByTestId('subscription-chip')).props.children).toBeTruthy();
@@ -126,28 +122,28 @@ describe('profile tab', () => {
     if (cta) {
       const spy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
       await fireEvent.press(screen.getByLabelText(cta));
-      expect(spy).toHaveBeenCalledWith('https://billing.example.com');
+      expect(mockRouter.push).toHaveBeenCalledWith('/subscribe');
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
     } else {
       expect(screen.queryByLabelText('Renew')).toBeNull();
+      expect(screen.queryByLabelText('Subscribe')).toBeNull();
     }
   });
 
-  it('falls back to contacting the coach when no billing URL is set', async () => {
-    subs.fetchSubscriptionState.mockResolvedValue(sub('expired'));
+  it('an active member can manage the subscription in the store', async () => {
+    const spy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     await renderWithQuery(<ProfileScreen />);
-    expect(await screen.findByText('Contact your coach to renew')).toBeTruthy();
+    await fireEvent.press(await screen.findByLabelText('Manage subscription'));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith('https://apps.apple.com/account/subscriptions'));
+    spy.mockRestore();
   });
 
-  it('falls back to contacting the coach when the URL is set but the store-compliance flag is off', async () => {
-    // Regression test: SubscriptionCard used to show a purchase-steering "Renew"/"Subscribe"
-    // CTA whenever a URL was configured, regardless of EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK
-    // — bypassing the same Apple 3.1.1/3.1.3 + Google Play Payments-policy gate every other
-    // subscription surface respects.
-    process.env.EXPO_PUBLIC_BILLING_URL = 'https://billing.example.com';
+  it('never tells a lapsed member to contact their coach to renew', async () => {
     subs.fetchSubscriptionState.mockResolvedValue(sub('expired'));
     await renderWithQuery(<ProfileScreen />);
-    expect(await screen.findByText('Contact your coach to renew')).toBeTruthy();
-    expect(screen.queryByLabelText('Renew')).toBeNull();
+    expect(await screen.findByLabelText('Renew')).toBeTruthy();
+    expect(screen.queryByText(/contact your coach/i)).toBeNull();
   });
 
   it('shows a retryable error when the subscription fails', async () => {

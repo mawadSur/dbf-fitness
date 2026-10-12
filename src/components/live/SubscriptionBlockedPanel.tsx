@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 
-import { billingUrl, CONTACT_COACH_TO_RENEW, openBilling } from '../../features/liveClasses/billing';
 import type { BlockedReason } from '../../features/liveClasses/joinDecision';
 import { useOptionalTheme } from '../../theme/ThemeProvider';
-import { Banner, Button, Text } from '../ui';
+import { SubscribeButton } from '../subscription/SubscriptionActions';
+import { Banner, Button } from '../ui';
 
 type Props = {
   reason: BlockedReason;
@@ -28,26 +28,19 @@ export const BLOCKED_COPY: Record<BlockedReason, { title: string; body: string; 
 /**
  * Shown instead of Join when the member has no live-class access. The warning
  * `Banner` carries the icon and the words; the actions sit under it so the
- * message is never a dead end. Never crashes without a billing URL.
+ * message is never a dead end: the CTA opens the in-app paywall (`/subscribe`).
  */
 export function SubscriptionBlockedPanel({ reason, onRecheck, checking = false }: Props) {
   const { tokens } = useOptionalTheme();
   const copy = BLOCKED_COPY[reason];
-  const hasBilling = billingUrl() !== null;
 
   return (
     <View testID="subscription-blocked" style={{ gap: tokens.space.md }}>
       <Banner tone="warning" icon="lock" title={copy.title} message={copy.body} />
-      {hasBilling ? (
-        <Button label={copy.cta} onPress={() => void openBilling()} trailingIcon="external-link" />
-      ) : (
-        <Text role="bodySm" tone="warning">
-          {CONTACT_COACH_TO_RENEW}
-        </Text>
-      )}
+      <SubscribeButton label={copy.cta} fullWidth={false} />
       {onRecheck ? (
         <Button
-          label="I’ve renewed — check again"
+          label="I’ve subscribed — check again"
           variant="secondary"
           onPress={onRecheck}
           loading={checking}

@@ -250,3 +250,70 @@ export function shouldWarnPushDisabled(input: PushModeInput): boolean {
 
 export const PUSH_DISABLED_NOTICE =
   'Class reminders are turned off in this build. Check the schedule so you do not miss a class.';
+
+export type AppEnv = 'development' | 'preview' | 'production';
+
+/**
+ * Which eas.json profile this build came from (`EXPO_PUBLIC_APP_ENV`). Anything unrecognised
+ * resolves by `__DEV__`: a dev bundle is `development`, a release bundle is treated as
+ * `production` so an unset value can never relax a production guard.
+ */
+export function appEnv(raw: string | undefined, isDev: boolean): AppEnv {
+  const value = raw?.trim().toLowerCase();
+  if (value === 'development' || value === 'preview' || value === 'production') return value;
+  return isDev ? 'development' : 'production';
+}
+
+/** This build's {@link AppEnv}, read from `EXPO_PUBLIC_APP_ENV`. */
+export function readAppEnv(): AppEnv {
+  return appEnv(process.env.EXPO_PUBLIC_APP_ENV, typeof __DEV__ !== 'undefined' && __DEV__);
+}
+
+/** Default RevenueCat entitlement identifier; must match the entitlement in the RC dashboard. */
+export const DEFAULT_REVENUECAT_ENTITLEMENT = 'member';
+
+export type RevenueCatConfigInput = {
+  iosKey: string | undefined;
+  androidKey: string | undefined;
+  entitlement: string | undefined;
+  /** `Platform.OS`. */
+  os: string;
+};
+
+export type RevenueCatConfig = {
+  /** The PUBLIC SDK key for this platform, or null when in-app purchase is unavailable here. */
+  apiKey: string | null;
+  entitlement: string;
+};
+
+/**
+ * Picks the RevenueCat public SDK key for this platform. Web never has one (no store), and an
+ * unfilled `REPLACE_…` template counts as absent — the purchases service then degrades to its
+ * unavailable implementation instead of handing the SDK a key it would reject.
+ *
+ * These are PUBLIC app-specific keys (`appl_…` / `goog_…`) and are safe in the bundle. The
+ * RevenueCat secret API key and the webhook secret are server-only and never read here.
+ */
+export function revenueCatConfig(input: RevenueCatConfigInput): RevenueCatConfig {
+  const raw = input.os === 'ios' ? input.iosKey : input.os === 'android' ? input.androidKey : undefined;
+  const key = raw?.trim();
+  const entitlement = input.entitlement?.trim();
+  return {
+    apiKey: key && !isPlaceholder(key) ? key : null,
+    entitlement:
+      entitlement && !isPlaceholder(entitlement) ? entitlement : DEFAULT_REVENUECAT_ENTITLEMENT,
+  };
+}
+
+/**
+ * The build's RevenueCat config, read from `process.env`. Each variable is named literally so
+ * Expo's bundler can inline it (a dynamic `process.env[name]` is never replaced).
+ */
+export function readRevenueCatConfig(os: string): RevenueCatConfig {
+  return revenueCatConfig({
+    iosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+    androidKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
+    entitlement: process.env.EXPO_PUBLIC_REVENUECAT_ENTITLEMENT,
+    os,
+  });
+}

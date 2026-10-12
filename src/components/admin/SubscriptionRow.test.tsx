@@ -116,4 +116,15 @@ describe('SubscriptionRow', () => {
     expect(screen.getByTestId('admin-sub-mark-paid-m1').props.accessibilityState.disabled).toBe(true);
     expect(screen.getByTestId('admin-sub-cancel-m1').props.accessibilityState.disabled).toBe(true);
   });
+
+  it('disables cancel for an in-app (RevenueCat) subscription and says where it is canceled', async () => {
+    await render(
+      <ThemeProvider>
+        <SubscriptionRow row={{ ...baseRow, provider: 'revenuecat' }} onMarkPaid={jest.fn()} onCancel={jest.fn()} />
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('admin-sub-cancel-m1').props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByTestId('admin-sub-mark-paid-m1').props.accessibilityState.disabled).toBe(false);
+    expect(screen.getByTestId('admin-sub-store-m1')).toHaveTextContent(/cancels in their store settings/);
+  });
 });

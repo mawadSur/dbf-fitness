@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
+import { Linking } from 'react-native';
 
 import { DangerZone } from './DangerZone';
 import { DeleteAccountPanel } from './DeleteAccountPanel';
@@ -108,6 +109,16 @@ describe('DeleteAccountPanel — expanded', () => {
     expect(screen.getByText(/coach relationship is removed/)).toBeTruthy();
     expect(screen.getByText(/does not cancel a paid subscription/)).toBeTruthy();
     expect(screen.getByText(/App Store or Google Play/)).toBeTruthy();
+  });
+
+  it('links straight to the store to cancel the subscription', async () => {
+    const openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderPanel();
+    await open();
+    await fireEvent.press(screen.getByTestId('delete-account-manage-subscription'));
+    // The Jest platform is iOS and the unavailable purchases adapter has no managementURL.
+    await waitFor(() => expect(openUrl).toHaveBeenCalledWith('https://apps.apple.com/account/subscriptions'));
+    openUrl.mockRestore();
   });
 
   it('tells a coach how many members lose access', async () => {

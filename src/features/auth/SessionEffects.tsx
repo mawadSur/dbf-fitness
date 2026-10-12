@@ -8,10 +8,12 @@
 
 import { NotificationTapSubscriber } from '../notifications/client/NotificationTapSubscriber';
 import { PushRegistrar } from '../notifications/client/PushRegistrar';
+import { usePurchasesIdentity } from '../subscriptions/usePurchasesIdentity';
 import { useTimezoneSync } from './useTimezoneSync';
 
 export function SessionEffects({ userId }: { userId: string | null }) {
   useTimezoneSync(userId);
+  usePurchasesIdentity(userId);
 
   return (
     <>

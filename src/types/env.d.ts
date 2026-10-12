@@ -7,8 +7,14 @@ declare namespace NodeJS {
     EXPO_PUBLIC_EAS_PROJECT_ID?: string;
     /** Set to 'true' to use real Expo push registration instead of the mock. */
     EXPO_PUBLIC_REAL_PUSH?: string;
-    /** Billing / manage-subscription URL opened from payment reminders. */
-    EXPO_PUBLIC_BILLING_URL?: string;
+    /** Build profile: 'development' | 'preview' | 'production' (set per eas.json profile). */
+    EXPO_PUBLIC_APP_ENV?: string;
+    /** RevenueCat PUBLIC iOS SDK key (`appl_…`). Unset = in-app purchase unavailable on iOS. */
+    EXPO_PUBLIC_REVENUECAT_IOS_API_KEY?: string;
+    /** RevenueCat PUBLIC Android SDK key (`goog_…`). Unset = in-app purchase unavailable on Android. */
+    EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY?: string;
+    /** RevenueCat entitlement identifier; defaults to "member". */
+    EXPO_PUBLIC_REVENUECAT_ENTITLEMENT?: string;
     /** Server-side only (Edge Function secret) — never read from client code. */
     DEEPGRAM_API_KEY?: string;
     /** When set, the live-class Join button opens this URL instead of starting an Agora call. */

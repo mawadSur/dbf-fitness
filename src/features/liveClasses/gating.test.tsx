@@ -96,13 +96,8 @@ async function renderWithQuery(ui: ReactElement) {
   return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 
-const originalBilling = process.env.EXPO_PUBLIC_BILLING_URL;
-const originalBillingFlag = process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK;
-
 beforeEach(() => {
   jest.clearAllMocks();
-  delete process.env.EXPO_PUBLIC_BILLING_URL;
-  delete process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK;
   (fetchCurrentMember as jest.Mock).mockResolvedValue(JORDAN);
   (fetchLiveClass as jest.Mock).mockResolvedValue(cls());
   (fetchUpcomingLiveClasses as jest.Mock).mockResolvedValue([cls()]);
@@ -111,18 +106,11 @@ beforeEach(() => {
   (fetchRtcCredentials as jest.Mock).mockResolvedValue(creds());
 });
 
-afterAll(() => {
-  if (originalBilling === undefined) delete process.env.EXPO_PUBLIC_BILLING_URL;
-  else process.env.EXPO_PUBLIC_BILLING_URL = originalBilling;
-  if (originalBillingFlag === undefined) delete process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK;
-  else process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK = originalBillingFlag;
-});
-
 describe('schedule screen gating', () => {
   it.each([
-    ['expired', /lapsed/],
-    ['none', /Live classes are for subscribed members/],
-  ])('%s: disables Join and explains why', async (state, text) => {
+    ['expired', /lapsed/, 'Renew subscription'],
+    ['none', /Live classes are for subscribed members/, 'Subscribe'],
+  ])('%s: disables Join and explains why', async (state, text, cta) => {
     (useSubscriptionState as jest.Mock).mockReturnValue(sub(state));
     await renderWithQuery(<ScheduleScreen />);
     const join = await screen.findByLabelText('Saturday Conditioning: subscription required');
@@ -130,7 +118,8 @@ describe('schedule screen gating', () => {
     expect(join.props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(screen.getByLabelText('Saturday Conditioning: subscription required'));
     expect(mockPush).not.toHaveBeenCalled();
-    expect(screen.getByText('Contact your coach to renew.')).toBeTruthy();
+    expect(screen.getByText(cta)).toBeTruthy();
+    expect(screen.queryByText(/contact your coach/i)).toBeNull();
   });
 
   it.each(['active', 'grace', 'staff'])('%s: Join opens the class', async (state) => {
@@ -140,29 +129,15 @@ describe('schedule screen gating', () => {
     expect(mockPush).toHaveBeenCalledWith(`/community/live/${CLASS_ID}`);
   });
 
-  it('renew CTA opens the billing URL when configured and the store-compliance flag is on', async () => {
-    process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK = 'true';
-    process.env.EXPO_PUBLIC_BILLING_URL = 'https://pay.example.com/renew';
+  it('renew CTA opens the in-app paywall, never an external billing page', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     (useSubscriptionState as jest.Mock).mockReturnValue(sub('expired'));
     await renderWithQuery(<ScheduleScreen />);
     await screen.findByLabelText('Saturday Conditioning: subscription required');
     await fireEvent.press(await screen.findByText('Renew subscription'));
-    expect(open).toHaveBeenCalledWith('https://pay.example.com/renew');
-    expect(screen.queryByText('Contact your coach to renew.')).toBeNull();
+    expect(mockPush).toHaveBeenCalledWith('/subscribe');
+    expect(open).not.toHaveBeenCalled();
     open.mockRestore();
-  });
-
-  it('renew CTA stays hidden when the URL is set but the store-compliance flag is off', async () => {
-    // Regression test: a URL alone used to be enough to show a purchase-steering CTA here,
-    // bypassing src/components/subscription/billing.ts's flag. Apple 3.1.1/3.1.3 + Google
-    // Play Payments policy forbid that. See EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK.
-    process.env.EXPO_PUBLIC_BILLING_URL = 'https://pay.example.com/renew';
-    (useSubscriptionState as jest.Mock).mockReturnValue(sub('expired'));
-    await renderWithQuery(<ScheduleScreen />);
-    await screen.findByLabelText('Saturday Conditioning: subscription required');
-    expect(screen.queryByText('Renew subscription')).toBeNull();
-    expect(screen.getByText('Contact your coach to renew.')).toBeTruthy();
   });
 
   it('shows Schedule class only to coaches', async () => {
@@ -184,16 +159,17 @@ describe('schedule screen gating', () => {
 
 describe('class screen gating', () => {
   it.each([
-    ['expired', /Your subscription has lapsed/],
-    ['none', /Live classes are for subscribed members/],
-  ])('%s: blocks Join with a Subscription required panel', async (state, text) => {
+    ['expired', /Your subscription has lapsed/, 'Renew subscription'],
+    ['none', /Live classes are for subscribed members/, 'Subscribe'],
+  ])('%s: blocks Join with a Subscription required panel', async (state, text, cta) => {
     (useSubscriptionState as jest.Mock).mockReturnValue(sub(state));
     await renderWithQuery(<ClassScreen />);
     expect(await screen.findByText(text)).toBeTruthy();
     expect(screen.getByText('Subscription required')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Join class'));
     expect(fetchRtcCredentials).not.toHaveBeenCalled();
-    expect(screen.getByText('Contact your coach to renew.')).toBeTruthy();
+    await fireEvent.press(screen.getByText(cta));
+    expect(mockPush).toHaveBeenCalledWith('/subscribe');
   });
 
   it('the disabled Join button announces why it is disabled (accessibilityHint), not just its label', async () => {
@@ -312,18 +288,17 @@ describe('grace reminders', () => {
     expect(screen.queryByText('Camera preview (mock)')).toBeNull();
   });
 
-  it('offers Renew now in the notice and a Renew action in the banner when billing is configured', async () => {
-    process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK = 'true';
-    process.env.EXPO_PUBLIC_BILLING_URL = 'https://pay.example.com/renew';
+  it('offers Renew now in the notice and a Renew action in the banner, both to the paywall', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     await renderWithQuery(<ClassScreen />);
     await fireEvent.press(await screen.findByLabelText('Join class'));
     await fireEvent.press(await screen.findByText('Renew now'));
-    expect(open).toHaveBeenCalledWith('https://pay.example.com/renew');
+    expect(mockPush).toHaveBeenCalledWith('/subscribe');
 
     await fireEvent.press(screen.getByText('Join anyway'));
     await fireEvent.press(await screen.findByLabelText('Renew subscription'));
-    expect(open).toHaveBeenCalledTimes(2);
+    expect(mockPush).toHaveBeenCalledTimes(2);
+    expect(open).not.toHaveBeenCalled();
     open.mockRestore();
   });
 

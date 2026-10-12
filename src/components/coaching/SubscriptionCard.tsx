@@ -1,21 +1,9 @@
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { graceReminderCopy, type SubscriptionInfo } from '../../features/subscriptions/state';
-import { Badge, Button, Text } from '../ui';
+import { ManageSubscriptionButton, SubscribeButton } from '../subscription/SubscriptionActions';
+import { Badge, Text } from '../ui';
 import { subscriptionChip } from './coachCardState';
-
-// A deliberate small duplicate of src/components/subscription/billing.ts's gate (owned
-// elsewhere): see that file's STORE-COMPLIANCE FLAG comment for the full Apple 3.1.1/3.1.3
-// + Google Play Payments-policy reasoning. Both copies must stay in sync.
-function billingLinkAllowed(): boolean {
-  return process.env.EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK === 'true';
-}
-
-export function billingUrl(): string | null {
-  if (!billingLinkAllowed()) return null;
-  const url = process.env.EXPO_PUBLIC_BILLING_URL;
-  return url && url.trim() ? url.trim() : null;
-}
 
 /** When the current period ends, spelled out rather than an ISO string. */
 export function renewalLine(info: SubscriptionInfo): string | null {
@@ -26,11 +14,16 @@ export function renewalLine(info: SubscriptionInfo): string | null {
   return info.state === 'active' ? `Renews ${when}` : `Period ended ${when}`;
 }
 
+/**
+ * The member's subscription on Profile. Members without access get Subscribe / Renew, which
+ * opens the in-app paywall; an active (or grace) member gets "Manage subscription" (the store's
+ * own page).
+ * Staff never reach this card — Profile shows them the coaching section instead.
+ */
 export function SubscriptionCard({ info }: { info: SubscriptionInfo }) {
   const chip = subscriptionChip(info.state, info.graceDaysLeft);
   const copy = graceReminderCopy(info);
   const needsAction = info.state === 'grace' || info.state === 'expired' || info.state === 'none';
-  const url = billingUrl();
   const cta = info.state === 'none' ? 'Subscribe' : 'Renew';
   const renewal = renewalLine(info);
 
@@ -48,21 +41,9 @@ export function SubscriptionCard({ info }: { info: SubscriptionInfo }) {
       <Text role="bodySm" tone="secondary">
         {copy.body}
       </Text>
-      {needsAction ? (
-        url ? (
-          <Button
-            label={cta}
-            onPress={() => {
-              Linking.openURL(url).catch(() => undefined);
-            }}
-            fullWidth
-          />
-        ) : (
-          <Text role="labelSm" tone="secondary">
-            Contact your coach to renew
-          </Text>
-        )
-      ) : null}
+      {needsAction ? <SubscribeButton label={cta} /> : null}
+      {/* Grace too: a store subscription in billing retry is fixed on the store's page. */}
+      {info.state === 'active' || info.state === 'grace' ? <ManageSubscriptionButton /> : null}
     </View>
   );
 }

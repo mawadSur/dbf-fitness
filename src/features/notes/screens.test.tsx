@@ -523,10 +523,10 @@ describe('subscription gating', () => {
     mockSub = { ...mockSub, data: subInfo('none') };
     await renderScreen(<NotesIndexScreen />);
     expect(await screen.findByText('Workout notes are for members')).toBeTruthy();
-    // Store builds carry no purchase call to action — only the neutral membership line and
-    // the support mailto (see src/components/subscription/billing.ts).
-    expect(screen.getByTestId('membership-support')).toBeTruthy();
-    expect(screen.queryByText('Subscribe')).toBeNull();
+    // The CTA is the in-app paywall (App Store / Google Play), never an external billing page.
+    expect(screen.queryByText(/contact your coach/i)).toBeNull();
+    await fireEvent.press(screen.getByText('Subscribe'));
+    expect(mockPush).toHaveBeenCalledWith('/subscribe');
   });
 
   it('list: grace member sees the banner above their notes', async () => {

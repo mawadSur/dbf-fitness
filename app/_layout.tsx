@@ -16,6 +16,7 @@ import { SessionEffects } from '../src/features/auth/SessionEffects';
 import { TermsGate } from '../src/features/legal/TermsGate';
 import { bindAuthCacheReset } from '../src/services/authCacheReset';
 import { initSentry, wrapRootComponent } from '../src/services/monitoring/sentry';
+import { getPurchasesService } from '../src/services/purchases';
 import { queryClient } from '../src/services/queryClient';
 import { bindAuthAutoRefresh } from '../src/services/supabase/autoRefresh';
 import { supabase } from '../src/services/supabase/client';
@@ -105,6 +106,10 @@ function RootNavigator() {
   // the first account's plan, stats and notes from cache.
   useEffect(() => bindAuthCacheReset(supabase.auth, queryClient), []);
 
+  // RevenueCat is configured once per process (a no-op without a key, on web and in Jest).
+  // Identity — logIn(user.id) / logOut — follows the session in `SessionEffects`.
+  useEffect(() => getPurchasesService().configure(), []);
+
   // The splash covers the first frames, so it only drops once the session gate
   // AND the fonts have settled — no flash of system-font text.
   useEffect(() => {
@@ -177,6 +182,7 @@ function RootNavigator() {
         <Stack.Screen name="coach/profile" />
         <Stack.Screen name="blocked-people" />
         <Stack.Screen name="admin/security" />
+        <Stack.Screen name="subscribe" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="(auth)" />
