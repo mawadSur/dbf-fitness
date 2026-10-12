@@ -184,7 +184,37 @@ export function safeErrorMessage(error: unknown): string {
   return raw.replace(EMAIL_RE, '[email]').replace(UUID_RE, '[uid]').slice(0, 200);
 }
 
-export type SuccessBody = { ok: true; storage_cleanup_pending?: true };
+/** RevenueCat REST API v1 base; the subscriber endpoint is keyed by `app_user_id`. */
+export const REVENUECAT_API_BASE = 'https://api.revenuecat.com/v1';
+
+export type VendorDeleteRequest = { url: string; init: { method: 'DELETE'; headers: Record<string, string> } };
+
+/**
+ * The RevenueCat "delete subscriber" call for this account, or null when it must be skipped.
+ *
+ * The app logs RevenueCat in with the Supabase auth id as `app_user_id` (usePurchasesIdentity),
+ * so that id is the customer to erase. `secretKey` is the SERVER-ONLY secret API key
+ * (REVENUECAT_SECRET_API_KEY); unset, blank or still a REPLACE_ template means "not configured"
+ * and the step is skipped — deletion of the DBF account never depends on a vendor.
+ *
+ * Deleting the RevenueCat customer does NOT cancel a store subscription: Apple / Google own that
+ * billing, which is why the client warns the member to cancel in their store settings first.
+ */
+export function revenueCatDeleteRequest(userId: string, secretKey: string | null | undefined): VendorDeleteRequest | null {
+  const key = secretKey?.trim();
+  if (!key || /REPLACE[_-]/i.test(key) || !userId) return null;
+  return {
+    url: `${REVENUECAT_API_BASE}/subscribers/${encodeURIComponent(userId)}`,
+    init: { method: 'DELETE', headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } },
+  };
+}
+
+/** 2xx is deleted; 404 means RevenueCat never had (or no longer has) this customer — also done. */
+export function revenueCatDeleteSucceeded(status: number): boolean {
+  return (status >= 200 && status < 300) || status === 404;
+}
+
+export type SuccessBody = { ok: true; storage_cleanup_pending?: true; vendor_cleanup_pending?: true };
 
 /**
  * The 200 body.
@@ -194,8 +224,12 @@ export type SuccessBody = { ok: true; storage_cleanup_pending?: true };
  * account is already irrecoverable, so a failure there is reported as an extra flag rather than as
  * an error status: telling the user "deletion failed" when their account no longer exists would
  * leave them retrying against a dead session. The flag exists so an operator (and any future
- * client) can see the bucket still needs sweeping.
+ * client) can see the bucket still needs sweeping. `vendor_cleanup_pending` is the same idea for
+ * the RevenueCat customer delete (step 5), which also runs after the account is gone.
  */
-export function buildSuccessBody(storageCleanupPending = false): SuccessBody {
-  return storageCleanupPending ? { ok: true, storage_cleanup_pending: true } : { ok: true };
+export function buildSuccessBody(storageCleanupPending = false, vendorCleanupPending = false): SuccessBody {
+  const body: SuccessBody = { ok: true };
+  if (storageCleanupPending) body.storage_cleanup_pending = true;
+  if (vendorCleanupPending) body.vendor_cleanup_pending = true;
+  return body;
 }

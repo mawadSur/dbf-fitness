@@ -216,8 +216,18 @@ Password: TODO_OWNER_DEMO_NEW_MEMBER_PASSWORD
 Any other instructions:
   This member has no membership. Community tab -> Live -> open a class -> Join opens the
   subscription screen (Google Play Billing). Restore purchases is on the same screen. Access is
-  granted by our server after Google Play confirms the purchase.
+  granted by our server after Google Play confirms the purchase. For full member access without a
+  purchase, use the "Member account (full app)" instructions above.
+  Creating a new account: sign-up has two separate required checkboxes, the Terms / Privacy
+  acceptance and "I am 16 or older".
 ```
+
+**Test purchases and the production webhook.** Purchases made by Play's reviewers and license
+testers are test (SANDBOX) purchases, and the production `revenuecat-webhook` ignores them (200,
+no access) unless `REVENUECAT_ALLOW_SANDBOX='true'` is set (`docs/deploy/production.md` §A7). Keep
+the "full app" member pre-paid (admin → Subscriptions → Mark paid, period end past the review
+window), or set the flag only for the review window and unset it afterwards — while it is set, any
+test purchase on production grants real access. Same choice as `docs/store/app-store-connect.md` §6.
 
 **Instruction 2 — Coach account (live class host)**
 ```

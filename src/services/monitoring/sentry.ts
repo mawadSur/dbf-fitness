@@ -1,11 +1,13 @@
 import {
   init as sentryInit,
+  setUser as sentrySetUser,
   wrap as sentryWrap,
   type Breadcrumb,
   type ErrorEvent,
   type ReactNativeOptions,
   type TransactionEvent,
 } from '@sentry/react-native';
+import { useEffect } from 'react';
 
 import { isPlaceholder } from '../../config/env';
 
@@ -175,6 +177,29 @@ export function initSentry(init: typeof sentryInit = sentryInit): void {
   if (!dsn) return;
   initialized = true;
   init(sentryOptions(dsn));
+}
+
+/**
+ * Tags subsequent events with the signed-in Supabase auth id — the id ONLY (no email, no name;
+ * scrubEvent would strip anything else anyway). `null` clears it on sign-out. A no-op until
+ * initSentry() actually initialised the SDK. `setUser` is injectable like `init`.
+ */
+export function setSentryUser(userId: string | null, setUser: typeof sentrySetUser = sentrySetUser): void {
+  if (!initialized) return;
+  setUser(userId ? { id: userId } : null);
+}
+
+/**
+ * Mounted from SessionEffects (which only exists while signed in), next to the RevenueCat
+ * identity: a user id sets the Sentry user, and the cleanup (sign-out unmount, account switch)
+ * clears it, so a crash after sign-out on a shared phone is never filed under the last member.
+ */
+export function useSentryUser(userId: string | null, set: typeof setSentryUser = setSentryUser): void {
+  useEffect(() => {
+    if (!userId) return;
+    set(userId);
+    return () => set(null);
+  }, [set, userId]);
 }
 
 /** Test-only: clears the `initialized` latch so a test can exercise a fresh initSentry() call. */

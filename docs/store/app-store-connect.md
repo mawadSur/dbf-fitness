@@ -372,6 +372,12 @@ IN-APP PURCHASE (auto-renewable subscription "DBF Membership")
      after Apple's receipt is verified, usually within seconds.
   4. "Restore Purchases" is on the same screen.
   Terms of Use and Privacy Policy are linked on the subscription screen.
+  The "active membership" account above already has access, so live classes can be reviewed
+  without completing a purchase.
+
+SIGN-UP (if you create a new account)
+  Sign-up has two separate required checkboxes: accept the Terms of Use / Privacy Policy, and
+  "I am 16 or older". Both must be ticked to create an account.
 
 HOW TO SEE A LIVE CLASS
   Sign in as the member with an active membership. Community tab -> Live. A demo class is
@@ -411,6 +417,20 @@ Support: TODO_OWNER_SUPPORT_URL
 `TODO_OWNER:` create the three demo accounts **on production** (`docs/deploy/production.md` §A9).
 The "no membership" account must stay without a `subscriptions` row; after review, clear any
 sandbox purchase from it in RevenueCat so the next reviewer sees the paywall again.
+
+**Sandbox purchases and the production webhook.** App Review buys with a sandbox Apple ID, and
+the production `revenuecat-webhook` **ignores SANDBOX events** (200, no access granted) unless the
+function secret `REVENUECAT_ALLOW_SANDBOX='true'` is set (`supabase/functions/revenuecat-webhook/
+logic.ts` `isSandboxBlocked`; `docs/deploy/production.md` §A7). So a reviewer's purchase completes
+in the store sheet but does **not** unlock live classes. Before submitting, pick one:
+
+1. **Pre-paid demo member (recommended):** the "active membership" account has a manual
+   `subscriptions` row (admin → Subscriptions → Mark paid, period end well past the review window)
+   so every member feature can be reviewed without a purchase; the reviewer's sandbox purchase
+   still exercises the paywall, the store sheet and Restore.
+2. **Temporarily allow sandbox:** `supabase secrets set REVENUECAT_ALLOW_SANDBOX=true` for the
+   review window, then `supabase secrets unset REVENUECAT_ALLOW_SANDBOX` once approved. While it is
+   set, ANY TestFlight / sandbox purchase on production grants real access.
 
 ### 6a. Guideline 1.2 — the four precautions, checked one by one
 

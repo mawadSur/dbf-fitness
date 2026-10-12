@@ -133,7 +133,9 @@ supabase secrets set \
   DEEPGRAM_API_KEY={{DEEPGRAM_API_KEY}} \
   ANTHROPIC_API_KEY={{ANTHROPIC_API_KEY}} \
   REVENUECAT_WEBHOOK_AUTH={{REVENUECAT_WEBHOOK_AUTH}} \
-  REVENUECAT_ENTITLEMENT=member
+  REVENUECAT_ENTITLEMENT=member \
+  REVENUECAT_SECRET_API_KEY={{REVENUECAT_SECRET_API_KEY}}
+# REVENUECAT_ALLOW_SANDBOX is deliberately NOT set in production (see the table).
 
 supabase secrets list            # [VERIFY] names only — values are never printed
 ```
@@ -145,11 +147,19 @@ supabase secrets list            # [VERIFY] names only — values are never prin
 | `ANTHROPIC_API_KEY` | `transcribe-recording` (drafter) | mock notes |
 | `REVENUECAT_WEBHOOK_AUTH` | `revenuecat-webhook` — compared in constant time with the request's `Authorization` header | the webhook rejects everything, so **no purchase is ever recorded** |
 | `REVENUECAT_ENTITLEMENT` | `revenuecat-webhook` — the entitlement id that counts as a membership | defaults to `member`; must equal the RevenueCat entitlement id |
+| `REVENUECAT_ALLOW_SANDBOX` | `revenuecat-webhook` — `'true'` honours SANDBOX events (TestFlight, Play license testers, **App Review**) | unset (production default): sandbox purchases are acknowledged with 200 but **grant no access**. Set it only on dev/preview projects, or temporarily during review (see `docs/store/app-store-connect.md` review notes) |
+| `REVENUECAT_SECRET_API_KEY` | `delete-account` — server-only RevenueCat **secret** API key (v1, `sk_…`); deletes the RevenueCat customer (`app_user_id` = auth uid) after the account is deleted | the customer record stays at RevenueCat; the function logs a warning and the owner deletes it in the RevenueCat dashboard. A failed call answers 200 with `vendor_cleanup_pending: true` |
 
 - Generate `REVENUECAT_WEBHOOK_AUTH` as a long random string (`openssl rand -hex 32`) and paste the
   **same value** into RevenueCat → Integrations → Webhooks → Authorization header
-  (`docs/store/app-store-connect.md` §2c.7). `TODO_OWNER:` confirm with the webhook code whether
-  the header is the raw value or `Bearer <value>` and enter it in RevenueCat exactly so.
+  (`docs/store/app-store-connect.md` §2c.7). The webhook compares the **whole** `Authorization`
+  header with the secret (`revenuecat-webhook/logic.ts` `rejectInvocation`), so whatever you enter
+  in RevenueCat (raw value or `Bearer <value>`) must be exactly what is stored in the secret.
+- `REVENUECAT_SECRET_API_KEY` is the RevenueCat **secret** key, never an `EXPO_PUBLIC_` value and
+  never the public `appl_…` / `goog_…` SDK keys.
+- **Sentry is not cleaned up by code.** Events carry only the auth uid (`setSentryUser`); deleting a
+  deleted member's events is a manual owner step in Sentry (search `user.id:<uid>` → delete), as is
+  any RevenueCat customer left behind when `REVENUECAT_SECRET_API_KEY` is unset or the call failed.
 - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` are injected; do not set them.
 - Never paste keys into a shell whose history is shared; use an env file you delete afterwards
   (`supabase secrets set --env-file prod.secrets.env`).
@@ -175,7 +185,7 @@ supabase functions list                           # [VERIFY] all ACTIVE
 |---|---|---|
 | `agora-rtc-token`, `delete-account`, `transcribe-recording` | **on** (default) | called by the app with the user's JWT; the functions also check the user themselves |
 | `live-class-reminder`, `notification-drain` | **on** (default) | called by `pg_net` / the scheduler with the service-role key as Bearer, which is a valid JWT |
-| `revenuecat-webhook` | **off** | RevenueCat sends its own `Authorization` secret, not a Supabase JWT; the function authenticates it itself. If `supabase/config.toml` carries `[functions.revenuecat-webhook] verify_jwt = false`, the flag is redundant but harmless |
+| `revenuecat-webhook` | **off** — the one exception | RevenueCat sends its own `Authorization` secret, not a Supabase JWT; the function authenticates it itself. If `supabase/config.toml` carries `[functions.revenuecat-webhook] verify_jwt = false`, the flag is redundant but harmless |
 
 [VERIFY] with real requests:
 

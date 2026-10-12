@@ -9,6 +9,8 @@ import {
   parseDeleteRequest,
   passwordProofMatches,
   rejectRequest,
+  revenueCatDeleteRequest,
+  revenueCatDeleteSucceeded,
   roleRejection,
   safeErrorMessage,
   storagePrefix,
@@ -264,5 +266,49 @@ describe('buildSuccessBody', () => {
   it('flags an account that was deleted but whose files still need sweeping', () => {
     expect(buildSuccessBody(true)).toEqual({ ok: true, storage_cleanup_pending: true });
     expect(buildSuccessBody(true).ok).toBe(true);
+  });
+});
+
+describe('buildSuccessBody vendor flag', () => {
+  it('flags a RevenueCat customer that still needs deleting, alone or with storage', () => {
+    expect(buildSuccessBody(false, true)).toEqual({ ok: true, vendor_cleanup_pending: true });
+    expect(buildSuccessBody(true, true)).toEqual({
+      ok: true,
+      storage_cleanup_pending: true,
+      vendor_cleanup_pending: true,
+    });
+  });
+});
+
+describe('revenueCatDeleteRequest', () => {
+  it('deletes the subscriber keyed by the auth uid with the secret key', () => {
+    expect(revenueCatDeleteRequest(UID, ' sk_secret ')).toEqual({
+      url: `https://api.revenuecat.com/v1/subscribers/${UID}`,
+      init: { method: 'DELETE', headers: { Authorization: 'Bearer sk_secret', Accept: 'application/json' } },
+    });
+  });
+
+  it('encodes the id so it can never change the path', () => {
+    expect(revenueCatDeleteRequest('a/../b', 'sk_secret')?.url).toBe(
+      'https://api.revenuecat.com/v1/subscribers/a%2F..%2Fb',
+    );
+  });
+
+  it.each([undefined, null, '', '   ', 'REPLACE_WITH_REVENUECAT_SECRET_API_KEY'])(
+    'is skipped when the secret key is %p',
+    (key) => {
+      expect(revenueCatDeleteRequest(UID, key)).toBeNull();
+    },
+  );
+});
+
+describe('revenueCatDeleteSucceeded', () => {
+  it('counts 2xx and 404 (no such customer) as done, everything else as pending', () => {
+    expect(revenueCatDeleteSucceeded(200)).toBe(true);
+    expect(revenueCatDeleteSucceeded(204)).toBe(true);
+    expect(revenueCatDeleteSucceeded(404)).toBe(true);
+    expect(revenueCatDeleteSucceeded(401)).toBe(false);
+    expect(revenueCatDeleteSucceeded(429)).toBe(false);
+    expect(revenueCatDeleteSucceeded(500)).toBe(false);
   });
 });

@@ -6,8 +6,11 @@ import {
   sentryDsn,
   sentryEnvironment,
   sentryOptions,
+  setSentryUser,
+  useSentryUser,
   wrapRootComponent,
 } from './sentry';
+import { renderHook } from '@testing-library/react-native';
 
 const ORIGINAL_DSN = process.env.EXPO_PUBLIC_SENTRY_DSN;
 
@@ -214,5 +217,43 @@ describe('scrubEvent', () => {
     });
     expect(JSON.stringify(scrubbed)).not.toContain('secret');
     expect(scrubbed.spans?.[0]?.description).toBe('GET https://ref.supabase.co/rest/v1/notes');
+  });
+});
+
+describe('setSentryUser / useSentryUser', () => {
+  it('is a no-op until Sentry was initialised', () => {
+    delete process.env.EXPO_PUBLIC_SENTRY_DSN;
+    const setUser = jest.fn();
+    setSentryUser('user-1', setUser);
+    expect(setUser).not.toHaveBeenCalled();
+  });
+
+  it('sets the id only, and clears with null', () => {
+    process.env.EXPO_PUBLIC_SENTRY_DSN = 'https://key@o0.ingest.sentry.io/1';
+    initSentry(jest.fn());
+    const setUser = jest.fn();
+    setSentryUser('user-1', setUser);
+    setSentryUser(null, setUser);
+    expect(setUser.mock.calls).toEqual([[{ id: 'user-1' }], [null]]);
+  });
+
+  it('sets the user on sign-in and clears it on sign-out and on an account switch', async () => {
+    const set = jest.fn();
+    const hook = await renderHook(({ id }: { id: string | null }) => useSentryUser(id, set), {
+      initialProps: { id: 'user-1' as string | null },
+    });
+    expect(set.mock.calls).toEqual([['user-1']]);
+
+    await hook.rerender({ id: 'user-2' });
+    expect(set.mock.calls).toEqual([['user-1'], [null], ['user-2']]);
+
+    await hook.unmount();
+    expect(set).toHaveBeenLastCalledWith(null);
+  });
+
+  it('does nothing without a user', async () => {
+    const set = jest.fn();
+    await renderHook(() => useSentryUser(null, set));
+    expect(set).not.toHaveBeenCalled();
   });
 });

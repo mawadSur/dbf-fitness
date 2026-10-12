@@ -414,8 +414,8 @@ root.
 | The hosting region and backup/PITR window | depends on the Supabase Cloud project the owner creates |
 | GDPR legal bases and transfer mechanisms | legal determinations, not code facts |
 | "We answer rights requests within N days" | an owner commitment |
-| Crash reports carry the account id and never the email | `sentry.ts` sets no user today; whether the RevenueCat/Sentry lane adds `Sentry.setUser({ id })` (id only) must be re-checked, and the Sentry project's "Prevent storing of IP addresses" / data-scrubbing settings are owner console settings |
-| RevenueCat and Sentry deletion on account deletion | `delete-account` does not call either vendor today; an owner process or code change is needed |
+| Crash reports carry the account id and never the email | `SessionEffects` calls `setSentryUser` with the auth id only (cleared on sign-out) and `scrubEvent` strips every other user field; the Sentry project's "Prevent storing of IP addresses" / data-scrubbing settings are owner console settings |
+| RevenueCat and Sentry deletion on account deletion | `delete-account` deletes the RevenueCat customer via the REST API **only when** the server secret `REVENUECAT_SECRET_API_KEY` is set (otherwise, or on failure, it is a manual owner step in the RevenueCat dashboard). It never deletes Sentry events: that is always a manual owner step in Sentry |
 | What RevenueCat receives exactly | vendor behaviour, from RevenueCat's own documentation, not from this repo |
 
 ---

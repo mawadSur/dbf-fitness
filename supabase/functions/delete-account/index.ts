@@ -35,6 +35,12 @@
 //      account is gone is not. If step 4 fails the account is already deleted, so the call still
 //      answers 200 with `storage_cleanup_pending: true` (the user must not be told their deletion
 //      failed when it did not) and logs an operator-visible error.
+//   5. delete the RevenueCat customer (`app_user_id` = this uid) via the REST API, when the
+//      server-only secret REVENUECAT_SECRET_API_KEY is set. Same rule as step 4: the account is
+//      already gone, so a failure answers 200 with `vendor_cleanup_pending: true` and logs an
+//      operator error. Unset key = skipped (operator deletes the customer in the dashboard).
+//      Sentry events are NOT deleted here: they carry only the auth id, and removing them is a
+//      manual owner step in Sentry (docs/deploy/production.md).
 //
 // Logging: this handler holds a password and an email on every call. Nothing identifying is ever
 // logged — messages go through logic.safeErrorMessage, which masks emails and uuids.
@@ -48,6 +54,8 @@ import {
   parseDeleteRequest,
   passwordProofMatches,
   rejectRequest,
+  revenueCatDeleteRequest,
+  revenueCatDeleteSucceeded,
   roleRejection,
   safeErrorMessage,
   storagePrefix,
@@ -205,5 +213,27 @@ Deno.serve(async (request: Request) => {
     );
   }
 
-  return json(buildSuccessBody(storageCleanupPending), 200);
+  // --- 5. the RevenueCat customer -------------------------------------------
+  let vendorCleanupPending = false;
+  const revenueCat = revenueCatDeleteRequest(user.id, Deno.env.get('REVENUECAT_SECRET_API_KEY'));
+  if (revenueCat) {
+    try {
+      const response = await fetch(revenueCat.url, {
+        ...revenueCat.init,
+        signal: AbortSignal.timeout(5_000),
+      });
+      await response.body?.cancel().catch(() => undefined);
+      if (!revenueCatDeleteSucceeded(response.status)) throw new Error(`revenuecat status ${response.status}`);
+    } catch (error) {
+      vendorCleanupPending = true;
+      console.error(
+        '[delete-account] RevenueCat customer delete failed AFTER the account was deleted; needs operator cleanup',
+        safeErrorMessage(error),
+      );
+    }
+  } else {
+    console.warn('[delete-account] REVENUECAT_SECRET_API_KEY not set; RevenueCat customer left for operator cleanup');
+  }
+
+  return json(buildSuccessBody(storageCleanupPending, vendorCleanupPending), 200);
 });

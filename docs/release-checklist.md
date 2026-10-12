@@ -38,6 +38,8 @@ release-build config gate (`src/config/ConfigGate.tsx`). RevenueCat client, payw
 - [ ] Apple standard EULA vs this repo's Terms as a custom EULA
 - [ ] iPad: if legacy 1.1.0 supports iPad, 2.0.0 must too (`app-store-connect.md` §0.4)
 - [ ] How RevenueCat customers and Sentry events are deleted when an account is deleted
+      (code: `delete-account` deletes the RevenueCat customer only if `REVENUECAT_SECRET_API_KEY`
+      is set; Sentry events are always a manual owner step)
 
 ## 2. Accounts and access
 
