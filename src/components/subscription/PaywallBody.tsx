@@ -2,6 +2,7 @@ import { ActivityIndicator, Platform, View } from 'react-native';
 
 import { PRIVACY_URL, TERMS_URL } from '../../config/legal';
 import {
+  introLine,
   MEMBERSHIP_BENEFITS,
   MEMBERSHIP_NAME,
   PAYWALL_COPY,
@@ -15,6 +16,7 @@ import { useOptionalTheme } from '../../theme/ThemeProvider';
 import { ErrorBlock, LoadingBlock } from '../coaching/StateBlock';
 import { LegalTextLink } from '../legal/LegalTextLink';
 import { Banner, Button, Card, EmptyState, Heading, Icon, ListRow, Text } from '../ui';
+import { RedeemCode } from './RedeemCode';
 
 export type PaywallBodyProps = {
   service: PurchasesService;
@@ -110,6 +112,7 @@ export function PaywallBody({ service, onActivated, onClose, activation }: Paywa
   const { colors } = useOptionalTheme();
   const paywall = usePaywall({ service, onActivated, activation });
   const { phase, offering, selected, busy, notice } = paywall;
+  const intro = selected ? introLine(selected) : null;
 
   if (phase === 'loading') return <LoadingBlock label="Loading membership plans…" />;
 
@@ -138,7 +141,7 @@ export function PaywallBody({ service, onActivated, onClose, activation }: Paywa
           <ActivityIndicator color={colors.brand} />
           <Heading level={3}>{PAYWALL_COPY.activatingTitle}</Heading>
           <Text role="bodySm" tone="secondary" style={{ textAlign: 'center' }}>
-            {PAYWALL_COPY.activatingBody}
+            {paywall.activationSource === 'redeem' ? PAYWALL_COPY.redeemActivatingBody : PAYWALL_COPY.activatingBody}
           </Text>
         </View>
       </Card>
@@ -180,6 +183,13 @@ export function PaywallBody({ service, onActivated, onClose, activation }: Paywa
         ))}
       </View>
 
+      {/* The renewal price stays the prominent figure on the plan row (Apple 3.1.2); the offer is secondary. */}
+      {intro ? (
+        <Text role="bodySm" tone="secondary" testID="paywall-intro">
+          {intro}
+        </Text>
+      ) : null}
+
       {notice ? <Banner tone={notice.tone} title={notice.text} testID="paywall-notice" /> : null}
 
       <Disclosure selected={selected} />
@@ -202,6 +212,12 @@ export function PaywallBody({ service, onActivated, onClose, activation }: Paywa
           disabled={busy !== null}
           fullWidth
           testID="paywall-restore"
+        />
+        <RedeemCode
+          method={paywall.redeemMethod}
+          busy={busy === 'redeem'}
+          disabled={busy !== null}
+          onRedeem={(code) => void paywall.redeem(code)}
         />
       </View>
     </View>

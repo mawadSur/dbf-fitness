@@ -23,7 +23,9 @@
 - Publisher / seller: DBFfitness LLC (`{{LEGAL_ENTITY}}` in the legal docs), company Apple
   Developer Program team `{{APPLE_TEAM_ID}}`
 - Primary language: **English (U.S.)**, English only
-- Platform: **iPhone** (`app.json` → `ios.supportsTablet: false`) — but see §0.4 before shipping
+- Platform: **iPhone and iPad** (owner decision 2026-10-12: iPad supported). [VERIFY]
+  `app.json` → `ios.supportsTablet` is `true` before the first build (it is still `false` on
+  `release/v2`), and capture iPad screenshots (§7) — see §0.4
 
 ---
 
@@ -63,29 +65,52 @@ build's device family (App Store Connect → the build → **Supported devices**
 "Compatibility"). **If 1.1.0 supports iPad, `ios.supportsTablet` must be `true` for 2.0.0** and iPad
 screenshots become mandatory (§7). `TODO_OWNER / build team:` record the answer here.
 
-### 0.5 Existing $19.99 buyers — transition plan (TODO_OWNER)
+### 0.5 Existing $19.99 buyers — DECIDED 2026-10-12: one month free via Apple Offer Codes
 
-People who paid $19.99 for the legacy app will be updated to a free app whose membership is a
-subscription, on a **new backend** — their legacy account and data (api.dbf-fitness.com, Stripe)
-do not exist in the new system, so they must create a new account. Decide, before release, what
-they get:
+People who paid $19.99 for the legacy app are updated to a free app whose membership is a
+**$9.99/month** auto-renewing subscription, on a **new backend** — their legacy account and data
+(api.dbf-fitness.com, Stripe) do not exist in the new system, so they create a new account.
 
-- **Option A — grandfather them.** On iOS the App Store records which version a user first
-  installed; RevenueCat exposes it as `customerInfo.originalApplicationVersion` (StoreKit
-  `AppTransaction.originalAppVersion` — note it is the *build number*, not "1.1.0"; re-verify in
-  sandbox). A user whose original version predates 2.0.0 could be granted a free period by
-  recording a `manual` subscription row for them. **Not built** — this is new code plus a decision
-  on how long the grant lasts.
-- **Option B — goodwill offer.** Use App Store **offer codes** or a RevenueCat promotional
-  entitlement for legacy buyers who contact support.
-- **Option C — no special treatment**, announced clearly in What's New and on the website.
+**Owner decision (final):** every legacy buyer gets **1 month free** through Apple's own
+**subscription Offer Codes** (and Google Play promo codes on Android — `google-play.md` §0.4).
+After the free month the subscription renews at $9.99/month unless they cancel at least 24 hours
+before it ends. **No in-house redeem codes**: an app-specific unlock mechanism is forbidden by
+guideline 3.1.1, so only the store validates a code and the app just opens Apple's sheet.
 
-Whatever is chosen, write the What's New text (§1) and a support FAQ entry to match, and expect App
-Review to ask how existing purchasers are treated. Guideline 3.1.2(a) says an app moving to a new
-business model "should not take away the primary functionality existing users have already paid
-for" (re-verify the exact wording at submission). The legacy product is a different app on a
-different backend, so the argument is arguable either way — but that sentence makes **Option A the
-lowest-review-risk choice**, and the owner should decide with it in mind.
+**Offer Code campaign — [OWNER] in App Store Connect** (re-verify the menu names and limits at
+https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-offer-codes):
+
+1. Monetization → Subscriptions → group **DBF Membership** → the subscription
+   `dbf_member_monthly_999` → **Offer Codes** → **Create Offer Code** (the subscription must have
+   been submitted / approved with 2.0.0 first, §2b.4).
+2. Reference name **`legacy-1-month-free`**. Customer eligibility: **New subscribers** (legacy
+   buyers never had a subscription in this group). Offer type **Free**, duration **1 month**.
+   Territories: every territory the app is sold in. `TODO_OWNER:` choose the code expiry date
+   (suggest 6 months after release).
+3. **One-time-use codes:** Generate → number of codes = the number of legacy buyers you will email
+   (plus spares), within Apple's quarterly offer-code limit (re-verify the current cap). Generation
+   takes a while; when it is done, **Download** the codes as a CSV from the same page. Treat the
+   file like a list of gift cards: each code works once.
+4. **Distribution by email — [OWNER].** `TODO_OWNER:` the legacy buyer email list. Apple does not
+   give developers buyers' emails; the only source is the legacy backend / Stripe customer list.
+   Send each person **one unique code** with:
+   - the redemption link `https://apps.apple.com/redeem?ctx=offercodes&id=6754617123&code=<CODE>`
+     (opens the App Store redemption flow directly), and
+   - the in-app path: sign in → open the membership screen → **Redeem a code** (Apple's sheet).
+   Say plainly: "one month free, then $9.99/month unless you cancel at least 24 hours before the
+   free month ends; cancel any time in Settings > your name > Subscriptions."
+5. Keep the CSV and a record of which code went to which email (support needs it for "my code does
+   not work"). Do not paste codes into tickets or chat.
+
+How it reaches the backend: the redemption is an ordinary StoreKit transaction. RevenueCat sends
+`INITIAL_PURCHASE` with `period_type` TRIAL / PROMOTIONAL and price 0, then `RENEWAL` at $9.99; the
+`revenuecat-webhook` treats both as activating events and the ledger records amount 0 for the free
+month (`supabase/functions/revenuecat-webhook/offerCodes.test.ts`). After the sheet closes the
+paywall re-reads customerInfo and polls the server exactly as after a purchase.
+
+Say it in What's New (§1) and the review notes (§6); App Review may ask how existing purchasers are
+treated (guideline 3.1.2(a): an app moving to a new business model "should not take away the
+primary functionality existing users have already paid for" — re-verify the wording).
 
 ---
 
@@ -138,7 +163,7 @@ EFFORT AND MILESTONES
 Log effort, watch milestones land, and look back at the calendar to see the weeks you showed up.
 
 DBF MEMBERSHIP
-The membership is an auto-renewing subscription, billed to your Apple ID. It renews automatically unless you cancel at least 24 hours before the end of the current period; manage or cancel it any time in Settings > your name > Subscriptions.
+The membership is an auto-renewing monthly subscription, billed to your Apple ID at the price shown in the app before you buy. It renews automatically every month unless you cancel at least 24 hours before the end of the current period; manage or cancel it any time in Settings > your name > Subscriptions. If you redeem an offer code for a free month, you are charged the monthly price when the free month ends unless you cancel at least 24 hours before.
 
 IMPORTANT
 DBF Fitness is not a medical service and does not give medical advice. Talk to a doctor before starting or changing any exercise or nutrition programme, and stop if you feel unwell.
@@ -163,7 +188,7 @@ gym,coach,workout,training,live,class,plan,diet,checkin,progress,trainer,strengt
 ### What's New in This Version (2.0.0)
 
 ```
-DBF Fitness 2.0 is a brand-new app: your coach's workout and nutrition plan, live classes with your group, and class notes after every session. Create a new account to get started — accounts from the previous version do not carry over. TODO_OWNER: add the legacy-buyer message from §0.5.
+DBF Fitness 2.0 is a brand-new app: your coach's workout and nutrition plan, live classes with your group, and class notes after every session. Create a new account to get started — accounts from the previous version do not carry over. Bought the previous version? Check your email for a code worth one month of membership free, then $9.99/month unless you cancel at least 24 hours before the free month ends. Redeem it from the membership screen (Redeem a code).
 ```
 
 ---
@@ -205,11 +230,17 @@ How it fits together (shared contract — the code is in the RevenueCat lane):
    [VERIFY].) Without it, products stay "Missing Metadata" and sandbox purchases fail.
 2. **Subscription group:** Monetization → Subscriptions → create group **`DBF Membership`**
    (reference name; display name "DBF Membership").
-3. **Auto-renewable subscriptions** in that group, e.g. monthly and annual —
-   product ids `{{IOS_PRODUCT_ID_MONTHLY}}` / `{{IOS_PRODUCT_ID_ANNUAL}}` (`TODO_OWNER:` choose
-   ids, e.g. `dbf_member_monthly`; they are permanent), duration, price per territory, display
-   name and description, and a **review screenshot** of the paywall. Optional: introductory offer /
-   free trial (`TODO_OWNER:` if none, delete the trial bullet in the Terms §10).
+3. **Auto-renewable subscription** in that group — **one product, monthly** (owner decision
+   2026-10-12, final):
+   - Product id **`dbf_member_monthly_999`** (suggested; permanent once created), reference name
+     "DBF Membership Monthly", duration **1 month**.
+   - Price **$9.99 (USD) per month**; let App Store Connect derive the other territories'
+     equivalents (`TODO_OWNER:` confirm territories).
+   - Display name "DBF Membership", description, and a **review screenshot** of the paywall.
+   - **No introductory offer / free trial** is planned: the legacy free month is an Offer Code
+     (§0.5), not an intro offer. If the owner ever adds one, the paywall shows it automatically
+     from the store package ("1 month free, then $9.99 / month") — nothing in the app hard-codes a
+     price.
 4. **Submit the products with version 2.0.0.** A first subscription must be submitted together with
    a new app version (select them under the version's "In-App Purchases and Subscriptions"
    section) — re-verify at https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase.
@@ -232,8 +263,8 @@ How it fits together (shared contract — the code is in the RevenueCat lane):
 4. **Entitlement `member`** — attach every membership product on both stores to it. The id must
    equal `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT` (default `member`) and the server secret
    `REVENUECAT_ENTITLEMENT`.
-5. **Offering `default`** (mark it *current*) with packages (`$rc_monthly`, `$rc_annual`) mapped to
-   the products on both stores.
+5. **Offering `default`** (mark it *current*) with one **Monthly** package (`$rc_monthly`) mapped
+   to `dbf_member_monthly_999` on iOS and `dbf_member_monthly_999:monthly` on Play.
 6. **Public SDK keys** (Project settings → API keys): the iOS key (`appl_…`) →
    `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY`; the Android key (`goog_…`) →
    `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY`. These are public by design; never use a **secret**
@@ -253,7 +284,11 @@ How it fits together (shared contract — the code is in the RevenueCat lane):
 - A **Restore Purchases** control.
 - Auto-renewal disclosure (renews unless cancelled at least 24 hours before the period ends;
   manage in Settings).
-- Free-trial terms, if a trial is offered.
+- Free-trial terms, if a trial is offered: the paywall reads the package's `introPrice` and shows
+  "1 month free, then $9.99 / month" plus when the charge starts (only when StoreKit says the
+  customer is eligible).
+- **Redeem a code** (members only, iOS) opens Apple's offer-code sheet via
+  `Purchases.presentCodeRedemptionSheet()`; there is no in-app code entry or validation.
 
 ---
 
@@ -373,7 +408,9 @@ IN-APP PURCHASE (auto-renewable subscription "DBF Membership")
      against the build.
   3. Pick a plan and buy with your sandbox account. Membership access is granted by our server
      after Apple's receipt is verified, usually within seconds.
-  4. "Restore Purchases" is on the same screen.
+  4. "Restore Purchases" is on the same screen. "Redeem a code" opens Apple's offer-code
+     redemption sheet (Purchases.presentCodeRedemptionSheet); we use App Store Offer Codes to give
+     buyers of the previous paid version one free month. The app has no code entry of its own.
   Terms of Use and Privacy Policy are linked on the subscription screen.
   The "active membership" account above already has access, so live classes can be reviewed
   without completing a purchase.
@@ -487,7 +524,9 @@ No pricing claims in screenshots, no "#1", real UI only, same order as Play. QA 
 3. **owner** — publish `{{PRIVACY_POLICY_URL}}`, `{{TERMS_URL}}`, `{{SUPPORT_URL}}` (from `site/`)
    and update both URLs on the existing record.
 4. **[VERIFY]** device families (§0.4) and record the answer.
-5. **owner** — decide the legacy-buyer plan (§0.5).
+5. **owner** — legacy-buyer plan is decided (§0.5: 1 month free via Offer Codes); create the
+   `legacy-1-month-free` campaign after the subscription is approved and supply the legacy buyer
+   email list.
 6. Create the subscription group and products (§2b), the RevenueCat project, entitlement `member`,
    offering `default` and webhook (§2c); App Store Server Notifications → RevenueCat.
 7. Replace the App Privacy label (§3) and answer the age rating (§4).
@@ -511,7 +550,7 @@ No pricing claims in screenshots, no "#1", real UI only, same order as Play. QA 
 | Risk | Mitigation |
 |---|---|
 | Update removes iPad support | §0.4 check before the first upload |
-| Legacy buyers complain or Review asks about them | decide §0.5, say it in What's New and the review notes |
+| Legacy buyers complain or Review asks about them | §0.5: one month free via Offer Codes, said in What's New and the review notes |
 | 3.1.2 paywall rejected | §2d checklist on the TestFlight build |
 | Purchase succeeds but access is not granted | webhook secret mismatch or wrong URL — RevenueCat "Send test event" in §2c.7; Supabase function logs |
 | Privacy label mismatch with SDKs | §3 includes Sentry and RevenueCat; re-check their guidance at submission |

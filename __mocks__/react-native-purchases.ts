@@ -30,6 +30,9 @@ const Purchases = {
   restorePurchases: jest.fn(() => Promise.resolve(emptyCustomerInfo)),
   getCustomerInfo: jest.fn(() => Promise.resolve(emptyCustomerInfo)),
   showManageSubscriptions: jest.fn(() => Promise.resolve()),
+  presentCodeRedemptionSheet: jest.fn(() => Promise.resolve()),
+  invalidateCustomerInfoCache: jest.fn(() => Promise.resolve()),
+  checkTrialOrIntroductoryPriceEligibility: jest.fn(() => Promise.resolve({})),
   LOG_LEVEL: { VERBOSE: 'VERBOSE', DEBUG: 'DEBUG', INFO: 'INFO', WARN: 'WARN', ERROR: 'ERROR' },
   PURCHASES_ERROR_CODE: { UNKNOWN_ERROR: '0', PURCHASE_CANCELLED_ERROR: '1', PAYMENT_PENDING_ERROR: '20' },
 };

@@ -24,5 +24,12 @@ export function createMockPurchasesService(): PurchasesService {
     async getManagementUrl() {
       return null;
     },
+    redeemMethod: null,
+    async presentCodeRedemption() {
+      return { status: 'unavailable' };
+    },
+    async refreshCustomerInfo() {
+      return { storeHasEntitlement: false };
+    },
   };
 }

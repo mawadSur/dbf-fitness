@@ -23,20 +23,42 @@ release-build config gate (`src/config/ConfigGate.tsx`). RevenueCat client, payw
 (`app/subscribe.tsx`) and the `revenuecat-webhook` function are in the RevenueCat lanes —
 **[VERIFY] merged** before building.
 
-## 1. Owner decisions still open
+## 1. Owner decisions
+
+### Decided (2026-10-12, final)
+
+- [x] **Price: $9.99 per month**, one auto-renewing monthly subscription (RevenueCat entitlement
+      `member`, offering `default`, Monthly package `$rc_monthly`; suggested product id
+      `dbf_member_monthly_999` on both stores, subscription group "DBF Membership", Play base plan
+      `monthly`). No annual plan, no standing free trial. The paywall reads every price from the
+      store package — nothing in the app hard-codes one
+- [x] **Legacy $19.99 buyers: 1 month free** via the stores' own codes — Apple subscription Offer
+      Codes (campaign `legacy-1-month-free`, one-time-use, free 1 month, new subscribers) and Google
+      Play promo codes for the subscription (1-month free trial). No in-house redeem codes (Apple
+      3.1.1). The paywall's **Redeem a code** opens Apple's sheet / Play's redeem page
+      (`docs/store/app-store-connect.md` §0.5, `docs/store/google-play.md` §0.4). Their legacy
+      accounts/data still do not carry over to the new backend
+- [x] **Legal / support pages on `help.dbf-fitness.com`** (privacy, terms, support; clean URLs)
+- [x] **iPad supported** — [VERIFY] `app.json` → `ios.supportsTablet` is `true` before the first
+      build (still `false` on `release/v2`) and iPad screenshots are captured
+      (`app-store-connect.md` §0.4 / §7)
+
+### Owner inputs still needed for those decisions
+
+- [ ] **Legacy buyer email list** (from the legacy backend / Stripe — the stores do not provide
+      buyers' emails), then generate, export and email the codes (iOS §0.5, Play §0.4)
+- [ ] Code expiry date for both campaigns (suggest 6 months after release)
+
+### Still open
 
 - [ ] **Legal content** — `{{LEGAL_ENTITY}}`, `{{REGISTERED_ADDRESS}}`, `{{GOVERNING_LAW}}`,
       `{{COURTS_VENUE}}`, `{{EFFECTIVE_DATE}}`, liability cap, retention periods, rights-response
       days; then a lawyer review of `docs/legal/*` (deferred by the owner — do not fill in for them)
-- [ ] **Legacy $19.99 buyers** — grandfather, goodwill offer, or nothing
-      (`docs/store/app-store-connect.md` §0.5, `docs/store/google-play.md` §0.4). Their legacy
-      accounts/data do not carry over to the new backend either
 - [ ] **Admin MFA policy** — make TOTP mandatory for admins or keep the interim rule
       (`public.admin_mfa_required()` only enforces `aal2` once a factor is enrolled)
-- [ ] Subscription products: periods, prices per territory, free trial or not (Terms §10 has a
-      trial bullet to delete if none)
+- [ ] Subscription territories (the $9.99 US price is decided; other territories use the stores'
+      converted prices unless the owner sets them)
 - [ ] Apple standard EULA vs this repo's Terms as a custom EULA
-- [ ] iPad: if legacy 1.1.0 supports iPad, 2.0.0 must too (`app-store-connect.md` §0.4)
 - [ ] How RevenueCat customers and Sentry events are deleted when an account is deleted
       (code: `delete-account` deletes the RevenueCat customer only if `REVENUECAT_SECRET_API_KEY`
       is set; Sentry events are always a manual owner step)
@@ -115,7 +137,13 @@ release-build config gate (`src/config/ConfigGate.tsx`). RevenueCat client, payw
         classes unlock
   - [ ] **Restore Purchases** after reinstall and on a second device
   - [ ] cancellation → access to period end → grace → expired
-  - [ ] paywall disclosures (price, length, auto-renew, Terms + Privacy links)
+  - [ ] paywall disclosures (price, length, auto-renew, Terms + Privacy links) — the price line
+        reads "$9.99 / month" from the store package
+  - [ ] **Redeem a code**: iOS opens Apple's offer-code sheet (test with a sandbox/TestFlight offer
+        code), Android opens Google Play redeem (test promo code on a license tester); after
+        returning to the app the membership activates (webhook row with amount 0) and dismissing
+        the sheet without redeeming does not show "activating". [VERIFY] the app does return to
+        `active` AppState after the iOS sheet closes
   - [ ] live class audio/video, push reminder, recording → notes
   - [ ] report / block / admin moderation queue
   - [ ] a test error reaches Sentry with a readable stack trace and no email

@@ -160,10 +160,12 @@ treatment, and no coach is acting as your doctor.**
 
 ## 10. Subscriptions and payments
 
-- **What you buy.** A DBF membership is sold in the app as an **auto-renewing subscription**. It
-  unlocks the membership features shown on the subscription screen, including live classes. Coaches
-  and admins do not need one. The subscription options, prices and billing periods are shown on that
-  screen and in the Apple or Google payment sheet before you confirm.
+- **What you buy.** A DBF membership is sold in the app as an **auto-renewing monthly
+  subscription**, **billed every month** (US$9.99 per month in the United States; the store shows
+  the equivalent local price in other countries). It unlocks the membership features shown on the
+  subscription screen, including live classes. Coaches and admins do not need one. The price and
+  billing period are shown on that screen and in the Apple or Google payment sheet before you
+  confirm.
 - **Who bills you.** Payment is taken by **Apple** (App Store) or **Google** (Google Play) and
   charged to the payment method on your Apple ID or Google account when you confirm the purchase.
   DBF never sees or stores your card details. Taxes are applied by the store where required.
@@ -176,9 +178,15 @@ treatment, and no coach is acting as your doctor.**
   profile → Payments & subscriptions → Subscriptions**. Cancelling stops the next renewal; you keep
   access until the end of the period you have already paid for. **Deleting your DBF account or the
   app does not cancel the subscription** — cancel it in the store.
-- **Free trials and offers.** If a free trial or introductory price is offered, its length and the
-  price that follows are shown before you confirm. Any unused part of a free trial ends when you buy
-  a subscription. `TODO_OWNER:` delete this bullet if no trial or introductory offer is configured.
+- **Free months, offer codes and trials.** We may give a free month through the store's own codes
+  (an **Apple Offer Code** or a **Google Play promo code** — for example to people who bought the
+  previous paid version of the app), or offer a free trial or introductory price; its length and
+  the price that follows are shown before you confirm. A free month or trial **converts to a paid
+  subscription automatically**: **after the free month you are charged US$9.99 per month (or the
+  local price shown) unless you cancel at least 24 hours before the free month ends**, and the
+  subscription then renews monthly as described above. Codes are redeemed in the App Store or
+  Google Play, are subject to the store's terms, are for one person, have no cash value and may
+  expire. Any unused part of a free trial ends when you buy a subscription.
 - **Refunds.** Purchases are made with Apple or Google, so **refunds are handled by them under their
   own refund policies** (Apple: https://reportaproblem.apple.com; Google Play:
   https://support.google.com/googleplay/answer/2479637). DBF cannot issue a refund for a store

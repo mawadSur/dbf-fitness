@@ -29,18 +29,22 @@ const PACKAGE_TYPE_PERIODS: Record<string, Period> = {
 
 const ISO_UNITS: Record<string, Unit> = { D: 'day', W: 'week', M: 'month', Y: 'year' };
 
+function isoPeriod(value: string | null | undefined): Period | null {
+  const match = /^P(\d+)([DWMY])$/.exec(value?.trim().toUpperCase() ?? '');
+  if (!match) return null;
+  const count = Number(match[1]);
+  const unit = ISO_UNITS[match[2]];
+  // The App Store reports a weekly plan as P7D on some storefronts.
+  if (unit === 'day' && count === 7) return { count: 1, unit: 'week' };
+  return count > 0 ? { count, unit } : null;
+}
+
 /** Parses the store's ISO 8601 period (`P1M`, `P1Y`, `P7D`), falling back to the package type. */
 export function billingPeriod(pkg: Pick<PaywallPackage, 'period' | 'packageType'>): Period | null {
-  const match = /^P(\d+)([DWMY])$/.exec(pkg.period?.trim().toUpperCase() ?? '');
-  if (match) {
-    const count = Number(match[1]);
-    const unit = ISO_UNITS[match[2]];
-    // The App Store reports a weekly plan as P7D on some storefronts.
-    if (unit === 'day' && count === 7) return { count: 1, unit: 'week' };
-    if (count > 0) return { count, unit };
-  }
-  return PACKAGE_TYPE_PERIODS[pkg.packageType] ?? null;
+  return isoPeriod(pkg.period) ?? PACKAGE_TYPE_PERIODS[pkg.packageType] ?? null;
 }
+
+const plural = (count: number, unit: Unit) => `${count} ${unit}${count === 1 ? '' : 's'}`;
 
 /** "month", "3 months" — null when the store gave no period. */
 export function periodLabel(pkg: Pick<PaywallPackage, 'period' | 'packageType'>): string | null {
@@ -56,6 +60,43 @@ export function priceLine(pkg: PaywallPackage): string {
   return period.count === 1
     ? `${pkg.priceString} / ${period.unit}`
     : `${pkg.priceString} every ${period.count} ${period.unit}s`;
+}
+
+type IntroTerms = {
+  free: boolean;
+  /** "1 month", "2 weeks": the whole intro length. */
+  length: string;
+  /** "month", "3 months": the same length after "the free …". */
+  shortLength: string;
+  /** "$4.99 / month for 3 months" (paid intro only). */
+  paid: string | null;
+};
+
+/** The package's introductory offer in words, or null when there is none (or it is unreadable). */
+function introTerms(pkg: PaywallPackage): IntroTerms | null {
+  const intro = pkg.introOffer;
+  const period = isoPeriod(intro?.period);
+  if (!intro || !period) return null;
+  const cycles = Number.isInteger(intro.cycles) && intro.cycles > 0 ? intro.cycles : 1;
+  const total = period.count * cycles;
+  const length = plural(total, period.unit);
+  let paid: string | null = null;
+  if (intro.price > 0) {
+    paid = period.count === 1
+      ? `${intro.priceString} / ${period.unit} for ${length}`
+      : `${intro.priceString} for ${length}`;
+  }
+  return { free: intro.price <= 0, length, shortLength: total === 1 ? period.unit : length, paid };
+}
+
+/**
+ * The intro offer and what it turns into, from the store package: "1 month free, then $9.99 /
+ * month", "$4.99 / month for 3 months, then $9.99 / month". Null without an intro offer.
+ */
+export function introLine(pkg: PaywallPackage): string | null {
+  const terms = introTerms(pkg);
+  if (!terms) return null;
+  return terms.free ? `${terms.length} free, then ${priceLine(pkg)}` : `${terms.paid}, then ${priceLine(pkg)}`;
 }
 
 const PLAN_NAMES: Record<string, string> = {
@@ -89,10 +130,20 @@ function storeFor(os: string): Store {
  */
 export function subscriptionDisclosure(os: string, selected: PaywallPackage | null): string[] {
   const store = storeFor(os);
-  const terms = selected ? ` (${priceLine(selected)})` : '';
+  const intro = selected ? introTerms(selected) : null;
+  const terms = selected ? ` (${introLine(selected) ?? priceLine(selected)})` : '';
+  const conversion =
+    selected && intro
+      ? [
+          `After the ${intro.free ? 'free' : 'introductory'} ${intro.shortLength} you are charged ${priceLine(selected)} unless you cancel at least 24 hours before it ends.`,
+        ]
+      : [];
   return [
     `${MEMBERSHIP_NAME} is an auto-renewing subscription${terms}.`,
-    `Payment is charged to your ${store.account} when you confirm the purchase.`,
+    ...conversion,
+    intro?.free
+      ? `Payment is charged to your ${store.account} when the free ${intro.shortLength} ends.`
+      : `Payment is charged to your ${store.account} when you confirm the purchase.`,
     'It renews automatically at the same price and length unless you cancel at least 24 hours before the end of the current period; renewal is charged within the 24 hours before the period ends.',
     `Cancel anytime in ${store.settings}. Deleting your DBF account does not cancel it.`,
   ];
@@ -117,6 +168,14 @@ export const PAYWALL_COPY = {
   paymentPending:
     'Your payment is waiting for approval. Your membership switches on as soon as the store confirms it.',
   nothingToRestore: 'No active subscription was found for this store account.',
+  redeem: 'Redeem a code',
+  redeemHintIos: 'Have an App Store offer code? Redeem it in the App Store sheet.',
+  redeemCodeLabel: 'Google Play code (optional)',
+  redeemHintAndroid: 'Leave it empty to type the code in Google Play instead.',
+  redeemOpenPlay: 'Redeem in Google Play',
+  redeemActivatingBody: 'Your code was redeemed. We are switching your membership on.',
+  redeemNotFound:
+    'No redeemed membership found yet. If you just redeemed a code it can take a minute; tap Restore purchases to check again.',
   alreadyMemberTitle: 'You are already a member',
   alreadyMemberBody: 'Your membership is active. You can manage or cancel it in the store.',
   staffTitle: 'No membership needed',

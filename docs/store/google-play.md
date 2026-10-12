@@ -46,13 +46,36 @@ team needs a Play Console user on that developer account with release permission
 The legacy app is paid. Switch it to **Free** in Play Console → Monetize → App pricing when 2.0.0
 goes to production. **Play does not allow a free app to become paid again** — this is permanent.
 
-### 0.4 Existing $19.99 buyers — transition plan (TODO_OWNER)
-Legacy buyers are updated to a free app with a subscription, on a new backend where their old
-account does not exist. Play gives the app no equivalent of iOS's "original app version", so
-grandfathering on Android would rely on the Play order history (Play Console → Order management)
-plus a manual grant — for example a `manual` `subscriptions` row recorded by staff, or a Play
-**promo code** for the subscription. Decide together with the iOS plan in
-`docs/store/app-store-connect.md` §0.5, and say it in the release notes and the support FAQ.
+### 0.4 Existing $19.99 buyers — DECIDED 2026-10-12: one month free via Play promo codes
+Legacy buyers are updated to a free app with a **$9.99/month** subscription, on a new backend where
+their old account does not exist. **Owner decision (final):** they get **1 month free** through
+Google Play's own **promo codes for the subscription** (iOS uses Apple Offer Codes —
+`docs/store/app-store-connect.md` §0.5). No in-house redeem codes: only Google Play validates a
+code; the app just opens Play's redeem page.
+
+**Promo-code promotion — [OWNER] in Play Console** (re-verify menu names, eligibility and quarterly
+limits at https://support.google.com/googleplay/android-developer/answer/6321495):
+
+1. Monetize → **Promo codes** → **Create promotion**. Promotion type **Subscription**, product
+   `dbf_member_monthly_999` (base plan `monthly`). Name it **`legacy-1-month-free`**.
+2. **Free trial period: 1 month.** Promo codes for subscriptions grant a free trial, after which
+   the base plan's $9.99/month price is charged unless the subscriber cancels; Play only lets
+   someone without an existing subscription to the product redeem one.
+3. Start / end dates (`TODO_OWNER:` match the iOS code expiry, e.g. 6 months after release), and
+   the number of **one-time** codes = legacy Android buyers (plus spares) within Play's quarterly
+   limit. **Download** the generated codes (CSV) when the promotion is created.
+4. **Distribution by email — [OWNER].** `TODO_OWNER:` the legacy buyer email list (Play Console →
+   Order management shows past orders, but the emails come from the legacy backend / Stripe list).
+   Send each person one code with the link `https://play.google.com/redeem?code=<CODE>` and the
+   in-app path: sign in → membership screen → **Redeem a code** (type the code, or leave it empty
+   and type it in Google Play). State: "one month free, then $9.99/month unless you cancel at least
+   24 hours before the free month ends; cancel any time in Google Play → Payments & subscriptions."
+5. Keep the CSV and the code → email record for support.
+
+How it reaches the backend: RevenueCat sends `INITIAL_PURCHASE` with `period_type` TRIAL and price 0,
+then `RENEWAL` at $9.99; `revenuecat-webhook` activates on both and records amount 0 for the free
+month. When the member comes back from Play, the paywall re-reads customerInfo and polls the server
+exactly as after a purchase. Say it in the release notes and the support FAQ.
 
 ---
 
@@ -139,17 +162,20 @@ and were taken in the web harness; recapture on an Android emulator/device at 10
 1. **Payments profile:** Play Console → Setup → Payments profile linked and verified for the
    DBFfitness LLC account (it already sells a paid app — [VERIFY] it is still active).
 2. **Subscription:** Monetize → Products → Subscriptions → create product id
-   `{{PLAY_SUBSCRIPTION_ID}}` (`TODO_OWNER:` e.g. `dbf_member`; permanent), name "DBF Membership".
-3. **Base plans:** one **auto-renewing** base plan per billing period (e.g. `monthly`, `annual`),
-   price per country, grace period / account hold settings (Play's grace period is separate from
-   our 10-day server-side grace; both can be on). Optional offers (free trial / intro price) —
-   `TODO_OWNER:` if none, delete the trial bullet in the Terms §10. **Activate** each base plan.
+   **`dbf_member_monthly_999`** (suggested, same as iOS; permanent), name "DBF Membership".
+3. **Base plan:** one **auto-renewing** base plan, id **`monthly`**, billing period **1 month**,
+   price **$9.99 (USD)** with Play's converted local prices (`TODO_OWNER:` confirm countries),
+   grace period / account hold settings (Play's grace period is separate from our 10-day
+   server-side grace; both can be on). **Activate** it. No standing free-trial offer is planned:
+   the legacy free month is a promo code (§0.4). If an offer is ever added, the paywall shows it
+   from the store package automatically — the app hard-codes no price.
 4. **RevenueCat link:** in the RevenueCat project from `docs/store/app-store-connect.md` §2c add the
    Play app (`com.dbffitness.app`) with a **Google Cloud service account** JSON that has Play
    Console access to view app information, view financial data and manage orders and
    subscriptions (RevenueCat's setup guide lists the exact permissions — re-verify). Import the
-   products; RevenueCat identifies a Play product as `subscriptionId:basePlanId`. Attach them to the
-   entitlement **`member`** and to packages in the offering **`default`**.
+   products; RevenueCat identifies a Play product as `subscriptionId:basePlanId`
+   (`dbf_member_monthly_999:monthly`). Attach it to the entitlement **`member`** and to the
+   **Monthly** package (`$rc_monthly`) in the offering **`default`**.
 5. **Real-time developer notifications (RTDN):** create a **Pub/Sub topic** in that Google Cloud
    project (RevenueCat can create it from its Play app settings), grant
    `google-play-developer-notifications@system.gserviceaccount.com` the **Pub/Sub Publisher** role on
@@ -439,7 +465,8 @@ does not gate this update. Plan:
 1. **owner** — Play Console access for the build team on the DBFfitness LLC account (§0.1).
 2. **[VERIFY]** upload key: legacy keystore in EAS, or upload-key reset requested (§0.2).
 3. **[VERIFY]** remote versionCode set above the live one (§0.2).
-4. **owner** — legacy-buyer plan decided (§0.4).
+4. **owner** — legacy-buyer plan decided (§0.4: 1 month free via promo codes); create the
+   `legacy-1-month-free` promotion and supply the legacy buyer email list.
 5. **owner** — publish `{{PRIVACY_POLICY_URL}}`, `{{TERMS_URL}}`, `{{SUPPORT_URL}}` (from `site/`).
 6. Subscription, base plans, RevenueCat link, RTDN, license testers (§2b).
 7. Store listing (§1) and assets (§2) — replace all legacy content.

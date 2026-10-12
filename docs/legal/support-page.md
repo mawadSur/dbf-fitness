@@ -102,11 +102,20 @@ classes are locked until your membership is active again. Everything else in the
 
 ### How do I subscribe?
 In the app, open the subscription screen (it appears when you try to join a live class without an
-active membership) and choose a plan. Payment goes through **Apple** on iPhone or **Google Play** on
-Android, using the payment method on your Apple ID or Google account — the app never asks for card
-details. Your subscription **renews automatically** unless you cancel at least 24 hours before the
-end of the current period. If DBF arranged your membership for you at the gym, you do not need to
-subscribe in the app.
+active membership) and tap Subscribe. The membership is **monthly** (US$9.99 per month in the
+United States; the screen shows your local price). Payment goes through **Apple** on iPhone or
+**Google Play** on Android, using the payment method on your Apple ID or Google account — the app
+never asks for card details. Your subscription **renews automatically every month** unless you
+cancel at least 24 hours before the end of the current period. If DBF arranged your membership for
+you at the gym, you do not need to subscribe in the app.
+
+### I bought the old DBF Fitness app — how do I get my free month?
+Buyers of the previous paid version get **one month of membership free**. We email you a one-time
+code from Apple (an Offer Code) or Google Play (a promo code). Tap the link in the email, or open the
+subscription screen in the app and tap **Redeem a code** — the App Store or Google Play checks the
+code. After the free month you are charged US$9.99 per month (or the local price shown) unless you
+cancel at least 24 hours before the free month ends. Did not get a code, or it does not work? Email
+support@dbf-fitness.com from the address you used for the old app.
 
 ### How do I cancel or change my subscription?
 Subscriptions are billed by Apple or Google, so you manage them there:

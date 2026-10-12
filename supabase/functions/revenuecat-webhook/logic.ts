@@ -108,6 +108,11 @@ export type RevenueCatEvent = {
   /** null when the payload carried no entitlement list at all (not the same as an empty one). */
   entitlementIds: string[] | null;
   cancelReason: string | null;
+  /**
+   * The store offer code the customer redeemed (Apple subscription Offer Code / Play promo), or
+   * null. Ledger note only: an offer code is still an ordinary store purchase, priced 0.
+   */
+  offerCode: string | null;
   /** TRANSFER only: the app user ids the purchases moved away from / to. */
   transferredFrom: string[];
   transferredTo: string[];
@@ -164,6 +169,7 @@ export function parseWebhookBody(body: unknown): RevenueCatEvent | Rejection {
     store: str(raw.store),
     entitlementIds,
     cancelReason: str(raw.cancel_reason),
+    offerCode: str(raw.offer_code)?.slice(0, 64) ?? null,
     transferredFrom: strList(raw.transferred_from),
     transferredTo: strList(raw.transferred_to),
   };
@@ -298,6 +304,12 @@ export function transferMembers(event: RevenueCatEvent): TransferPlan['members']
  *   anything else     -> acknowledged, no change (TEST, SUBSCRIBER_ALIAS,
  *                        NON_RENEWING_PURCHASE, INVOICE_ISSUANCE, …).
  *
+ * Free months are ordinary activating events. A legacy buyer's Apple Offer Code arrives as
+ * INITIAL_PURCHASE with period_type TRIAL or PROMOTIONAL and price 0 (then RENEWAL at the full
+ * price); a Google Play promo code for the subscription arrives as INITIAL_PURCHASE with a
+ * free-trial period_type TRIAL. Nothing here branches on period_type or price: access comes from
+ * the expiration, and the ledger records amount 0 with the currency (amount_bounds allows 0).
+ *
  * Every write carries event_timestamp_ms, so a late retry of an older event cannot undo a newer
  * one (apply_revenuecat_event answers 'stale').
  *
@@ -334,7 +346,14 @@ export function planEvent(
   }
 
   const { amountCents, currency } = toAmount(event.price, event.currency);
-  const label = [event.type, event.cancelReason, event.store, event.environment, event.periodType]
+  const label = [
+    event.type,
+    event.cancelReason,
+    event.store,
+    event.environment,
+    event.periodType,
+    event.offerCode ? `offer code ${event.offerCode}` : null,
+  ]
     .filter((part): part is string => part !== null)
     .join(' / ');
   const base = {

@@ -20,6 +20,23 @@ export type PaywallPackage = {
   period: string | null;
   /** RevenueCat package type (`MONTHLY`, `ANNUAL`, …) — the fallback when `period` is null. */
   packageType: string;
+  /**
+   * The store's introductory offer (free trial or intro price) when THIS customer can get it,
+   * else null. On iOS the adapter drops it unless StoreKit says the customer is eligible, so the
+   * paywall never advertises a free month someone cannot have (Apple 3.1.2).
+   */
+  introOffer: PaywallIntroOffer | null;
+};
+
+export type PaywallIntroOffer = {
+  /** Store-localized intro price per period, e.g. "$0.00" or "$4.99" — shown verbatim. */
+  priceString: string;
+  /** Numeric intro price; 0 is a free trial. */
+  price: number;
+  /** ISO 8601 length of ONE intro period (`P1M`, `P7D`). */
+  period: string;
+  /** How many intro periods (a free month is `P1M` × 1). */
+  cycles: number;
 };
 
 export type PaywallOffering = {
@@ -44,6 +61,20 @@ export type RestoreOutcome =
   | { status: 'unavailable' }
   | { status: 'error'; message: string };
 
+/**
+ * How this build lets a member redeem a store code (legacy buyers get one free month):
+ * `sheet` = Apple's offer-code redemption sheet, `play_store` = the Google Play redeem page,
+ * null = nowhere (web, Jest, a keyless build). There is deliberately no in-app code check:
+ * only the stores validate codes (Apple 3.1.1).
+ */
+export type RedeemMethod = 'sheet' | 'play_store' | null;
+
+export type RedeemOutcome =
+  /** The store's own redemption UI was shown; the app learns the result when it returns. */
+  | { status: 'presented' }
+  | { status: 'unavailable' }
+  | { status: 'error'; message: string };
+
 export interface PurchasesService {
   /** True for the stand-in used on web / in tests / in a build without a RevenueCat key. */
   isMock: boolean;
@@ -61,4 +92,17 @@ export interface PurchasesService {
   restorePurchases(): Promise<RestoreOutcome>;
   /** Store "manage subscription" URL for the signed-in customer, or null. Never throws. */
   getManagementUrl(): Promise<string | null>;
+  /** Where a store code can be redeemed in this build (see {@link RedeemMethod}). */
+  redeemMethod: RedeemMethod;
+  /**
+   * Opens the store's code redemption (iOS sheet / Play redeem page, prefilled with `code` when it
+   * looks like one). Never throws.
+   */
+  presentCodeRedemption(code?: string): Promise<RedeemOutcome>;
+  /**
+   * Re-reads customerInfo from RevenueCat, bypassing its cache (after a code was redeemed outside
+   * the app). Like restore, `storeHasEntitlement` is a copy HINT; access still comes from the
+   * server. Never throws (false on failure).
+   */
+  refreshCustomerInfo(): Promise<{ storeHasEntitlement: boolean }>;
 }

@@ -7,6 +7,7 @@ import type { PurchasesService } from './types';
 
 export * from './types';
 export { createMockPurchasesService } from './mockPurchasesService';
+export { PLAY_REDEEM_URL, playRedeemUrl, redeemMethodFor } from './redeem';
 
 /** Pure selection rule: real RevenueCat only with a platform key, on a native store platform. */
 export function shouldUseRealPurchases(input: { apiKey: string | null; os: string }): boolean {

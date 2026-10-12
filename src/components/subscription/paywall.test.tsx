@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
-import { Linking } from 'react-native';
+import { act } from 'react';
+import { AppState, Linking, type AppStateStatus } from 'react-native';
 
 import SubscribeScreen from '../../../app/subscribe';
 import { TERMS_URL } from '../../config/legal';
@@ -41,8 +42,8 @@ function setRole(role: 'member' | 'coach' | 'admin') {
 const OFFERING: PaywallOffering = {
   identifier: 'default',
   packages: [
-    { identifier: '$rc_monthly', productId: 'm', title: 'Monthly', priceString: '$9.99', period: 'P1M', packageType: 'MONTHLY' },
-    { identifier: '$rc_annual', productId: 'a', title: 'Annual', priceString: '$79.99', period: 'P1Y', packageType: 'ANNUAL' },
+    { identifier: '$rc_monthly', productId: 'm', title: 'Monthly', priceString: '$9.99', period: 'P1M', packageType: 'MONTHLY', introOffer: null },
+    { identifier: '$rc_annual', productId: 'a', title: 'Annual', priceString: '$79.99', period: 'P1Y', packageType: 'ANNUAL', introOffer: null },
   ],
 };
 
@@ -211,6 +212,133 @@ describe('paywall — purchase and restore', () => {
     await fireEvent.press(await screen.findByTestId('paywall-restore'));
     expect(await screen.findByText(PAYWALL_COPY.nothingToRestore)).toBeTruthy();
     expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('paywall — introductory offer from the store', () => {
+  it('shows "1 month free, then <price> / month" and the conversion terms when the package has one', async () => {
+    const [monthly, annual] = OFFERING.packages;
+    const withIntro: PaywallOffering = {
+      ...OFFERING,
+      packages: [{ ...monthly, introOffer: { priceString: '$0.00', price: 0, period: 'P1M', cycles: 1 } }, annual],
+    };
+    await renderScreen(<Paywall service={storeService({ getCurrentOffering: jest.fn(async () => withIntro) })} />);
+    expect(await screen.findByText('1 month free, then $9.99 / month')).toBeTruthy();
+    // The renewal price is still the plan row's own figure.
+    expect(screen.getByLabelText('Monthly plan, $9.99 / month, selected')).toBeTruthy();
+    expect(screen.getByText(/After the free month you are charged \$9\.99 \/ month unless you cancel/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('plan-$rc_annual'));
+    expect(screen.queryByTestId('paywall-intro')).toBeNull();
+  });
+
+  it('no intro line without an intro offer', async () => {
+    await renderScreen(<Paywall service={storeService()} />);
+    await screen.findByText('$9.99 / month');
+    expect(screen.queryByTestId('paywall-intro')).toBeNull();
+  });
+});
+
+describe('paywall — redeem a code (legacy buyers)', () => {
+  let appStateHandlers: ((state: AppStateStatus) => void)[] = [];
+  // Swapped by hand: under the RN Jest preset addEventListener is already a jest.fn, and
+  // spyOn(...).mockRestore() would strip its implementation for every later suite.
+  const originalAddEventListener = AppState.addEventListener;
+
+  beforeEach(() => {
+    appStateHandlers = [];
+    AppState.addEventListener = ((_type: string, handler: (state: AppStateStatus) => void) => {
+      appStateHandlers.push(handler);
+      return { remove: () => undefined };
+    }) as typeof AppState.addEventListener;
+  });
+  afterEach(() => {
+    AppState.addEventListener = originalAddEventListener;
+  });
+
+  /** The app goes behind the store UI and comes back. */
+  const leaveAndReturn = async () => {
+    await act(async () => appStateHandlers.forEach((h) => h('inactive')));
+    await act(async () => appStateHandlers.forEach((h) => h('active')));
+  };
+
+  const redeemService = (over: Partial<PurchasesService> = {}) =>
+    storeService({
+      redeemMethod: 'sheet',
+      presentCodeRedemption: jest.fn(async () => ({ status: 'presented' as const })),
+      refreshCustomerInfo: jest.fn(async () => ({ storeHasEntitlement: true })),
+      ...over,
+    });
+
+  it('is hidden where the build cannot redeem (web / no store)', async () => {
+    await renderScreen(<Paywall service={storeService()} />);
+    await screen.findByTestId('paywall-ready');
+    expect(screen.queryByTestId('paywall-redeem')).toBeNull();
+  });
+
+  it('iOS: opens the offer-code sheet; on return refreshes customerInfo and activates through the server', async () => {
+    const service = redeemService();
+    await renderScreen(<Paywall service={service} activation={FAST} />);
+    await fireEvent.press(await screen.findByTestId('paywall-redeem'));
+    expect(service.presentCodeRedemption).toHaveBeenCalledWith(undefined);
+    expect(service.refreshCustomerInfo).not.toHaveBeenCalled();
+
+    let resolveState: (v: never) => void = () => undefined;
+    subs.fetchSubscriptionState.mockImplementation(() => new Promise((r) => (resolveState = r)));
+    await leaveAndReturn();
+    expect(service.refreshCustomerInfo).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText(PAYWALL_COPY.redeemActivatingBody)).toBeTruthy();
+
+    subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
+    resolveState(sub('active'));
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+  });
+
+  it('Android: a typed code is passed to the Google Play redeem page', async () => {
+    const service = redeemService({ redeemMethod: 'play_store' });
+    await renderScreen(<Paywall service={service} activation={FAST} />);
+    await fireEvent.press(await screen.findByTestId('paywall-redeem'));
+    await fireEvent.changeText(screen.getByTestId('paywall-redeem-input'), 'LEGACY1234');
+    await fireEvent.press(screen.getByTestId('paywall-redeem-open'));
+    expect(service.presentCodeRedemption).toHaveBeenCalledWith('LEGACY1234');
+  });
+
+  it('returning with nothing redeemed (sheet dismissed) does not pretend to activate', async () => {
+    const service = redeemService({ refreshCustomerInfo: jest.fn(async () => ({ storeHasEntitlement: false })) });
+    await renderScreen(<Paywall service={service} activation={FAST} />);
+    await fireEvent.press(await screen.findByTestId('paywall-redeem'));
+    subs.fetchSubscriptionState.mockClear();
+    await leaveAndReturn();
+    expect(await screen.findByText(PAYWALL_COPY.redeemNotFound)).toBeTruthy();
+    expect(screen.queryByTestId('paywall-activating')).toBeNull();
+    expect(subs.fetchSubscriptionState).not.toHaveBeenCalled();
+  });
+
+  it('coming back to the app without having opened redemption changes nothing', async () => {
+    const service = redeemService();
+    await renderScreen(<Paywall service={service} activation={FAST} />);
+    await screen.findByTestId('paywall-redeem');
+    await leaveAndReturn();
+    expect(service.refreshCustomerInfo).not.toHaveBeenCalled();
+    expect(screen.getByTestId('paywall-ready')).toBeTruthy();
+  });
+
+  it('a redemption that could not open is shown inline', async () => {
+    const service = redeemService({
+      presentCodeRedemption: jest.fn(async () => ({ status: 'error' as const, message: 'Could not open.' })),
+    });
+    await renderScreen(<Paywall service={service} activation={FAST} />);
+    await fireEvent.press(await screen.findByTestId('paywall-redeem'));
+    expect(await screen.findByText('Could not open.')).toBeTruthy();
+    await leaveAndReturn();
+    expect(service.refreshCustomerInfo).not.toHaveBeenCalled();
+  });
+
+  it('staff never see the redeem entry', async () => {
+    setRole('coach');
+    await renderScreen(<Paywall service={redeemService()} />);
+    expect(await screen.findByText(PAYWALL_COPY.staffTitle)).toBeTruthy();
+    expect(screen.queryByTestId('paywall-redeem')).toBeNull();
   });
 });
 

@@ -111,6 +111,9 @@ describe('mock (unavailable) service', () => {
     await expect(service.purchasePackage('$rc_monthly')).resolves.toEqual({ status: 'unavailable' });
     await expect(service.restorePurchases()).resolves.toEqual({ status: 'unavailable' });
     await expect(service.getManagementUrl()).resolves.toBeNull();
+    expect(service.redeemMethod).toBeNull();
+    await expect(service.presentCodeRedemption('ABCD1234')).resolves.toEqual({ status: 'unavailable' });
+    await expect(service.refreshCustomerInfo()).resolves.toEqual({ storeHasEntitlement: false });
   });
 });
 
@@ -162,6 +165,7 @@ describe('real RevenueCat service', () => {
           priceString: '$9.99',
           period: 'P1M',
           packageType: 'MONTHLY',
+          introOffer: null,
         },
       ],
     });

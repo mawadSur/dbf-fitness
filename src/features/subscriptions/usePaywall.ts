@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import type { PaywallOffering, PurchasesService } from '../../services/purchases/types';
 import { pollUntilActivated } from './activation';
@@ -31,6 +32,9 @@ export type UsePaywallOptions = {
 
 type Flow = 'browse' | 'activating' | 'pending' | 'unavailable';
 
+/** What the member did before the server poll: buy/restore in the app, or redeem a store code. */
+export type ActivationSource = 'purchase' | 'redeem';
+
 /**
  * The paywall's state machine. The store sheet is the only thing the client drives; whether the
  * member now has access is always read back from `get_subscription_state` (via the shared
@@ -47,9 +51,13 @@ export function usePaywall({ service, onActivated, activation }: UsePaywallOptio
   });
   const [flow, setFlow] = useState<Flow>('browse');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'purchase' | 'restore' | null>(null);
+  const [busy, setBusy] = useState<'purchase' | 'restore' | 'redeem' | null>(null);
   const [notice, setNotice] = useState<PaywallNotice | null>(null);
+  const [source, setSource] = useState<ActivationSource>('purchase');
   const mounted = useRef(true);
+  /** Set once the store's redemption UI opened; cleared when the app comes back to the front. */
+  const awaitingRedeem = useRef(false);
+  const appState = useRef<AppStateStatus>(AppState.currentState);
 
   useEffect(() => {
     mounted.current = true;
@@ -70,7 +78,8 @@ export function usePaywall({ service, onActivated, activation }: UsePaywallOptio
   else if (packages.length === 0) phase = 'unavailable';
   else phase = 'ready';
 
-  const activate = useCallback(async () => {
+  const activate = useCallback(async (from: ActivationSource = 'purchase') => {
+    setSource(from);
     setFlow('activating');
     setNotice(null);
     await queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_STATE_QUERY_KEY });
@@ -131,6 +140,44 @@ export function usePaywall({ service, onActivated, activation }: UsePaywallOptio
     }
   }, [activate, busy, service]);
 
+  /**
+   * The member is back from the store's redemption UI. RevenueCat is re-read first (its cache
+   * predates the code); only when the store now holds the entitlement does the same server poll
+   * as a purchase start, so dismissing the sheet does not look like "activating".
+   */
+  const afterRedeem = useCallback(async () => {
+    const { storeHasEntitlement } = await service.refreshCustomerInfo();
+    if (!mounted.current) return;
+    if (storeHasEntitlement) await activate('redeem');
+    else setNotice({ tone: 'info', text: PAYWALL_COPY.redeemNotFound });
+  }, [activate, service]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (next) => {
+      const previous = appState.current;
+      appState.current = next;
+      if (next === 'active' && previous !== 'active' && awaitingRedeem.current) {
+        awaitingRedeem.current = false;
+        void afterRedeem();
+      }
+    });
+    return () => subscription.remove();
+  }, [afterRedeem]);
+
+  const redeem = useCallback(
+    async (code?: string) => {
+      if (busy || !service.redeemMethod) return;
+      setBusy('redeem');
+      setNotice(null);
+      const result = await service.presentCodeRedemption(code);
+      if (!mounted.current) return;
+      setBusy(null);
+      if (result.status === 'presented') awaitingRedeem.current = true;
+      else if (result.status === 'error') setNotice({ tone: 'danger', text: result.message });
+    },
+    [busy, service],
+  );
+
   return {
     phase,
     offering,
@@ -140,7 +187,12 @@ export function usePaywall({ service, onActivated, activation }: UsePaywallOptio
     notice,
     subscribe,
     restore,
+    /** Where codes are redeemed in this build; null hides the entry. */
+    redeemMethod: service.redeemMethod,
+    redeem,
+    /** Whether the current activating / pending wait follows a purchase or a redeemed code. */
+    activationSource: source,
     reload: () => offeringQuery.refetch(),
-    checkAgain: activate,
+    checkAgain: () => activate(source),
   };
 }
