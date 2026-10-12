@@ -176,7 +176,7 @@ describe('SignUpScreen', () => {
     await renderScreen(<SignUpScreen />);
     await fireEvent.changeText(screen.getByLabelText('Full name'), 'Ada Lovelace');
     await fireEvent.changeText(screen.getByLabelText('Email'), 'ada@b.co');
-    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret12');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret1234');
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
     await fireEvent.press(screen.getByTestId('sign-up-age'));
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
@@ -184,7 +184,7 @@ describe('SignUpScreen', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
     expect(auth.signUp).toHaveBeenCalledWith({
       email: 'ada@b.co',
-      password: 'secret12',
+      password: 'secret1234',
       options: { data: { full_name: 'Ada Lovelace' } },
     });
     const upsert = fakeCalls.find((call) => call.method === 'upsert');
@@ -204,7 +204,7 @@ describe('SignUpScreen', () => {
     await renderScreen(<SignUpScreen />);
     await fireEvent.changeText(screen.getByLabelText('Full name'), 'Ada');
     await fireEvent.changeText(screen.getByLabelText('Email'), 'ada@b.co');
-    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret12');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret1234');
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
     await fireEvent.press(screen.getByTestId('sign-up-age'));
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
@@ -234,7 +234,7 @@ describe('SignUpScreen', () => {
     await renderScreen(<SignUpScreen />);
     await fireEvent.changeText(screen.getByLabelText('Full name'), longName);
     await fireEvent.changeText(screen.getByLabelText('Email'), 'ada@b.co');
-    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret12');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret1234');
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
     await fireEvent.press(screen.getByTestId('sign-up-age'));
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));
@@ -255,7 +255,7 @@ describe('SignUpScreen', () => {
     await renderScreen(<SignUpScreen />);
     await fireEvent.changeText(screen.getByLabelText('Full name'), 'Ada');
     await fireEvent.changeText(screen.getByLabelText('Email'), 'ada@b.co');
-    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret12');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'secret1234');
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
     await fireEvent.press(screen.getByTestId('sign-up-age'));
     await fireEvent.press(screen.getByRole('button', { name: 'Create account' }));

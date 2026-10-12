@@ -193,7 +193,7 @@ describe('sign-up: idle, invalid, pending, offline', () => {
     expect(screen.getByText(AUTH_VALUE_PROP)).toBeTruthy();
     expect(screen.getByText('Full name')).toBeTruthy();
     expect(screen.getByTestId('sign-up-password-message')).toHaveTextContent(
-      'At least 6 characters.'
+      'At least 10 characters, with letters and numbers.'
     );
     expect(screen.getByTestId('sign-up-submit').props.accessibilityState).toMatchObject({
       disabled: true,
@@ -214,7 +214,7 @@ describe('sign-up: idle, invalid, pending, offline', () => {
     await fireEvent.press(screen.getByTestId('sign-up-submit'));
 
     expect(screen.getByTestId('sign-up-password-message')).toHaveTextContent(
-      'Use at least 6 characters.'
+      'Use at least 10 characters.'
     );
     expect(mockSignUp).not.toHaveBeenCalled();
   });

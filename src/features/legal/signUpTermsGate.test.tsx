@@ -51,7 +51,7 @@ async function tickBoth() {
 async function fillFieldsOnly() {
   await fireEvent.changeText(screen.getByTestId('sign-up-name'), 'Dana Ali');
   await fireEvent.changeText(screen.getByTestId('sign-up-email'), 'dana@example.com');
-  await fireEvent.changeText(screen.getByTestId('sign-up-password'), 'longenoughpw');
+  await fireEvent.changeText(screen.getByTestId('sign-up-password'), 'longenough12');
 }
 
 beforeEach(() => {

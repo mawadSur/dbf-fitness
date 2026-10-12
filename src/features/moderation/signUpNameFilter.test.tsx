@@ -51,7 +51,7 @@ describe('sign-up display name: objectionable-content filter', () => {
 
     await fireEvent.changeText(screen.getByTestId('sign-up-name'), 'fuck');
     await fireEvent.changeText(screen.getByTestId('sign-up-email'), 'a@b.com');
-    await fireEvent.changeText(screen.getByTestId('sign-up-password'), 'longenoughpw');
+    await fireEvent.changeText(screen.getByTestId('sign-up-password'), 'longenough12');
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
     await fireEvent.press(screen.getByTestId('sign-up-age'));
     await fireEvent.press(screen.getByTestId('sign-up-submit'));
@@ -73,7 +73,7 @@ describe('sign-up display name: objectionable-content filter', () => {
     expect(screen.queryByText(/too long/i)).toBeNull();
 
     await fireEvent.changeText(screen.getByTestId('sign-up-email'), 'a@b.com');
-    await fireEvent.changeText(screen.getByTestId('sign-up-password'), 'longenoughpw');
+    await fireEvent.changeText(screen.getByTestId('sign-up-password'), 'longenough12');
     await fireEvent.press(screen.getByTestId('sign-up-terms'));
     await fireEvent.press(screen.getByTestId('sign-up-age'));
     await fireEvent.press(screen.getByTestId('sign-up-submit'));

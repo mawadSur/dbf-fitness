@@ -87,7 +87,7 @@ select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
 |---|---|---|
 | Email provider | **Enabled** | the only sign-in method |
 | **Confirm email** | **On** | local `config.toml` has it off; production must not |
-| Minimum password length | **`{{MIN_PASSWORD_LENGTH}}`**, at least **10** (local is 6) | `TODO_OWNER: confirm` |
+| Minimum password length | **`{{MIN_PASSWORD_LENGTH}}`**, at least **10** (local config.toml and the app also use 10 + letters and digits) | `TODO_OWNER: confirm` |
 | Password requirements | letters + digits at least; **leaked-password protection On** | |
 | Sign-ups | **Enabled** (members self-register; RevenueCat needs an account to attach the purchase to) | |
 | Phone / OAuth providers | Off | not implemented |

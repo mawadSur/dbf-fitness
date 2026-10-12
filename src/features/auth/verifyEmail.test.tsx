@@ -60,7 +60,7 @@ async function renderScreen(ui: React.ReactElement) {
 async function submitSignUp() {
   await fireEvent.changeText(screen.getByLabelText('Full name'), 'Dana Ali');
   await fireEvent.changeText(screen.getByLabelText('Email'), ' dana@example.test ');
-  await fireEvent.changeText(screen.getByLabelText('Password'), 'longenoughpw');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'longenough12');
   await fireEvent.press(screen.getByTestId('sign-up-terms'));
   await fireEvent.press(screen.getByTestId('sign-up-age'));
   await fireEvent.press(screen.getByTestId('sign-up-submit'));
@@ -270,7 +270,7 @@ describe('sign-in with an unconfirmed email', () => {
     mockSignIn.mockResolvedValue({ error: { code: 'email_not_confirmed', message: 'Email not confirmed' } });
     await renderScreen(<SignInScreen />);
     await fireEvent.changeText(screen.getByLabelText('Email'), 'dana@example.test');
-    await fireEvent.changeText(screen.getByLabelText('Password'), 'longenoughpw');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'longenough12');
     await fireEvent.press(screen.getByTestId('sign-in-submit'));
 
     await fireEvent.press(await screen.findByTestId('sign-in-confirm-email'));
@@ -284,7 +284,7 @@ describe('sign-in with an unconfirmed email', () => {
     mockSignIn.mockResolvedValue({ error: { message: 'Invalid login credentials' } });
     await renderScreen(<SignInScreen />);
     await fireEvent.changeText(screen.getByLabelText('Email'), 'dana@example.test');
-    await fireEvent.changeText(screen.getByLabelText('Password'), 'longenoughpw');
+    await fireEvent.changeText(screen.getByLabelText('Password'), 'longenough12');
     await fireEvent.press(screen.getByTestId('sign-in-submit'));
     await screen.findByTestId('sign-in-error');
     expect(screen.queryByTestId('sign-in-confirm-email')).toBeNull();

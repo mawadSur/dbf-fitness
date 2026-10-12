@@ -4,8 +4,12 @@
 
 import { classifyError, friendlyErrorMessage } from '../../components/friendlyError';
 
-/** GoTrue's own floor; the server rejects anything shorter. */
-export const PASSWORD_MIN_LENGTH = 6;
+/**
+ * Matches the hosted project's auth settings (docs/deploy/production.md A4:
+ * at least 10 characters, letters and digits), so a weak password fails here
+ * instead of after the request.
+ */
+export const PASSWORD_MIN_LENGTH = 10;
 
 /**
  * Deliberately permissive: `something@something.tld` with no spaces. The server
@@ -31,6 +35,9 @@ export function validateNewPassword(value: string): string | null {
   if (value.length === 0) return 'Choose a password.';
   if (value.length < PASSWORD_MIN_LENGTH) {
     return `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
+  }
+  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) {
+    return 'Use both letters and numbers.';
   }
   return null;
 }

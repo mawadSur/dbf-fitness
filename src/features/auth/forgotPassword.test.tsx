@@ -59,7 +59,7 @@ async function requestCode(email = 'jordan@example.test') {
   await screen.findByTestId('forgot-password-sent');
 }
 
-async function fillReset(code = '123456', password = 'newpass12', confirmation = password) {
+async function fillReset(code = '123456', password = 'newpass1234', confirmation = password) {
   await fireEvent.changeText(screen.getByLabelText('6-digit code'), code);
   await fireEvent.changeText(screen.getByLabelText('New password'), password);
   await fireEvent.changeText(screen.getByLabelText('Confirm new password'), confirmation);
@@ -151,7 +151,7 @@ describe('forgot password: step 2 (code + new password)', () => {
   it('verifies the recovery code, saves the password, then routes home', async () => {
     await renderScreen(<ForgotPasswordScreen />);
     await requestCode();
-    await fillReset('123 456', 'newpass12');
+    await fillReset('123 456', 'newpass1234');
     await fireEvent.press(screen.getByTestId('forgot-password-submit'));
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
@@ -160,7 +160,7 @@ describe('forgot password: step 2 (code + new password)', () => {
       token: '123456',
       type: 'recovery',
     });
-    expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'newpass12' });
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: 'newpass1234' });
     expect(isAuthRoutingHeld()).toBe(false);
   });
 
@@ -192,7 +192,7 @@ describe('forgot password: step 2 (code + new password)', () => {
 
     expect(screen.getByTestId('forgot-password-code-message')).toHaveTextContent('The code is 6 digits.');
     expect(screen.getByTestId('forgot-password-new-message')).toHaveTextContent(
-      'Use at least 6 characters.'
+      'Use at least 10 characters.'
     );
     expect(screen.getByTestId('forgot-password-confirm-message')).toHaveTextContent(
       'The two passwords do not match.'
@@ -219,14 +219,14 @@ describe('forgot password: step 2 (code + new password)', () => {
   it('keeps the hold on a rejected password and retries only the password (the code is spent)', async () => {
     mockUpdateUser.mockResolvedValueOnce({
       data: null,
-      error: { code: 'weak_password', message: 'Password should be at least 10 characters.' },
+      error: { code: 'weak_password', message: 'Password should be at least 12 characters.' },
     });
     await renderScreen(<ForgotPasswordScreen />);
     await requestCode();
-    await fillReset('123456', 'sixsix');
+    await fillReset('123456', 'tenchars10');
     await fireEvent.press(screen.getByTestId('forgot-password-submit'));
 
-    expect(await screen.findByText('Password should be at least 10 characters.')).toBeTruthy();
+    expect(await screen.findByText('Password should be at least 12 characters.')).toBeTruthy();
     expect(isAuthRoutingHeld()).toBe(true);
     expect(mockReplace).not.toHaveBeenCalled();
     // Verified: the code field and resend are gone; only the password is asked for again.

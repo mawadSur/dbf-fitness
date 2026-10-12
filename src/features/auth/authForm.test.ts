@@ -40,7 +40,21 @@ describe('password validation', () => {
     expect(validateNewPassword('a'.repeat(PASSWORD_MIN_LENGTH - 1))).toBe(
       `Use at least ${PASSWORD_MIN_LENGTH} characters.`
     );
-    expect(validateNewPassword('a'.repeat(PASSWORD_MIN_LENGTH))).toBeNull();
+    expect(validateNewPassword('a1'.repeat(PASSWORD_MIN_LENGTH / 2))).toBeNull();
+  });
+
+  it('requires both letters and numbers on sign-up', () => {
+    expect(validateNewPassword('a'.repeat(PASSWORD_MIN_LENGTH))).toBe(
+      'Use both letters and numbers.'
+    );
+    expect(validateNewPassword('1'.repeat(PASSWORD_MIN_LENGTH))).toBe(
+      'Use both letters and numbers.'
+    );
+    expect(validateNewPassword('!'.repeat(PASSWORD_MIN_LENGTH))).toBe(
+      'Use both letters and numbers.'
+    );
+    expect(validateNewPassword('longenough12')).toBeNull();
+    expect(validateNewPassword('12 Long Enough')).toBeNull();
   });
 });
 

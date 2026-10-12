@@ -234,7 +234,7 @@ export default function SignUpScreen() {
             value={password}
             onChangeText={setPassword}
             error={touched.password ? errors.password : null}
-            helperText={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+            helperText={`At least ${PASSWORD_MIN_LENGTH} characters, with letters and numbers.`}
             onBlur={() => setTouched((previous) => ({ ...previous, password: true }))}
             secureTextEntry
             autoComplete="new-password"
