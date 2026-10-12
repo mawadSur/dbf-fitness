@@ -1,4 +1,6 @@
+import easJson from '../../eas.json';
 import {
+  checkServicesConfig,
   checkSupabaseConfig,
   isLocalUrl,
   isPlaceholder,
@@ -117,5 +119,98 @@ describe('pushMode / shouldWarnPushDisabled', () => {
   it('stays silent in dev and on web', () => {
     expect(shouldWarnPushDisabled({ realPushFlag: 'false', isDev: true, os: 'ios' })).toBe(false);
     expect(shouldWarnPushDisabled({ realPushFlag: 'false', isDev: false, os: 'web' })).toBe(false);
+  });
+});
+
+describe('checkServicesConfig', () => {
+  const good = {
+    sentryDsn: 'https://key@o0.ingest.sentry.io/1',
+    agoraAppId: 'agora-real-id',
+    easProjectId: 'acb60519-34ed-4281-aa4f-55751ce4f3b9',
+    revenueCatIosKey: 'appl_realkey',
+    revenueCatAndroidKey: 'goog_realkey',
+    appEnv: 'production',
+    os: 'ios',
+    isDev: false,
+  };
+
+  it('passes a fully configured production build', () => {
+    expect(checkServicesConfig(good)).toEqual({ blocked: false, problems: [] });
+  });
+
+  it('treats an unset Sentry DSN / Agora id as legitimate (feature off), not a block', () => {
+    const verdict = checkServicesConfig({ ...good, sentryDsn: undefined, agoraAppId: '' });
+    expect(verdict).toEqual({ blocked: false, problems: [] });
+  });
+
+  it('blocks any release build carrying a REPLACE_ placeholder service key', () => {
+    const verdict = checkServicesConfig({
+      ...good,
+      appEnv: 'preview',
+      sentryDsn: 'REPLACE_WITH_SENTRY_DSN',
+      agoraAppId: 'REPLACE_WITH_AGORA_APP_ID',
+      easProjectId: 'REPLACE_WITH_EAS_PROJECT_ID',
+      revenueCatIosKey: 'REPLACE_WITH_REVENUECAT_IOS_API_KEY',
+    });
+    expect(verdict.blocked).toBe(true);
+    expect(verdict.problems).toEqual([
+      'placeholder_sentry_dsn',
+      'placeholder_agora_app_id',
+      'placeholder_eas_project_id',
+      'placeholder_revenuecat_key',
+    ]);
+  });
+
+  it('requires the running platform\'s RevenueCat key in production only', () => {
+    expect(checkServicesConfig({ ...good, revenueCatIosKey: undefined }).problems).toEqual(['missing_revenuecat_key']);
+    expect(checkServicesConfig({ ...good, os: 'android', revenueCatAndroidKey: ' ' }).problems).toEqual([
+      'missing_revenuecat_key',
+    ]);
+    // The other platform's key is irrelevant to this binary.
+    expect(checkServicesConfig({ ...good, revenueCatAndroidKey: undefined }).blocked).toBe(false);
+    // Preview / internal builds degrade gracefully instead.
+    expect(checkServicesConfig({ ...good, appEnv: 'preview', revenueCatIosKey: undefined }).blocked).toBe(false);
+  });
+
+  it('ignores RevenueCat on web, which never ships to a store', () => {
+    const verdict = checkServicesConfig({ ...good, os: 'web', revenueCatIosKey: 'REPLACE_X', revenueCatAndroidKey: undefined });
+    expect(verdict.blocked).toBe(false);
+  });
+
+  it('never blocks in dev', () => {
+    const verdict = checkServicesConfig({ ...good, isDev: true, sentryDsn: 'REPLACE_WITH_SENTRY_DSN', revenueCatIosKey: '' });
+    expect(verdict.blocked).toBe(false);
+    expect(verdict.problems).toEqual(['placeholder_sentry_dsn', 'missing_revenuecat_key']);
+  });
+
+  it.each(['ios', 'android'])('blocks the eas.json production profile as committed (%s)', (os) => {
+    const env = easJson.build.production.env as Record<string, string | undefined>;
+    const verdict = checkServicesConfig({
+      sentryDsn: env.EXPO_PUBLIC_SENTRY_DSN,
+      agoraAppId: env.EXPO_PUBLIC_AGORA_APP_ID,
+      easProjectId: env.EXPO_PUBLIC_EAS_PROJECT_ID,
+      revenueCatIosKey: env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+      revenueCatAndroidKey: env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
+      appEnv: env.EXPO_PUBLIC_APP_ENV,
+      os,
+      isDev: false,
+    });
+    expect(verdict.blocked).toBe(true);
+    expect(verdict.problems).toContain('placeholder_revenuecat_key');
+  });
+
+  it('does not block the eas.json preview profile on service keys', () => {
+    const env = easJson.build.preview.env as Record<string, string | undefined>;
+    const verdict = checkServicesConfig({
+      sentryDsn: env.EXPO_PUBLIC_SENTRY_DSN,
+      agoraAppId: env.EXPO_PUBLIC_AGORA_APP_ID,
+      easProjectId: env.EXPO_PUBLIC_EAS_PROJECT_ID,
+      revenueCatIosKey: env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+      revenueCatAndroidKey: env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
+      appEnv: env.EXPO_PUBLIC_APP_ENV,
+      os: 'ios',
+      isDev: false,
+    });
+    expect(verdict).toEqual({ blocked: false, problems: [] });
   });
 });

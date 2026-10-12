@@ -75,7 +75,14 @@ export type LegalConfigProblem =
   | 'placeholder_support_url'
   | 'missing_support_email';
 
-export type ConfigProblem = SupabaseConfigProblem | LegalConfigProblem;
+export type ServicesConfigProblem =
+  | 'placeholder_sentry_dsn'
+  | 'placeholder_agora_app_id'
+  | 'placeholder_eas_project_id'
+  | 'placeholder_revenuecat_key'
+  | 'missing_revenuecat_key';
+
+export type ConfigProblem = SupabaseConfigProblem | LegalConfigProblem | ServicesConfigProblem;
 
 export type LegalConfigInput = {
   privacyUrl: string | undefined;
@@ -117,6 +124,53 @@ export function checkLegalConfig(input: LegalConfigInput): {
   return { blocked: !input.isDev && problems.length > 0, problems };
 }
 
+export type ServicesConfigInput = {
+  sentryDsn: string | undefined;
+  agoraAppId: string | undefined;
+  easProjectId: string | undefined;
+  revenueCatIosKey: string | undefined;
+  revenueCatAndroidKey: string | undefined;
+  /** EXPO_PUBLIC_APP_ENV as set per eas.json profile. */
+  appEnv: string | undefined;
+  /** `Platform.OS` — only the running platform's RevenueCat key matters. */
+  os: string;
+  isDev: boolean;
+};
+
+/**
+ * Decides whether the third-party SERVICE keys are fit to ship.
+ *
+ * Two rules, deliberately different:
+ *
+ * - A `REPLACE_…` literal is never a legitimate value for any of these, in any release build.
+ *   Unset is meaningful (no Sentry DSN = crash reporting off; no Agora id = "video unavailable"
+ *   copy; no RevenueCat key outside production = the paywall says purchases are unavailable);
+ *   a placeholder only means someone forgot to fill eas.json in, and the SDK would be handed a
+ *   string it cannot use.
+ * - The running platform's RevenueCat key is REQUIRED in a `production` build: without it the
+ *   paywall cannot sell, so the store build would ship a subscription app nobody can subscribe
+ *   to. Preview/internal builds may leave it unset and degrade gracefully.
+ */
+export function checkServicesConfig(input: ServicesConfigInput): {
+  blocked: boolean;
+  problems: readonly ServicesConfigProblem[];
+} {
+  const problems: ServicesConfigProblem[] = [];
+  if (isPlaceholder(input.sentryDsn)) problems.push('placeholder_sentry_dsn');
+  if (isPlaceholder(input.agoraAppId)) problems.push('placeholder_agora_app_id');
+  if (isPlaceholder(input.easProjectId)) problems.push('placeholder_eas_project_id');
+
+  const revenueCatKey =
+    input.os === 'ios' ? input.revenueCatIosKey : input.os === 'android' ? input.revenueCatAndroidKey : undefined;
+  const isNative = input.os === 'ios' || input.os === 'android';
+  if (isNative && isPlaceholder(revenueCatKey)) problems.push('placeholder_revenuecat_key');
+  else if (isNative && input.appEnv?.trim() === 'production' && !revenueCatKey?.trim()) {
+    problems.push('missing_revenuecat_key');
+  }
+
+  return { blocked: !input.isDev && problems.length > 0, problems };
+}
+
 /** Human-readable detail lines for the blocking screen; never leaks the key itself. */
 export const CONFIG_PROBLEM_TEXT: Record<ConfigProblem, string> = {
   missing_url: 'The backend URL is missing from this build.',
@@ -128,6 +182,11 @@ export const CONFIG_PROBLEM_TEXT: Record<ConfigProblem, string> = {
   placeholder_terms_url: 'The terms of service link is still a placeholder.',
   placeholder_support_url: 'The support page link is still a placeholder.',
   missing_support_email: 'The support email address is missing from this build.',
+  placeholder_sentry_dsn: 'The crash-reporting key is still a placeholder.',
+  placeholder_agora_app_id: 'The live video key is still a placeholder.',
+  placeholder_eas_project_id: 'The notifications project id is still a placeholder.',
+  placeholder_revenuecat_key: 'The in-app purchase key is still a placeholder.',
+  missing_revenuecat_key: 'The in-app purchase key is missing from this build.',
 };
 
 export const NOT_CONFIGURED_TITLE = 'This build is not configured';

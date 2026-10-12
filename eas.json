@@ -12,7 +12,9 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "http://127.0.0.1:54321",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "REPLACE_WITH_LOCAL_ANON_KEY",
-        "EXPO_PUBLIC_REAL_PUSH": "false"
+        "EXPO_PUBLIC_REAL_PUSH": "false",
+        "EXPO_PUBLIC_APP_ENV": "development",
+        "SENTRY_DISABLE_AUTO_UPLOAD": "true"
       }
     },
     "preview": {
@@ -26,7 +28,9 @@
         "EXPO_PUBLIC_PRIVACY_URL": "https://site-taupe-nine-55.vercel.app/privacy.html",
         "EXPO_PUBLIC_TERMS_URL": "https://site-taupe-nine-55.vercel.app/terms.html",
         "EXPO_PUBLIC_SUPPORT_URL": "https://site-taupe-nine-55.vercel.app/support.html",
-        "EXPO_PUBLIC_SUPPORT_EMAIL": "support@dbf-fitness.com"
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "support@dbf-fitness.com",
+        "EXPO_PUBLIC_APP_ENV": "preview",
+        "SENTRY_ALLOW_FAILURE": "true"
       }
     },
     "production": {
@@ -38,11 +42,16 @@
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "REPLACE_WITH_PROD_ANON_KEY",
         "EXPO_PUBLIC_AGORA_APP_ID": "REPLACE_WITH_AGORA_APP_ID",
         "EXPO_PUBLIC_REAL_PUSH": "true",
-        "EXPO_PUBLIC_EAS_PROJECT_ID": "REPLACE_WITH_EAS_PROJECT_ID",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "acb60519-34ed-4281-aa4f-55751ce4f3b9",
         "EXPO_PUBLIC_PRIVACY_URL": "https://REPLACE_WITH_PRIVACY_URL",
         "EXPO_PUBLIC_TERMS_URL": "https://REPLACE_WITH_TERMS_URL",
         "EXPO_PUBLIC_SUPPORT_URL": "https://REPLACE_WITH_SUPPORT_URL",
-        "EXPO_PUBLIC_SUPPORT_EMAIL": "REPLACE_WITH_SUPPORT_EMAIL"
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "support@dbf-fitness.com",
+        "EXPO_PUBLIC_APP_ENV": "production",
+        "EXPO_PUBLIC_SENTRY_DSN": "REPLACE_WITH_SENTRY_DSN",
+        "EXPO_PUBLIC_REVENUECAT_IOS_API_KEY": "REPLACE_WITH_REVENUECAT_IOS_API_KEY",
+        "EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY": "REPLACE_WITH_REVENUECAT_ANDROID_API_KEY",
+        "SENTRY_ALLOW_FAILURE": "true"
       }
     }
   },
@@ -50,7 +59,7 @@
     "production": {
       "ios": {
         "appleId": "REPLACE_WITH_APPLE_ID_EMAIL",
-        "ascAppId": "REPLACE_WITH_APP_STORE_CONNECT_APP_ID",
+        "ascAppId": "6754617123",
         "appleTeamId": "REPLACE_WITH_TEAM_ID"
       },
       "android": {

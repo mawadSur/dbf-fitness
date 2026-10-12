@@ -28,6 +28,7 @@ import {
 } from '../../../../src/components/ui';
 import { fetchCurrentMember, fetchLiveClass } from '../../../../src/features/liveClasses/api';
 import { canManageClass } from '../../../../src/features/liveClasses/coachActions';
+import { currentExternalJoinUrl } from '../../../../src/features/liveClasses/externalJoinUrl';
 import { infoFromRtcSubscription } from '../../../../src/features/liveClasses/graceCopy';
 import {
   blockedReasonText,
@@ -175,9 +176,9 @@ export default function LiveClassScreen() {
       : null;
 
   // Temporary override for ad-hoc preview builds with no Agora app id: Join opens a real
-  // meeting link instead of landing on the "video unavailable" mock tile. Unset in every
-  // other build profile, so production is untouched.
-  const liveClassExternalUrl = process.env.EXPO_PUBLIC_LIVE_CLASS_EXTERNAL_URL;
+  // meeting link instead of landing on the "video unavailable" mock tile. Ignored outright when
+  // EXPO_PUBLIC_APP_ENV is `production` (see externalJoinUrl), so a store build cannot use it.
+  const liveClassExternalUrl = currentExternalJoinUrl();
 
   const performJoin = (opts?: { graceAcknowledged?: boolean }) => {
     if (liveClassExternalUrl) {

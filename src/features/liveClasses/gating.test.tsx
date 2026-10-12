@@ -249,6 +249,42 @@ describe('class screen gating', () => {
   });
 });
 
+describe('temporary external join URL override', () => {
+  const originalUrl = process.env.EXPO_PUBLIC_LIVE_CLASS_EXTERNAL_URL;
+  const originalAppEnv = process.env.EXPO_PUBLIC_APP_ENV;
+  const MEET = 'https://meet.example.com/dbf-class';
+
+  afterEach(() => {
+    if (originalUrl === undefined) delete process.env.EXPO_PUBLIC_LIVE_CLASS_EXTERNAL_URL;
+    else process.env.EXPO_PUBLIC_LIVE_CLASS_EXTERNAL_URL = originalUrl;
+    if (originalAppEnv === undefined) delete process.env.EXPO_PUBLIC_APP_ENV;
+    else process.env.EXPO_PUBLIC_APP_ENV = originalAppEnv;
+  });
+
+  it('opens the meeting link instead of the call in a preview build', async () => {
+    process.env.EXPO_PUBLIC_LIVE_CLASS_EXTERNAL_URL = MEET;
+    process.env.EXPO_PUBLIC_APP_ENV = 'preview';
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderWithQuery(<ClassScreen />);
+    await fireEvent.press(await screen.findByLabelText('Join class'));
+    expect(open).toHaveBeenCalledWith(MEET);
+    expect(fetchRtcCredentials).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it('can never take effect in a production build', async () => {
+    process.env.EXPO_PUBLIC_LIVE_CLASS_EXTERNAL_URL = MEET;
+    process.env.EXPO_PUBLIC_APP_ENV = 'production';
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await renderWithQuery(<ClassScreen />);
+    await fireEvent.press(await screen.findByLabelText('Join class'));
+    expect(await screen.findByText('Camera preview (mock)')).toBeTruthy();
+    expect(open).not.toHaveBeenCalled();
+    expect(fetchRtcCredentials).toHaveBeenCalled();
+    open.mockRestore();
+  });
+});
+
 describe('grace reminders', () => {
   beforeEach(() => {
     (useSubscriptionState as jest.Mock).mockReturnValue(sub('grace', 3, 7));

@@ -59,3 +59,7 @@ supabase/functions/.env
 .claude/
 .claude-flow/
 .foreman/
+
+# Firebase / FCM credentials — supplied to EAS as file env vars (GOOGLE_SERVICES_JSON), never committed
+google-services.json
+GoogleService-Info.plist

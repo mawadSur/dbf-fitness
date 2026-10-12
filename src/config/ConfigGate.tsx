@@ -1,10 +1,11 @@
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Banner, Heading, Text } from '../components/ui';
 import { useOptionalTheme } from '../theme/ThemeProvider';
 import {
   checkLegalConfig,
+  checkServicesConfig,
   checkSupabaseConfig,
   CONFIG_PROBLEM_TEXT,
   NOT_CONFIGURED_BODY,
@@ -29,7 +30,8 @@ export function currentSupabaseVerdict(): SupabaseConfigVerdict {
 }
 
 /**
- * The full shipping verdict: backend config AND the user-visible legal config.
+ * The full shipping verdict: backend config, the user-visible legal config, and the
+ * third-party service keys (Sentry / Agora / EAS push / RevenueCat — see checkServicesConfig).
  *
  * The legal half is here rather than in `checkSupabaseConfig` because it is a different
  * failure — the app would work perfectly while linking a reviewer to
@@ -47,9 +49,19 @@ export function currentConfigVerdict(): ConfigVerdict {
     supportEmail: process.env.EXPO_PUBLIC_SUPPORT_EMAIL,
     isDev,
   });
+  const services = checkServicesConfig({
+    sentryDsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+    agoraAppId: process.env.EXPO_PUBLIC_AGORA_APP_ID,
+    easProjectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
+    revenueCatIosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
+    revenueCatAndroidKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
+    appEnv: process.env.EXPO_PUBLIC_APP_ENV,
+    os: Platform.OS,
+    isDev,
+  });
   return {
-    blocked: supabase.blocked || legal.blocked,
-    problems: [...supabase.problems, ...legal.problems],
+    blocked: supabase.blocked || legal.blocked || services.blocked,
+    problems: [...supabase.problems, ...legal.problems, ...services.problems],
   };
 }
 
