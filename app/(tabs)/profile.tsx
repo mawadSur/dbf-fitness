@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { AppearanceSection } from '../../src/components/account/AppearanceSection';
 import { DangerZone } from '../../src/components/account/DangerZone';
@@ -21,6 +21,7 @@ import {
   ScreenShell,
   SectionHeader,
   Text,
+  screenGutter,
 } from '../../src/components/ui';
 import { useMyCoach } from '../../src/features/coaching/hooks';
 import { releasePushTokenBeforeSignOut } from '../../src/features/notifications/client/signOutCleanup';
@@ -78,6 +79,7 @@ function MemberSections() {
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const { width } = useWindowDimensions();
   const queryClient = useQueryClient();
   const account = useAccount();
   const isMember = account.data?.role === 'member';
@@ -141,7 +143,7 @@ export default function ProfileScreen() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 16 }}
+        contentContainerStyle={{ paddingHorizontal: screenGutter(width), paddingBottom: 24, gap: 16 }}
       >
         {account.isLoading ? (
           <Card>

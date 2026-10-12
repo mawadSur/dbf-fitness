@@ -39,9 +39,9 @@ release-build config gate (`src/config/ConfigGate.tsx`). RevenueCat client, payw
       (`docs/store/app-store-connect.md` §0.5, `docs/store/google-play.md` §0.4). Their legacy
       accounts/data still do not carry over to the new backend
 - [x] **Legal / support pages on `help.dbf-fitness.com`** (privacy, terms, support; clean URLs)
-- [x] **iPad supported** — [VERIFY] `app.json` → `ios.supportsTablet` is `true` before the first
-      build (still `false` on `release/v2`) and iPad screenshots are captured
-      (`app-store-connect.md` §0.4 / §7)
+- [x] **iPad supported** — `ios.supportsTablet` and `ios.requireFullScreen` are `true` (prebuild
+      checked: `TARGETED_DEVICE_FAMILY = "1,2"`, portrait-only, `UIRequiresFullScreen`). Still to do:
+      capture 13-inch iPad screenshots, 2064x2752 (`app-store-connect.md` §0.4 / §7)
 
 ### Owner inputs still needed for those decisions
 

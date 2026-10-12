@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useReducer, type ReactElement } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { FlatList, RefreshControl, View, useWindowDimensions } from 'react-native';
 
 import { CoachCard } from '../../src/components/coaching/CoachCard';
 import { ConfirmPanel } from '../../src/components/coaching/ConfirmPanel';
@@ -15,6 +15,7 @@ import {
   FixedFooter,
   ScreenHeader,
   ScreenShell,
+  screenGutter,
 } from '../../src/components/ui';
 import { ChooseCoachError } from '../../src/features/coaching/api';
 import { useChooseCoach, useCoaches, useMyCoach } from '../../src/features/coaching/hooks';
@@ -68,6 +69,7 @@ export default function PickCoachScreen() {
 }
 
 function CoachList({ header, goBack }: { header: ReactElement; goBack: () => void }) {
+  const { width } = useWindowDimensions();
   const coaches = useCoaches();
   const myCoach = useMyCoach();
   const choose = useChooseCoach();
@@ -133,7 +135,7 @@ function CoachList({ header, goBack }: { header: ReactElement; goBack: () => voi
         data={list}
         keyExtractor={keyOf}
         renderItem={renderItem}
-        contentContainerStyle={{ padding: 16, gap: 12 }}
+        contentContainerStyle={{ padding: screenGutter(width), gap: 12 }}
         ListHeaderComponent={
           noneAccepting ? (
             <Banner
