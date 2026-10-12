@@ -10,9 +10,9 @@
 
 **Effective date:** `{{EFFECTIVE_DATE}}`
 **Last updated:** `{{EFFECTIVE_DATE}}`
-**App:** DBF Fitness (iOS bundle id / Android package `com.dbffitness.app`)
+**App:** DBF Fitness (iOS bundle id `dev.DBFFitness`, Android package `com.dbffitness.app`)
 **Controller:** `{{LEGAL_ENTITY}}`, `{{REGISTERED_ADDRESS}}`
-**Contact:** `{{SUPPORT_EMAIL}}`
+**Contact:** support@dbf-fitness.com
 
 ---
 
@@ -42,8 +42,10 @@ on our behalf, how long we keep it, and how you delete it.
 | Community | your group membership, users you block, reports you file about other users (reason text) | `groups`, `group_members`, `user_blocks`, `moderation_reports` |
 | Live classes | which class you joined, when you joined and left; your live audio and video while you are in a class | `live_classes`, `live_class_participants`; audio/video streamed via Agora |
 | Class recordings (coaches) | video/audio files a coach uploads, the transcript produced from them, and the class notes drafted from the transcript | `recordings` (private storage bucket), `transcripts`, `workout_notes` |
-| Membership status | whether your membership is active, past due or cancelled, and the date your paid period ends | `subscriptions` |
+| Membership status | whether your membership is active, past due or cancelled, the date your paid period ends, and which system recorded it (in-app subscription or staff) | `subscriptions` |
+| Purchases and payment records | your in-app subscription purchase history (store, product, purchase and renewal dates, the store's transaction id); amounts and currency of payments DBF staff record for you | `subscription_events`; RevenueCat |
 | Push notifications | your Expo push token and the platform (ios/android) of the device it belongs to | `push_tokens` |
+| Crash and error diagnostics | crash stack traces, error messages, device model, operating system and version, app version, your account's user id | Sentry |
 
 **We do not sell your data and we do not use it for advertising or tracking.**
 
@@ -102,21 +104,34 @@ If a class you attended is recorded by your coach, **your voice and image may be
 and your words may appear in the transcript and in the notes.** Coaches must tell the class before
 recording (see the Terms of Service).
 
-### 3.6 Membership status
-Memberships are sold and collected by DBF **outside the app**. Your membership record holds the
-**status** (`active` / `past_due` / `canceled`), the **end date of the paid period**, and an
-optional internal reference.
+### 3.6 Subscriptions, purchases and payment records
+You can buy a DBF membership **inside the app** as an auto-renewing subscription. The purchase is
+made with, and paid to, **Apple (App Store)** on iPhone or **Google (Google Play)** on Android,
+using the payment method saved in your Apple ID or Google account. **Apple or Google processes the
+payment; the app and DBF never see or store your card number, bank details or other payment
+credentials.**
 
-**Payment records entered by staff.** When DBF records that you have paid, that action is logged in
-a staff-only membership history (`subscription_events`) which can also hold the **amount and
-currency** of the payment DBF received from you, together with who recorded it and when. This is a
-bookkeeping note typed in by an administrator — it is **not** a card transaction and it is never
-entered by you. `TODO_OWNER:` see Appendix B — whether the staff screen that writes these amounts
-ships in the first release decides whether both stores must also declare "financial information"
-(see `docs/store/app-store-connect.md` §3 and `docs/store/google-play.md` §7).
+We use **RevenueCat** to manage those store subscriptions. When you sign in, the app tells
+RevenueCat your DBF account id (a random identifier, not your email or name) so that a purchase is
+attached to your account and can be restored on a new phone. RevenueCat receives the store's
+**purchase receipt** (product, price tier, purchase and renewal dates, renewal status, the store's
+transaction ids, and the store country/currency) and sends a notification to our server whenever
+your subscription starts, renews, is cancelled or expires.
 
-**No card numbers, bank details or payment credentials are ever entered into or stored by the
-app.** There is no payment form anywhere in the app and no payment processor is integrated.
+Our server then records your **membership status** in `subscriptions`: `active` / `past_due` /
+`canceled`, the **end date of the paid period**, the source (`revenuecat` for an in-app
+subscription, `manual` for one DBF arranged for you), and the store's original transaction id as a
+reference. Each change is appended to a staff-only membership history (`subscription_events`).
+Whether you have access is decided by our server from that record, not by the app.
+
+**Payment records entered by staff.** DBF staff can also record a membership payment made to DBF
+directly (for example a membership arranged at the gym). That action is logged in the same history
+with the **amount and currency** DBF received, who recorded it and when. It is a bookkeeping note
+typed by an administrator in the app's staff-only membership screen — never a card transaction, and
+never entered by you.
+
+We treat your purchase history and these payment amounts as **financial information** and declare
+them as such on Apple's App Privacy label and Google Play's Data safety form.
 
 ### 3.7 Push notifications
 If you allow notifications, the app registers an **Expo push token** and stores it with the platform
@@ -124,28 +139,38 @@ name so we can send you live-class reminders. Reminders are delivered through th
 service**, which hands them to **Apple Push Notification service (APNs)** or **Firebase Cloud
 Messaging (FCM)**. You can turn notifications off in your device settings at any time.
 
+### 3.8 Crash and error diagnostics
+The app uses **Sentry** to tell us when it crashes or hits an error, so we can fix it. When that
+happens the app sends Sentry a **crash report**: the stack trace and error message, the screen or
+step that failed, your **device model**, **operating system and version**, the **app version**,
+and an identifier for the report. When you are signed in the report can carry your **DBF account
+id** so we can find and fix a problem you told us about. A small sample of app sessions also sends
+**performance timings** (how long screens and network calls took).
+
+Crash reports **do not include** your email address, your password, your workout or diet entries,
+class notes, transcripts, report text, or any audio or video. We do not use Sentry for advertising
+or analytics and we do not sell this data.
+
 ---
 
 ## 4. What we do NOT collect
 
-Checked against the code in this repository on 2026-09-21:
+Checked against the code in this repository on 2026-10-12:
 
 - **No advertising or tracking SDKs.** There is no analytics, attribution or advertising library in
   the app, and no advertising identifier is read. We do not track you across other companies' apps
   or websites.
-- **No crash-reporting or performance SDK** (no Sentry, no Firebase Crashlytics) is installed in the
-  app today. Apple and Google may still give us aggregate, anonymous crash and performance data
-  through App Store Connect and Play Console; that is standard platform reporting and is not linked
-  to your account by us. `TODO_OWNER:` if you add Sentry (a `SENTRY_DSN` placeholder exists in the
-  deploy runbook), this section and the store privacy forms must be updated before that build ships.
+- **No crash data beyond what 3.8 describes.** Sentry is the only crash and error reporting tool
+  in the app (there is no Firebase Crashlytics). Apple and Google may also give us aggregate crash
+  and performance data through App Store Connect and Play Console; that is standard platform
+  reporting and we do not link it to your account.
 - **No location data.** The app never asks for or reads location.
 - **No contacts, calendar, photo library or health-kit data.** The app does not integrate with Apple
   Health or Google Health Connect.
 - **No profile photos.** The database has an unused `avatar_url` column; nothing in the app uploads
   or displays a profile picture today.
-- **No card or bank data, and no payment processor.** The app has no payment form and integrates no
-  payment SDK. The one money-shaped field that exists is a staff-typed amount in the membership
-  history described in 3.6 — read that section, not this bullet, for the full picture.
+- **No card or bank data.** The app has no card form. In-app purchases are paid through Apple or
+  Google, who process the payment; the app only receives a receipt (see 3.6).
 
 ---
 
@@ -158,7 +183,9 @@ Checked against the code in this repository on 2026-09-21:
 | Run live classes | class participation, live audio/video, membership status |
 | Produce class notes from a coach's recording | recording file, transcript, drafted notes |
 | Control access to live classes (active membership, 10-day grace period) | membership status and period end |
+| Sell, renew and restore your subscription; keep membership records | account id, purchase receipts, subscription status, staff payment records |
 | Send live-class reminders | push token, platform, class schedule |
+| Find and fix crashes and errors | crash reports and performance timings (3.8) |
 | Keep the community safe | blocks, reports, moderation decisions |
 | Meet legal obligations and defend legal claims | any of the above, as required |
 
@@ -178,10 +205,16 @@ moderation; consent for push notifications, camera and microphone).
 | **Anthropic** | the text transcript of a coach-uploaded recording | drafting class notes for the coach to review |
 | **Expo** (Expo push service) | your push token and the notification text | delivering push notifications |
 | **Apple (APNs) / Google (FCM)** | your push token and the notification text | final delivery to your device |
+| **Apple (App Store) / Google (Google Play)** | your in-app subscription purchase and the payment for it, under your Apple ID or Google account | payment processing, billing, renewals, refunds — the app never sees your card details |
+| **RevenueCat** | your DBF account id (as RevenueCat's "app user id"), store purchase receipts, subscription status and renewal history | managing in-app subscriptions and telling our server when one changes |
+| **Sentry** | crash reports and error details, device model, OS and app version, your account id, performance timings (see 3.8) | crash and error diagnostics |
 | `{{EMAIL_PROVIDER}}` | your email address | sending account emails (confirmation, password reset) |
 
+Apple and Google act as independent sellers of record for in-app purchases, under their own
+privacy policies, rather than as our processors.
+
 `TODO_OWNER:` confirm this list is complete and add each provider's DPA/sub-processor page. If you
-add Sentry or any analytics later, add it here **before** the build ships.
+add any analytics or another SDK later, add it here **before** the build ships.
 
 ---
 
@@ -194,6 +227,9 @@ add Sentry or any analytics later, add it here **before** the build ships.
 | Class recordings and transcripts | `TODO_OWNER: choose a period, e.g. 12 months, then automatic deletion` — there is no automatic deletion job in the code today |
 | Moderation reports | `TODO_OWNER: choose a period, e.g. 24 months` — kept while needed for safety and to defend claims |
 | Push tokens | until you delete your account, or the token stops working |
+| Membership status and payment history (ours) | for as long as your account exists; `TODO_OWNER: confirm whether tax/accounting law requires keeping payment records longer, e.g. 7 years` |
+| Subscription records at RevenueCat | until we delete your RevenueCat customer record — `TODO_OWNER: confirm the deletion process (see 8)` |
+| Crash reports (Sentry) | `TODO_OWNER: state the retention of your Sentry plan, e.g. 90 days` |
 | Backups | `TODO_OWNER: state the Supabase backup/PITR retention you buy, e.g. 7 days` |
 
 **UNVERIFIED:** nothing in the code automatically deletes old recordings, transcripts or reports
@@ -219,10 +255,20 @@ What this does **not** remove:
 - **Content other people created about you** — for example a report another member filed naming you,
   or a coach's recording/transcript/notes that you appear in. Those belong to the other account.
 - **Backups**, until they age out (see 7).
+- **Records held by Apple, Google, RevenueCat and Sentry.** Apple and Google keep their own record
+  of your purchase under their policies. `TODO_OWNER:` describe how DBF deletes the RevenueCat
+  customer record and any Sentry events tied to the account id, and how quickly.
 - `TODO_OWNER:` if you must remove a member from a coach's recording, that is a manual request to
-  `{{SUPPORT_EMAIL}}` — describe the process and the response time you commit to.
+  support@dbf-fitness.com — describe the process and the response time you commit to.
 
-You can also email `{{SUPPORT_EMAIL}}` and we will delete the account for you.
+**Deleting your account does not cancel an in-app subscription.** Apple or Google bills it, so
+cancel it in your Apple ID subscriptions (iPhone: Settings → your name → Subscriptions) or in Google
+Play (Play Store → profile → Payments & subscriptions → Subscriptions) **before** you delete the
+account, or you may be charged again.
+
+**Without the app:** you can ask us to delete your account from the web. The steps are on our
+support page, `{{SUPPORT_URL}}#delete-account`: email support@dbf-fitness.com **from the email
+address on your account** with the subject "Delete my account", and we will delete it for you.
 
 ---
 
@@ -253,8 +299,8 @@ stop and seek help if you feel unwell. See the Terms of Service for the full dis
 
 ## 11. International transfers
 
-Our backend runs in `{{SUPABASE_REGION}}`. Agora, Deepgram, Anthropic, Expo, Apple and Google
-process data in the countries where they operate, which may be outside your country.
+Our backend runs in `{{SUPABASE_REGION}}`. Agora, Deepgram, Anthropic, Expo, RevenueCat, Sentry,
+Apple and Google process data in the countries where they operate, which may be outside your country.
 `TODO_OWNER:` if you serve the EU/UK, name the transfer mechanism (Standard Contractual Clauses /
 UK IDTA) that each provider's DPA relies on.
 
@@ -264,7 +310,7 @@ UK IDTA) that each provider's DPA relies on.
 
 Depending on where you live you may have the right to access, correct, delete, restrict or object to
 our use of your data, to data portability, and to complain to your data-protection regulator. Email
-`{{SUPPORT_EMAIL}}`. We answer within `{{RIGHTS_RESPONSE_DAYS}}` days (`TODO_OWNER:` 30 days is the
+support@dbf-fitness.com. We answer within `{{RIGHTS_RESPONSE_DAYS}}` days (`TODO_OWNER:` 30 days is the
 usual commitment; abuse reports are answered within 24 hours — see the Terms).
 
 ---
@@ -275,8 +321,10 @@ usual commitment; abuse reports are answered within 24 hours — see the Terms).
 - Database access is protected by row-level security: members can only read their own records and
   what their coach shares with them.
 - Class recordings sit in a **private** storage bucket; nobody can read a file by guessing its URL.
-- Server-side keys (Agora certificate, Deepgram, Anthropic) live only in server-side secrets and are
-  never shipped inside the app.
+- Server-side keys (Agora certificate, Deepgram, Anthropic, the RevenueCat webhook secret) live only
+  in server-side secrets and are never shipped inside the app.
+- Subscription changes reach our server only through an authenticated webhook, and access is decided
+  on the server from our own records — the app cannot grant itself a membership.
 - No security is perfect; we cannot guarantee absolute security.
 
 ---
@@ -292,7 +340,7 @@ in the app or by email before the change takes effect.
 
 `{{LEGAL_ENTITY}}`
 `{{REGISTERED_ADDRESS}}`
-`{{SUPPORT_EMAIL}}`
+support@dbf-fitness.com
 Website: https://dbf-fitness.com/
 
 ---
@@ -310,6 +358,12 @@ root.
 > re-audited against `main` on 2026-09-21** and the affected rows rewritten. Anyone re-running this
 > audit must grep the tip of `main`, not this branch — and must re-run it again after the store
 > branches merge, because a negative claim in a privacy policy is the expensive kind of wrong.
+>
+> **Re-audited 2026-10-12 against `release/v2`** for the RevenueCat / Sentry release: the old
+> "no crash-reporting SDK (no Sentry)" claim had become false when `src/services/monitoring/sentry.ts`
+> landed, and the "no staff payment screen" claim became false with `app/admin/subscriptions.tsx`.
+> Both rows are rewritten below. The RevenueCat rows describe the agreed contract and must be
+> re-checked once that code merges.
 
 | Claim in the policy | Verified in |
 |---|---|
@@ -328,13 +382,17 @@ root.
 | Deepgram transcribes from a signed URL | `supabase/functions/_shared/asr.ts` (`DEEPGRAM_URL = https://api.deepgram.com/v1/listen`, `DEEPGRAM_MODEL = nova-2`, "Deepgram fetches the media itself from the signed URL") |
 | Anthropic drafts the notes from the transcript text | `supabase/functions/_shared/drafter.ts` (`ANTHROPIC_URL = https://api.anthropic.com/v1/messages`) |
 | Transcript text stored | `supabase/migrations/20260919114451_live_classes_schema.sql` (`transcripts.raw_text`) |
-| Membership row holds status and period end only | `supabase/migrations/20260919150000_subscriptions_and_live_access.sql` (`subscriptions`: `status`, `current_period_end`, `provider`, `provider_ref` — no payment fields) |
+| Membership row holds status, period end, source and a reference only | `supabase/migrations/20260919150000_subscriptions_and_live_access.sql` (`subscriptions`: `status`, `current_period_end`, `provider`, `provider_ref` — no card fields; one row per member, `member_id unique … on delete cascade`) |
+| Access is decided server-side from `subscriptions` | `public.subscription_state_row()` / `get_subscription_state` in the same migration; TypeScript mirror `supabase/functions/_shared/subscriptionState.ts` (none/staff/active/grace/expired) |
 | Staff membership history can hold an amount and currency | `supabase/migrations/20260921130000_admin_payments.sql` (`subscription_events.amount_cents integer`, `currency text`, `check currency ~ '^[A-Z]{3}$'`), written through `rpc('admin_mark_paid')` in `src/features/admin/api.ts` (`p_amount_cents`) |
-| No staff payment screen ships today | grep of `src/` + `app/` for `markPaid` finds only `src/features/admin/api.ts` and `types.ts` — **no `.tsx` call site, no `app/admin` route** (verified 2026-09-21). This is what makes the exposure latent; see Appendix B |
-| No card data, no payment form, no payment SDK | no payment provider package in `package.json`; no payment input anywhere in `src/` or `app/` |
+| The staff payment screen ships | `app/admin/subscriptions.tsx` + `src/components/admin/MarkPaidForm.tsx` (amount and currency fields) call `admin_mark_paid` (verified 2026-10-12) — so financial information is declared on both store forms |
+| In-app subscriptions via RevenueCat; app user id = account id | shared contract for the RevenueCat lane: `Purchases.logIn(user.id)` after sign-in, `logOut` on sign-out; keys `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` / `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY`; paywall `app/subscribe.tsx`. **Re-verify against the merged code** — not present on `release/v2` at 2026-10-12 |
+| RevenueCat updates our records through an authenticated webhook | Edge Function `supabase/functions/revenuecat-webhook/` (contract: `Authorization` header compared in constant time with secret `REVENUECAT_WEBHOOK_AUTH`; upserts `subscriptions` with `provider = 'revenuecat'`, `provider_ref` = original transaction id, appends `subscription_events` `kind = 'webhook'`). **Re-verify after that lane merges** |
+| No card data, no card form | no card input anywhere in `src/` or `app/`; purchases go through the StoreKit / Play Billing sheets via RevenueCat |
 | Push token + platform stored | `supabase/migrations/20260919130100_push_tokens_and_reminders.sql` (`push_tokens.expo_push_token`, `platform`), `src/features/liveClasses/api.ts` `upsertPushToken` |
 | Push delivered through Expo | `supabase/functions/live-class-reminder/index.ts` (`EXPO_PUBLIC_… exp.host/--/api/v2/push/send`), `src/services/push/realPushService.ts` (`getExpoPushTokenAsync`) |
-| No analytics / ads / crash SDK | repo-wide grep for `sentry`, `analytics`, `amplitude`, `firebase` over `src/`, `app/`, `package.json` → no matches (2026-09-21) |
+| No analytics / ads SDK | repo-wide grep for `analytics`, `amplitude`, `firebase`, `admob` over `src/`, `app/`, `package.json` → no matches (2026-10-12) |
+| Sentry crash and error reporting | `@sentry/react-native ~7.11` in `package.json`, plugin in `app.json`; `src/services/monitoring/sentry.ts` (`initSentry`: DSN from `EXPO_PUBLIC_SENTRY_DSN`, no-op when unset, `tracesSampleRate: 0.2` = the performance sample in 3.8; `sendDefaultPii` is not enabled) |
 | No location / contacts / calendar / HealthKit | no such permission in `app.json`; no matching API use in `src/` |
 | Device timezone (IANA name) stored on the profile | `supabase/migrations/20260921112000_timezone_local_dates.sql` (`profiles add column if not exists timezone text not null default 'UTC'`, validated against `pg_timezone_names`); written by `src/features/auth/timezoneSync.ts` (`deviceTimezone()` = `Intl.DateTimeFormat().resolvedOptions().timeZone`, then `.update({ timezone })`) |
 | Timezone refreshed after sign-in and on foreground; only the current value kept | `src/features/auth/useTimezoneSync.ts`, mounted at `src/features/auth/SessionEffects.tsx`; the column is a single `text`, overwritten in place — no history table |
@@ -356,6 +414,9 @@ root.
 | The hosting region and backup/PITR window | depends on the Supabase Cloud project the owner creates |
 | GDPR legal bases and transfer mechanisms | legal determinations, not code facts |
 | "We answer rights requests within N days" | an owner commitment |
+| Crash reports carry the account id and never the email | `sentry.ts` sets no user today; whether the RevenueCat/Sentry lane adds `Sentry.setUser({ id })` (id only) must be re-checked, and the Sentry project's "Prevent storing of IP addresses" / data-scrubbing settings are owner console settings |
+| RevenueCat and Sentry deletion on account deletion | `delete-account` does not call either vendor today; an owner process or code change is needed |
+| What RevenueCat receives exactly | vendor behaviour, from RevenueCat's own documentation, not from this repo |
 
 ---
 
@@ -363,7 +424,7 @@ root.
 
 1. `{{LEGAL_ENTITY}}` — exact registered company name.
 2. `{{REGISTERED_ADDRESS}}` — registered address (Apple and Google both require reachable contact details).
-3. `{{SUPPORT_EMAIL}}` — the monitored support address (same address in the Terms, the support page and both store listings).
+3. ~~`{{SUPPORT_EMAIL}}`~~ — **resolved: support@dbf-fitness.com**, the monitored support address (same address in the Terms, the support page and both store listings).
 4. `{{PRIVACY_POLICY_URL}}` — where this document will live (public, no login).
 5. `{{EFFECTIVE_DATE}}`.
 6. `{{GOVERNING_LAW}}` — country/state whose law governs, for the lawyer review and the Terms.
@@ -372,21 +433,9 @@ root.
 9. `{{EMAIL_PROVIDER}}` — SMTP provider for auth emails.
 10. Retention periods for recordings, transcripts and moderation reports, and who runs the deletion.
 11. `{{RIGHTS_RESPONSE_DAYS}}` — the response commitment for data-rights requests.
-12. Whether a crash/monitoring SDK (e.g. Sentry) will be in the **first** build — if yes, sections 4 and 6 and both store privacy forms change before submission.
+12. ~~Crash/monitoring SDK in the first build?~~ — **resolved: yes, Sentry ships** (owner decision 2026-10-12). Sections 3.8, 4 and 6 and both store privacy forms now declare it. Remaining owner items: Sentry plan retention (§7) and the IP/data-scrubbing settings in the Sentry project.
 13. Whether members outside the EU/UK only, or also inside (drives the GDPR sections).
 14. The process for removing a member from a coach's recording on request.
-15. **DECISION — does the staff "mark as paid" screen ship in v1?** The database column
-    (`subscription_events.amount_cents` / `currency`) and the `admin_mark_paid` RPC both exist and
-    are reachable from `src/features/admin/api.ts`, but **no screen calls them today**. The answer
-    changes three documents, so it must be made before submission:
-    - **If it ships** (or may ship in a v1.x update without a new review): keep §3.6's payment-record
-      paragraph, declare **Financial Info → Other Financial Info** on Apple's App Privacy form and
-      **Financial info → Purchase history** on Play's Data safety form (both *collected, linked to
-      the user, not shared, not used for tracking*).
-    - **If it does not ship in v1:** §3.6's payment-record paragraph may be cut and both forms may
-      stay as they are — but record that decision against
-      `supabase/migrations/20260921130000_admin_payments.sql`, because the moment a UI lands on that
-      RPC the declarations become false and both store forms must be resubmitted.
-    The build team cannot make this call: it is a product decision about what staff tooling ships.
-    Both options are written out in `docs/store/app-store-connect.md` §3 and
-    `docs/store/google-play.md` §7.
+15. ~~Does the staff "mark as paid" screen ship in v1?~~ — **resolved: it ships** (`app/admin/subscriptions.tsx`). §3.6 keeps the payment-record paragraph and both store forms declare financial information (`docs/store/app-store-connect.md` §3, `docs/store/google-play.md` §7).
+16. How DBF deletes the RevenueCat customer record and Sentry events when an account is deleted (§8), and the response time.
+17. Whether tax/accounting law requires keeping payment records after account deletion (§7).

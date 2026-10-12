@@ -15,32 +15,25 @@
 > in-app reporting and blocking system, and a moderation process
 > (https://support.google.com/googleplay/android-developer/answer/9876937 — re-verify at submission).
 > Sections 4–7 below are written to satisfy both.
->
-> **Engineering note on §10 (not part of the published text).** An earlier draft carried a
-> `TODO_OWNER` *inside* §10 describing a "Renew now" button that opened
-> `EXPO_PUBLIC_BILLING_URL`. That note has been removed from the body — §10 is destined for the
-> public `{{TERMS_URL}}` and a developer TODO naming an env var and a source file does not belong
-> in a published legal document. It was also out of date. The current state, on branch
-> `store/l1b`:
-> - The external billing link is governed by `billingLinkAllowed()`
->   (`EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK`), which **defaults to false**, and
->   `EXPO_PUBLIC_BILLING_URL` has been removed from the preview and production profiles in
->   `eas.json`. With the flag off the subscription surfaces show the neutral `MANAGED_BY_DBF`
->   copy — *"Your membership is managed by DBF. Contact your coach or DBF to renew."*
->   (`src/components/subscription/billing.ts`) — with no purchase call to action. §10's wording
->   matches that copy.
-> - **Known gap, must be closed or accepted before submission:** the flag governs only
->   `src/components/subscription/**`. `src/features/liveClasses/billing.ts`,
->   `src/components/live/SubscriptionBlockedPanel.tsx`, `src/components/live/GraceNotice.tsx` and
->   `src/components/coaching/SubscriptionCard.tsx` still read `EXPO_PUBLIC_BILLING_URL` directly
->   and would render "Subscribe" / "Renew now" external-link CTAs if that variable were ever set.
->   Today it is set nowhere, which is the only reason the build is compliant. See
->   `docs/store/app-store-connect.md` §2 (Payments).
+
+<!-- site:exclude-start -->
+> **Engineering note on §10 (not part of the published text).** §10 was rewritten on 2026-10-12
+> for the owner decision to sell memberships as **auto-renewing in-app subscriptions** through
+> RevenueCat (Apple App Store / Google Play billing). The old "payments outside the app" wording and
+> the external billing link (`EXPO_PUBLIC_BILLING_URL` / `EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK`)
+> go away with that change; the paywall is `app/subscribe.tsx`. Apple guideline 3.1.2 requires an
+> auto-renewing subscription app to show, in the app and in its App Store metadata, a functional
+> link to the Terms of Use (EULA) and the Privacy Policy, plus the subscription title, length and
+> price — the paywall must carry both links. §10 deliberately names no prices: they are set in App
+> Store Connect / Play Console and shown by the store sheet. `TODO_OWNER:` decide whether App Store
+> Connect uses Apple's **standard EULA** (recommended; §1 below then supplements it) or uploads
+> this document as a custom EULA.
+<!-- site:exclude-end -->
 
 **Effective date:** `{{EFFECTIVE_DATE}}`
 **Provider:** `{{LEGAL_ENTITY}}`, `{{REGISTERED_ADDRESS}}` ("DBF", "we", "us")
-**App:** DBF Fitness (`com.dbffitness.app`)
-**Contact:** `{{SUPPORT_EMAIL}}`
+**App:** DBF Fitness (iOS `dev.DBFFitness`, Android `com.dbffitness.app`)
+**Contact:** support@dbf-fitness.com
 
 ---
 
@@ -55,14 +48,19 @@ third-party beneficiaries of these Terms and may enforce them against you. To th
 Terms conflict with the Apple Media Services Terms of Use or the Google Play Terms of Service, the
 platform terms govern for that platform.
 
+**If you got the app from the Apple App Store,** Apple's Licensed Application End User License
+Agreement (https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) also applies to your
+use of the app. These Terms add to it; where the two conflict, Apple's EULA governs for iOS.
+
 ## 2. Who may use DBF Fitness
 
-- You must be at least 16 years old. (Same number as the Privacy Policy §9,
-  the App Store age rating and Play's target-audience declaration.)
+- You must be at least 16 years old. **By creating an account you confirm that you are at least
+  16.** If we learn that an account belongs to someone younger, we will close it. (Same number as
+  the Privacy Policy §9, the App Store age rating and Play's target-audience declaration.)
 - DBF Fitness is a **private app for DBF members and staff**. You need an account, and members are
   connected to a DBF coach.
 - You are responsible for your account credentials and for everything done under your account. Tell
-  us at `{{SUPPORT_EMAIL}}` immediately if you think someone else has access.
+  us at support@dbf-fitness.com immediately if you think someone else has access.
 
 ## 3. Your licence
 
@@ -106,7 +104,7 @@ that the class is being recorded (see 8).
   straight to DBF staff.
 - **Block** — every member list entry has a **Block** action. A blocked user disappears from your
   roster and you disappear from theirs. Blocking is yours to control and does not need our approval.
-- **Email** — you can always email `{{SUPPORT_EMAIL}}`.
+- **Email** — you can always email support@dbf-fitness.com.
 
 **Our commitment: we review every report and act on objectionable content and abusive users within
 24 hours of the report being filed.** Acting may mean removing content, warning the user, removing
@@ -125,7 +123,9 @@ has been reviewed.
 ## 7. Suspension and termination
 
 We may suspend or terminate your access immediately if you break these Terms, if your membership
-ends, or if we must do so by law. You may stop using the app at any time and delete your account in
+ends, or if we must do so by law. Terminating your account does not cancel an in-app subscription
+billed by Apple or Google; `TODO_OWNER:` state whether DBF will request a refund from the store or
+otherwise compensate a member whose account is terminated for a reason other than a breach. You may stop using the app at any time and delete your account in
 the app (see 11). Sections 6, 9, 12, 13, 14, 15 and 16 survive termination.
 
 ---
@@ -158,28 +158,53 @@ treatment, and no coach is acting as your doctor.**
 - Nutrition guidance in the app is general and is not a prescribed diet.
 - In an emergency, call your local emergency number. The app is not for emergencies.
 
-## 10. Membership and payments
+## 10. Subscriptions and payments
 
-- **Memberships are arranged and paid directly with DBF, outside the app.** The app does not sell
-  anything, does not take payment, and does not store payment details. It only reflects whether your
-  membership is currently active.
-- Live classes require an active membership. If your payment is late you keep access for a **10-day
-  grace period** and the app reminds you when you join a class. After the grace period, live classes
-  are locked until your membership is brought up to date. Coaches and admins always have access.
-- Prices, billing cycles, refunds, cancellations and any disputes about payment are handled under
-  your DBF membership agreement with `{{LEGAL_ENTITY}}` — `TODO_OWNER: link or attach the membership
-  agreement/refund policy`, not these Terms.
-- The app itself will not send you to a payment page. Where your membership needs renewing, the app
-  says so and points you at DBF: *"Your membership is managed by DBF. Contact your coach or DBF to
-  renew."*
+- **What you buy.** A DBF membership is sold in the app as an **auto-renewing subscription**. It
+  unlocks the membership features shown on the subscription screen, including live classes. Coaches
+  and admins do not need one. The subscription options, prices and billing periods are shown on that
+  screen and in the Apple or Google payment sheet before you confirm.
+- **Who bills you.** Payment is taken by **Apple** (App Store) or **Google** (Google Play) and
+  charged to the payment method on your Apple ID or Google account when you confirm the purchase.
+  DBF never sees or stores your card details. Taxes are applied by the store where required.
+- **Automatic renewal.** Your subscription **renews automatically** at the end of each billing
+  period, for the same length and at the then-current price, **unless you cancel it at least 24
+  hours before the end of the current period**. Your account is charged for the renewal within the
+  24 hours before the period ends.
+- **Managing and cancelling.** You can manage or cancel the subscription at any time in your store
+  account settings — on iPhone: **Settings → your name → Subscriptions**; on Android: **Play Store →
+  profile → Payments & subscriptions → Subscriptions**. Cancelling stops the next renewal; you keep
+  access until the end of the period you have already paid for. **Deleting your DBF account or the
+  app does not cancel the subscription** — cancel it in the store.
+- **Free trials and offers.** If a free trial or introductory price is offered, its length and the
+  price that follows are shown before you confirm. Any unused part of a free trial ends when you buy
+  a subscription. `TODO_OWNER:` delete this bullet if no trial or introductory offer is configured.
+- **Refunds.** Purchases are made with Apple or Google, so **refunds are handled by them under their
+  own refund policies** (Apple: https://reportaproblem.apple.com; Google Play:
+  https://support.google.com/googleplay/answer/2479637). DBF cannot issue a refund for a store
+  purchase itself. Statutory rights you have under consumer law are not affected.
+- **Price changes.** If we change the price of a subscription, the store tells you in advance, as
+  its rules require, and where the store requires your consent to a price increase the subscription
+  will not renew at the new price unless you agree. You can cancel before the new price applies.
+- **Restoring purchases.** On a new or reset phone, sign in to the same DBF account and use
+  **Restore purchases** on the subscription screen.
+- **Late or failed payments.** If a renewal payment fails, the store may retry it. While a payment is
+  late you keep access to live classes for a **10-day grace period** and the app reminds you; after
+  that, live classes are locked until the subscription is active again. Everything else in the app
+  keeps working.
+- **Memberships arranged with DBF directly.** If DBF has arranged your membership outside the app
+  (for example at the gym), DBF records it on your account and it is governed by your separate
+  agreement with `{{LEGAL_ENTITY}}` — `TODO_OWNER: link or attach that agreement/refund policy`.
 
 ## 11. Your account and deletion
 
 You may delete your account at any time: **Profile → Delete account**, type `DELETE`, confirm with
 your password. This permanently deletes your account and your personal records — see Privacy Policy
 section 8 for exactly what is and is not removed. Deletion is immediate and cannot be undone.
-Deleting your app account does not by itself cancel a DBF membership arranged outside the app;
-contact DBF for that.
+Deleting your app account **does not cancel an in-app subscription** — cancel it in your Apple ID or
+Google Play settings (see 10) first, or you may be charged again. It also does not cancel a
+membership arranged with DBF directly; contact DBF for that. If you cannot use the app, you can ask
+for deletion by email — see the support page.
 
 ## 12. Our content and yours
 
@@ -197,7 +222,7 @@ contact DBF for that.
 
 We may change, suspend or discontinue features. We do not promise the app will be uninterrupted or
 error-free. The app depends on third-party services (hosting, real-time video, speech-to-text, AI
-drafting, push delivery) and on your device, network and operating system.
+drafting, push delivery, app-store billing, subscription management, crash reporting) and on your device, network and operating system.
 
 ## 14. Disclaimers and limitation of liability
 
@@ -236,7 +261,7 @@ the new Terms.
 
 ## 18. Contact
 
-`{{LEGAL_ENTITY}}` — `{{REGISTERED_ADDRESS}}` — `{{SUPPORT_EMAIL}}` — https://dbf-fitness.com/
+`{{LEGAL_ENTITY}}` — `{{REGISTERED_ADDRESS}}` — support@dbf-fitness.com — https://dbf-fitness.com/
 
 ---
 
@@ -253,5 +278,7 @@ the new Terms.
 | Play UGC: users accept terms before creating/uploading content | 1 | **Done.** Required checkbox with tappable Terms and Privacy links on sign-up; the submit button stays disabled until it is ticked (`src/components/legal/TermsCheckbox.tsx`, `app/(auth)/sign-up.tsx`). The acceptance is recorded in `terms_acceptances` via `accept_terms(TERMS_VERSION)`, and `TermsGate` (`src/features/legal/TermsGate.tsx`) re-prompts existing accounts on every version bump |
 | Apple 5.1.1(v): in-app account deletion | 11 | Profile → Delete account (`supabase/functions/delete-account/`) |
 | Live-class consent and recording rules | 8 | recordings are coach-initiated uploads (`recordings` table, `transcribe-recording` function) |
-| Payments outside the app, no purchase steering | 10 | `subscriptions` holds status only. The external billing link is behind `billingLinkAllowed()` (`EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK`, **default false**) and `EXPO_PUBLIC_BILLING_URL` is absent from `eas.json`, so the app shows the neutral `MANAGED_BY_DBF` copy. **Residual risk:** four legacy surfaces read `EXPO_PUBLIC_BILLING_URL` without the flag — see the engineering note at the top of this document |
+| Apple 3.1.1 / 3.1.2 and Play Payments: digital subscriptions sold through in-app purchase, with auto-renewal disclosure | 10 | RevenueCat paywall `app/subscribe.tsx` with Restore Purchases; entitlement decided server-side from `subscriptions` (written by the `revenuecat-webhook` Edge Function). **UNVERIFIED until the RevenueCat lane merges** — re-check that the paywall shows title, length, price, and links to these Terms and the Privacy Policy |
+| Apple 3.1.2: functional link to Terms of Use (EULA) in the App Store metadata | 1 (Apple standard EULA) | App Store Connect: App Information → License Agreement, and a Terms link in the description — see `docs/store/app-store-connect.md` |
+| Minimum age attestation | 2 | sign-up terms checkbox (`src/components/legal/TermsCheckbox.tsx`); 16+ in both store age declarations |
 | Health disclaimer (Apple 1.4.1 / Play Health apps policy) | 9 | — |
