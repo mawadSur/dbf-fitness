@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import {
@@ -9,6 +9,7 @@ import {
   type FrameDrawing,
   type PictogramPalette,
 } from '../../features/exercises/drawing';
+import { getExercisePhotos } from '../../features/exercises/photos';
 import { resolveExerciseImageKey } from '../../features/exercises/resolve';
 import { useOptionalTheme } from '../../theme/ThemeProvider';
 import { svgAccessibilityProps } from '../ui/a11y';
@@ -95,15 +96,23 @@ function Frame({
  * family, and an unknown exercise name degrades to a category drawing rather
  * than to a blank box. Nothing loads: this is synchronous vector output, so
  * there is no skeleton and no layout jump when a list scrolls.
+ *
+ * Where `features/exercises/photos.ts` has a photographed sequence for the
+ * resolved key, each frame is drawn from that instead (bundled local assets,
+ * same aspect-ratio'd cells, so it is just as jump-free). The vector drawing
+ * stays as the fallback for every key without photos, and its alt sentence
+ * describes both.
  */
 export function ExercisePictogram({ imageKey, name, variant, style, testID }: ExercisePictogramProps) {
   const { colors, scheme } = useOptionalTheme();
   const key = resolveExerciseImageKey({ imageKey, name });
   const drawing = pictogramDrawing(key);
   const palette = pictogramPalette(colors, scheme);
+  const photos = getExercisePhotos(key);
 
   if (variant === 'thumb') {
     const index = keyFrameIndex(drawing.frames.length);
+    const photo = photos?.[index];
     return (
       <View
         testID={testID ?? 'exercise-pictogram-thumb'}
@@ -126,15 +135,26 @@ export function ExercisePictogram({ imageKey, name, variant, style, testID }: Ex
           style,
         ]}
       >
-        <Frame
-          frame={drawing.frames[index]}
-          palette={palette}
-          size={THUMB_SIZE}
-          // Cropped to the figure: the full 100-unit box left a plank as a
-          // smudge in the middle of an otherwise empty 56pt tile.
-          viewBox={drawing.frames[index].croppedViewBox}
-          testID="exercise-pictogram-frame-0"
-        />
+        {photo ? (
+          <Image
+            source={photo.thumb}
+            testID={`exercise-photo-frame-${index}`}
+            style={{ width: THUMB_SIZE, height: THUMB_SIZE }}
+            resizeMode="cover"
+            // A photo must never be colour-inverted by iOS Smart Invert.
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <Frame
+            frame={drawing.frames[index]}
+            palette={palette}
+            size={THUMB_SIZE}
+            // Cropped to the figure: the full 100-unit box left a plank as a
+            // smudge in the middle of an otherwise empty 56pt tile.
+            viewBox={drawing.frames[index].croppedViewBox}
+            testID="exercise-pictogram-frame-0"
+          />
+        )}
       </View>
     );
   }
@@ -158,7 +178,7 @@ export function ExercisePictogram({ imageKey, name, variant, style, testID }: Ex
       <View
         accessible
         accessibilityRole="image"
-        accessibilityLabel={`Illustration: ${drawing.alt}`}
+        accessibilityLabel={`${photos ? 'Demonstration' : 'Illustration'}: ${drawing.alt}`}
         style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' }}
       >
         {drawing.frames.map((frame, index) => (
@@ -175,13 +195,32 @@ export function ExercisePictogram({ imageKey, name, variant, style, testID }: Ex
                 testID={`exercise-pictogram-cell-${index}`}
                 style={{ width: '100%', aspectRatio: 1, minWidth: HERO_FRAME_MIN_SIZE }}
               >
-                <Frame
-                  frame={frame}
-                  palette={palette}
-                  size="100%"
-                  viewBox={`0 0 ${drawing.viewBox} ${drawing.viewBox}`}
-                  testID={`exercise-pictogram-frame-${index}`}
-                />
+                {photos?.[index] ? (
+                  <Image
+                    source={photos[index].hero}
+                    testID={`exercise-photo-frame-${index}`}
+                    // Fills the aspect-ratio'd cell, so the height is settled
+                    // in the same layout pass as for the vector frames. The
+                    // hairline keeps a white-wall photo legible on a white panel.
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: colors.borderSoft,
+                    }}
+                    resizeMode="cover"
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  <Frame
+                    frame={frame}
+                    palette={palette}
+                    size="100%"
+                    viewBox={`0 0 ${drawing.viewBox} ${drawing.viewBox}`}
+                    testID={`exercise-pictogram-frame-${index}`}
+                  />
+                )}
               </View>
               {count > 1 ? (
                 <Text role="caption" color={colors.textMuted}>

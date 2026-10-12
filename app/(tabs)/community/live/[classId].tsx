@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { Linking, useWindowDimensions, View } from 'react-native';
 
 import { friendlyErrorMessage } from '../../../../src/components/friendlyError';
 import { useDelayedVisible } from '../../../../src/components/ui/useDelayedVisible';
@@ -174,13 +174,26 @@ export default function LiveClassScreen() {
       ? subscription
       : null;
 
+  // Temporary override for ad-hoc preview builds with no Agora app id: Join opens a real
+  // meeting link instead of landing on the "video unavailable" mock tile. Unset in every
+  // other build profile, so production is untouched.
+  const liveClassExternalUrl = process.env.EXPO_PUBLIC_LIVE_CLASS_EXTERNAL_URL;
+
+  const performJoin = (opts?: { graceAcknowledged?: boolean }) => {
+    if (liveClassExternalUrl) {
+      void Linking.openURL(liveClassExternalUrl);
+      return;
+    }
+    void session.join(opts);
+  };
+
   const onJoinPress = () => {
     if (decision.kind === 'needs-grace-notice' && subscription) {
       setNoticeOpen(true);
       return;
     }
     // Unknown/stale client state: the server's reply may still demand the grace notice first.
-    void session.join();
+    performJoin();
   };
 
   const recheck = async () => {
@@ -300,7 +313,7 @@ export default function LiveClassScreen() {
             <GraceNotice
               info={infoFromRtcSubscription(session.graceNotice)}
               joining={joining}
-              onJoinAnyway={() => void session.join({ graceAcknowledged: true })}
+              onJoinAnyway={() => performJoin({ graceAcknowledged: true })}
               onDismiss={session.dismissGraceNotice}
             />
           ) : noticeOpen && decision.kind === 'needs-grace-notice' && subscription ? (
@@ -309,7 +322,7 @@ export default function LiveClassScreen() {
               joining={joining}
               onJoinAnyway={() => {
                 setNoticeOpen(false);
-                void session.join({ graceAcknowledged: true });
+                performJoin({ graceAcknowledged: true });
               }}
               onDismiss={() => setNoticeOpen(false)}
             />

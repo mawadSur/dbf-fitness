@@ -61,6 +61,13 @@
         }
       ],
       "@sentry/react-native"
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "acb60519-34ed-4281-aa4f-55751ce4f3b9"
+      }
+    },
+    "owner": "kjjungle0"
   }
 }

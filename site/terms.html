@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms of Service — DBF Fitness</title>
+<meta name="description" content="DBF Fitness — Terms of Service">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="topbar">
+  <a class="brand" href="/">DBF Fitness</a>
+  <nav class="topnav"><a href="/">Download</a><a href="/privacy.html">Privacy</a><a href="/terms.html" aria-current="page">Terms</a><a href="/support.html">Support</a></nav>
+</div>
+<main class="page">
+<h1>DBF Fitness — Terms of Service and End User Licence Agreement (DRAFT)</h1>
+<blockquote>
+<p><strong>STATUS: FIRST DRAFT — NOT LEGAL ADVICE.</strong> Fill every <code>{{PLACEHOLDER}}</code> / <code>TODO_OWNER:</code> and have</p>
+<p>a lawyer in <code>{{GOVERNING_LAW}}</code> review it before publishing at <code>{{TERMS_URL}}</code>.</p>
+<p></p>
+<p><strong>Why this document matters for the stores.</strong> Apple App Review Guideline 1.2 requires apps with</p>
+<p>user-generated content to include "a method for filtering objectionable material from being posted</p>
+<p>to the app", "a mechanism to report offensive content and timely responses to concerns", "the</p>
+<p>ability to block abusive users from the service" and "published contact information so users can</p>
+<p>easily reach you" (<a href="https://developer.apple.com/app-store/review/guidelines/">https://developer.apple.com/app-store/review/guidelines/</a> — quoted verbatim,</p>
+<p>re-verified 2026-09-21, re-verify at submission). The guideline text does <strong>not</strong> itself use the</p>
+<p>words "zero tolerance" or mandate a EULA — that is App Review's standard ask when it rejects a UGC</p>
+<p>app under 1.2, so section 4 below carries a zero-tolerance clause anyway. Google Play's</p>
+<p>User Generated Content policy requires "terms of use and/or user policy" that users accept, an</p>
+<p>in-app reporting and blocking system, and a moderation process</p>
+<p>(<a href="https://support.google.com/googleplay/android-developer/answer/9876937">https://support.google.com/googleplay/android-developer/answer/9876937</a> — re-verify at submission).</p>
+<p>Sections 4–7 below are written to satisfy both.</p>
+<p></p>
+<p><strong>Engineering note on §10 (not part of the published text).</strong> An earlier draft carried a</p>
+<p><code>TODO_OWNER</code> *inside* §10 describing a "Renew now" button that opened</p>
+<p><code>EXPO_PUBLIC_BILLING_URL</code>. That note has been removed from the body — §10 is destined for the</p>
+<p>public <code>{{TERMS_URL}}</code> and a developer TODO naming an env var and a source file does not belong</p>
+<p>in a published legal document. It was also out of date. The current state, on branch</p>
+<p><code>store/l1b</code>:</p>
+<p>- The external billing link is governed by <code>billingLinkAllowed()</code></p>
+<p>  (<code>EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK</code>), which <strong>defaults to false</strong>, and</p>
+<p>  <code>EXPO_PUBLIC_BILLING_URL</code> has been removed from the preview and production profiles in</p>
+<p>  <code>eas.json</code>. With the flag off the subscription surfaces show the neutral <code>MANAGED_BY_DBF</code></p>
+<p>  copy — *"Your membership is managed by DBF. Contact your coach or DBF to renew."*</p>
+<p>  (<code>src/components/subscription/billing.ts</code>) — with no purchase call to action. §10's wording</p>
+<p>  matches that copy.</p>
+<p>- <strong>Known gap, must be closed or accepted before submission:</strong> the flag governs only</p>
+<p>  <code>src/components/subscription/**</code>. <code>src/features/liveClasses/billing.ts</code>,</p>
+<p>  <code>src/components/live/SubscriptionBlockedPanel.tsx</code>, <code>src/components/live/GraceNotice.tsx</code> and</p>
+<p>  <code>src/components/coaching/SubscriptionCard.tsx</code> still read <code>EXPO_PUBLIC_BILLING_URL</code> directly</p>
+<p>  and would render "Subscribe" / "Renew now" external-link CTAs if that variable were ever set.</p>
+<p>  Today it is set nowhere, which is the only reason the build is compliant. See</p>
+<p>  <code>docs/store/app-store-connect.md</code> §2 (Payments).</p>
+</blockquote>
+<p><strong>Effective date:</strong> <code>{{EFFECTIVE_DATE}}</code> <strong>Provider:</strong> <code>{{LEGAL_ENTITY}}</code>, <code>{{REGISTERED_ADDRESS}}</code> ("DBF", "we", "us") <strong>App:</strong> DBF Fitness (<code>com.dbffitness.app</code>) <strong>Contact:</strong> <a href="mailto:support@dbf-fitness.com">support@dbf-fitness.com</a></p>
+<hr>
+<h2>1. Agreement</h2>
+<p>By creating an account or using DBF Fitness you agree to these Terms and to our Privacy Policy at <code>{{PRIVACY_POLICY_URL}}</code>. If you do not agree, do not use the app.</p>
+<p>These Terms are between you and <code>{{LEGAL_ENTITY}}</code> only. <strong>Apple Inc. and Google LLC are not parties to this agreement and are not responsible for the app or its content.</strong> Apple and Google are third-party beneficiaries of these Terms and may enforce them against you. To the extent these Terms conflict with the Apple Media Services Terms of Use or the Google Play Terms of Service, the platform terms govern for that platform.</p>
+<h2>2. Who may use DBF Fitness</h2>
+<ul>
+<li>You must be at least 16 years old. (Same number as the Privacy Policy §9,</li>
+</ul>
+<p>  the App Store age rating and Play's target-audience declaration.)</p>
+<ul>
+<li>DBF Fitness is a <strong>private app for DBF members and staff</strong>. You need an account, and members are</li>
+</ul>
+<p>  connected to a DBF coach.</p>
+<ul>
+<li>You are responsible for your account credentials and for everything done under your account. Tell</li>
+</ul>
+<p>  us at <a href="mailto:support@dbf-fitness.com">support@dbf-fitness.com</a> immediately if you think someone else has access.</p>
+<h2>3. Your licence</h2>
+<p>We grant you a personal, non-exclusive, non-transferable, revocable licence to use DBF Fitness on devices you own or control, for your own non-commercial use as a DBF member or as DBF staff. You may not copy, resell, sublicense, reverse-engineer, or use the app to build a competing service, and you may not use automated means to scrape or bulk-download content.</p>
+<hr>
+<h2>4. Acceptable use and prohibited content — ZERO TOLERANCE</h2>
+<p>DBF Fitness contains user-generated content: your name and activity are visible to your coach and to your group, you appear on camera and microphone in live classes, and you can type free text in reports. <strong>We have zero tolerance for objectionable content and abusive behaviour.</strong></p>
+<p>You must not, in any part of the app — including live video and audio, your display name, group chat/roster presence and report text:</p>
+<ul>
+<li>harass, bully, threaten, stalk or intimidate anyone;</li>
+<li>post or transmit hateful content, or attack anyone because of race, ethnicity, national origin,</li>
+</ul>
+<p>  religion, disability, age, sex, gender identity or sexual orientation;</p>
+<ul>
+<li>post or transmit sexual content, nudity, or sexually suggestive behaviour; expose yourself on</li>
+</ul>
+<p>  camera; or make sexual advances towards another user;</p>
+<ul>
+<li>post or transmit violent, graphic, or self-harm content, or content that encourages any of these;</li>
+<li>impersonate another person, a coach, or DBF;</li>
+<li>share content you do not have the right to share, or infringe anyone's intellectual property;</li>
+<li>record, screenshot, re-stream or redistribute a live class or another member's image, voice or</li>
+</ul>
+<p>  personal information without their consent and DBF's permission;</p>
+<ul>
+<li>share medical claims, sell products or services, or promote another business;</li>
+<li>upload malware, attempt to break the app's security, probe our systems, or access another member's</li>
+</ul>
+<p>  data;</p>
+<ul>
+<li>use the app for anything illegal.</li>
+</ul>
+<p>Coaches additionally must not upload a recording of a class without having told the participants that the class is being recorded (see 8).</p>
+<h2>5. Reporting, blocking and how we respond</h2>
+<ul>
+<li><strong>Report</strong> — every member list entry has a <strong>Report</strong> action. Tell us who and why; the report goes</li>
+</ul>
+<p>  straight to DBF staff.</p>
+<ul>
+<li><strong>Block</strong> — every member list entry has a <strong>Block</strong> action. A blocked user disappears from your</li>
+</ul>
+<p>  roster and you disappear from theirs. Blocking is yours to control and does not need our approval.</p>
+<ul>
+<li><strong>Email</strong> — you can always email <a href="mailto:support@dbf-fitness.com">support@dbf-fitness.com</a>.</li>
+</ul>
+<p><strong>Our commitment: we review every report and act on objectionable content and abusive users within 24 hours of the report being filed.</strong> Acting may mean removing content, warning the user, removing them from a group or live class, suspending them, or terminating their account and ejecting them from the service. We may act without notice where someone is at risk.</p>
+<p>If you are in danger, contact your local emergency services first.</p>
+<h2>6. Moderation and removal</h2>
+<p>We may review, remove or restrict any content or account that breaks these Terms, and we may keep a record of a report and the action taken for safety and legal reasons even after an account is deleted. We are not obliged to pre-screen content, and we make no promise that everything you see has been reviewed.</p>
+<h2>7. Suspension and termination</h2>
+<p>We may suspend or terminate your access immediately if you break these Terms, if your membership ends, or if we must do so by law. You may stop using the app at any time and delete your account in the app (see 11). Sections 6, 9, 12, 13, 14, 15 and 16 survive termination.</p>
+<hr>
+<h2>8. Live classes — conduct and consent</h2>
+<ul>
+<li>Live classes are audio/video sessions with your coach and other members. **Assume other people can</li>
+</ul>
+<p>  see and hear you** whenever your camera or microphone is on. You can leave a class at any time,   and you can deny camera/microphone permission and still use the rest of the app.</p>
+<ul>
+<li>Be dressed appropriately and in an appropriate setting. Anything in 4 applies on camera.</li>
+<li><strong>Recording:</strong> DBF does not record classes automatically. A coach may upload a recording of a class</li>
+</ul>
+<p>  so that class notes can be produced from it. A coach must tell participants <strong>before</strong> recording.   If you do not want to be recorded, tell your coach before the class; you may be asked to keep your   camera and microphone off for that class.</p>
+<ul>
+<li>Recordings are transcribed by an automated speech-to-text service and turned into draft notes by an</li>
+</ul>
+<p>  AI service; a coach reviews and edits the notes before they are published. See the Privacy Policy   section 3.5.</p>
+<ul>
+<li><strong>You may not record, screenshot or re-stream a class.</strong></li>
+</ul>
+<h2>9. Health and fitness disclaimer — read this</h2>
+<p><strong>DBF Fitness is not a medical service. Nothing in the app is medical advice, diagnosis or treatment, and no coach is acting as your doctor.</strong></p>
+<ul>
+<li>Consult a qualified healthcare professional before starting or changing any exercise or nutrition</li>
+</ul>
+<p>  programme, especially if you are pregnant, have an injury, a heart condition, or any other medical   condition.</p>
+<ul>
+<li>Exercise carries a risk of injury. You take part at your own risk, you are responsible for judging</li>
+</ul>
+<p>  what is safe for you, and you must stop immediately and seek medical help if you feel unwell.</p>
+<ul>
+<li>Nutrition guidance in the app is general and is not a prescribed diet.</li>
+<li>In an emergency, call your local emergency number. The app is not for emergencies.</li>
+</ul>
+<h2>10. Membership and payments</h2>
+<ul>
+<li><strong>Memberships are arranged and paid directly with DBF, outside the app.</strong> The app does not sell</li>
+</ul>
+<p>  anything, does not take payment, and does not store payment details. It only reflects whether your   membership is currently active.</p>
+<ul>
+<li>Live classes require an active membership. If your payment is late you keep access for a **10-day</li>
+</ul>
+<p>  grace period** and the app reminds you when you join a class. After the grace period, live classes   are locked until your membership is brought up to date. Coaches and admins always have access.</p>
+<ul>
+<li>Prices, billing cycles, refunds, cancellations and any disputes about payment are handled under</li>
+</ul>
+<p>  your DBF membership agreement with <code>{{LEGAL_ENTITY}}</code> — <code>TODO_OWNER: link or attach the membership   agreement/refund policy</code>, not these Terms.</p>
+<ul>
+<li>The app itself will not send you to a payment page. Where your membership needs renewing, the app</li>
+</ul>
+<p>  says so and points you at DBF: *"Your membership is managed by DBF. Contact your coach or DBF to   renew."*</p>
+<h2>11. Your account and deletion</h2>
+<p>You may delete your account at any time: <strong>Profile → Delete account</strong>, type <code>DELETE</code>, confirm with your password. This permanently deletes your account and your personal records — see Privacy Policy section 8 for exactly what is and is not removed. Deletion is immediate and cannot be undone. Deleting your app account does not by itself cancel a DBF membership arranged outside the app; contact DBF for that.</p>
+<h2>12. Our content and yours</h2>
+<ul>
+<li>DBF and its licensors own the app, the plans, the exercises and the class notes. You get a licence</li>
+</ul>
+<p>  to use them (section 3), not ownership.</p>
+<ul>
+<li>You keep ownership of the content you create. You grant DBF a worldwide, non-exclusive, royalty-free</li>
+</ul>
+<p>  licence to host, store, reproduce and display that content <strong>for the purpose of operating the app   and delivering coaching to you and your group</strong>, and to keep records required for safety and law.   This licence ends when your content is deleted, except for copies in backups and records we must   keep.</p>
+<ul>
+<li>If a coach records a class you are in, you grant DBF the licence above for your appearance and</li>
+</ul>
+<p>  voice in that recording, its transcript and the class notes made from it, for the same purposes.</p>
+<h2>13. Availability, changes and third-party services</h2>
+<p>We may change, suspend or discontinue features. We do not promise the app will be uninterrupted or error-free. The app depends on third-party services (hosting, real-time video, speech-to-text, AI drafting, push delivery) and on your device, network and operating system.</p>
+<h2>14. Disclaimers and limitation of liability</h2>
+<p>To the fullest extent permitted by law:</p>
+<ul>
+<li>The app is provided <strong>"as is" and "as available"</strong>, without warranties of any kind, express or</li>
+</ul>
+<p>  implied, including merchantability, fitness for a particular purpose and non-infringement.</p>
+<ul>
+<li>DBF is not liable for indirect, incidental, special, consequential, exemplary or punitive damages,</li>
+</ul>
+<p>  or for lost profits, data or goodwill.</p>
+<ul>
+<li>DBF's total liability for any claim relating to the app is limited to the greater of</li>
+</ul>
+<p>  <code>{{LIABILITY_CAP}}</code> or the amount you paid DBF for membership in the <code>{{LIABILITY_WINDOW}}</code> months   before the claim.</p>
+<ul>
+<li>Nothing in these Terms excludes liability that cannot be excluded by law, including for death or</li>
+</ul>
+<p>  personal injury caused by negligence or for fraud. Some jurisdictions do not allow some of these   exclusions, so they may not apply to you.</p>
+<p><code>TODO_OWNER:</code> a lawyer must set <code>{{LIABILITY_CAP}}</code>, <code>{{LIABILITY_WINDOW}}</code>, and check whether a consumer-law carve-out is needed in <code>{{GOVERNING_LAW}}</code>.</p>
+<h2>15. Indemnity</h2>
+<p>You agree to indemnify <code>{{LEGAL_ENTITY}}</code> against claims, damages and costs arising from your content, your use of the app, or your breach of these Terms — except where the law does not allow it.</p>
+<h2>16. Governing law and disputes</h2>
+<p>These Terms are governed by the laws of <code>{{GOVERNING_LAW}}</code>, and disputes go to the courts of <code>{{COURTS_VENUE}}</code>. <code>TODO_OWNER:</code> decide whether you want arbitration and a class-action waiver (a US-specific choice a lawyer should make); if so it must be conspicuous and must be reflected here.</p>
+<h2>17. Changes to these Terms</h2>
+<p>We may update these Terms. We will change the effective date and, for material changes, tell you in the app or by email before they take effect. Continuing to use the app after that means you accept the new Terms.</p>
+<h2>18. Contact</h2>
+<p><code>{{LEGAL_ENTITY}}</code> — <code>{{REGISTERED_ADDRESS}}</code> — <a href="mailto:support@dbf-fitness.com">support@dbf-fitness.com</a> — <a href="https://dbf-fitness.com/">https://dbf-fitness.com/</a></p>
+<hr>
+<h2>Appendix — store requirement → clause, and where the app implements it</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Requirement</th><th>Clause here</th><th>Implemented in the app</th></tr></thead>
+<tbody>
+<tr><td>Apple 1.2: zero-tolerance policy for objectionable content/abusive users (App Review's standard ask, not literal guideline text)</td><td>4</td><td>—</td></tr>
+<tr><td>Apple 1.2: "a method for filtering objectionable material from being posted to the app"</td><td>4 (prohibited content), 6 (removal)</td><td><strong>A curated word-list filter on the sign-up display name</strong> (<code>src/features/moderation/contentFilter.ts</code> + <code>objectionableWords.ts</code>, wired at <code>app/(auth)/sign-up.tsx</code>), plus structural controls: private groups, known members, staff-only report text, coach-hosted classes. <strong>Not yet applied to the coach bio or the class title</strong> — see <code>docs/store/app-store-connect.md</code> §6a</td></tr>
+<tr><td>Apple 1.2 / Play UGC: mechanism to report offensive content</td><td>5</td><td>Report action on the community roster <strong>and in the live class</strong> (<code>src/features/community/*</code>, <code>src/features/moderation/ParticipantModeration.tsx</code>, <code>moderation_reports</code> table)</td></tr>
+<tr><td>Apple 1.2 / Play UGC: ability to block abusive users</td><td>5</td><td>Block action on the community roster <strong>and in the live class</strong> (<code>user_blocks</code> table, <code>20260919130000_community_blocks_and_roster.sql</code>)</td></tr>
+<tr><td>Apple 1.2: timely responses to concerns</td><td>5 (24 hours)</td><td>staff review queue — <strong>UNVERIFIED as a process</strong>: the owner must actually staff it</td></tr>
+<tr><td>Apple 1.2 / Play: published contact information</td><td>18, support page</td><td><code>docs/legal/support-page.md</code>, and in-app on Profile → <strong>Legal &amp; support</strong> (<code>src/components/account/LegalSection.tsx</code>)</td></tr>
+<tr><td>Play UGC: users accept terms before creating/uploading content</td><td>1</td><td><strong>Done.</strong> Required checkbox with tappable Terms and Privacy links on sign-up; the submit button stays disabled until it is ticked (<code>src/components/legal/TermsCheckbox.tsx</code>, <code>app/(auth)/sign-up.tsx</code>). The acceptance is recorded in <code>terms_acceptances</code> via <code>accept_terms(TERMS_VERSION)</code>, and <code>TermsGate</code> (<code>src/features/legal/TermsGate.tsx</code>) re-prompts existing accounts on every version bump</td></tr>
+<tr><td>Apple 5.1.1(v): in-app account deletion</td><td>11</td><td>Profile → Delete account (<code>supabase/functions/delete-account/</code>)</td></tr>
+<tr><td>Live-class consent and recording rules</td><td>8</td><td>recordings are coach-initiated uploads (<code>recordings</code> table, <code>transcribe-recording</code> function)</td></tr>
+<tr><td>Payments outside the app, no purchase steering</td><td>10</td><td><code>subscriptions</code> holds status only. The external billing link is behind <code>billingLinkAllowed()</code> (<code>EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK</code>, <strong>default false</strong>) and <code>EXPO_PUBLIC_BILLING_URL</code> is absent from <code>eas.json</code>, so the app shows the neutral <code>MANAGED_BY_DBF</code> copy. <strong>Residual risk:</strong> four legacy surfaces read <code>EXPO_PUBLIC_BILLING_URL</code> without the flag — see the engineering note at the top of this document</td></tr>
+<tr><td>Health disclaimer (Apple 1.4.1 / Play Health apps policy)</td><td>9</td><td>—</td></tr>
+</tbody></table></div>
+</main>
+<footer class="site-footer">
+  <a href="/privacy.html">Privacy Policy</a>
+  <a href="/terms.html">Terms of Service</a>
+  <a href="/support.html">Support</a>
+  <div style="margin-top:10px;">© 2026 DBF Fitness. Contact: <a href="mailto:support@dbf-fitness.com">support@dbf-fitness.com</a></div>
+</footer>
+</body>
+</html>

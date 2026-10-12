@@ -248,8 +248,9 @@ export default function GalleryScreen() {
             ))}
           </Row>
           <Text role="bodySm" tone="muted">
-            Hero — a known drawing and a fallback.
+            Hero — a photographed sequence, a known drawing and a fallback.
           </Text>
+          <ExercisePictogram name="Bodyweight squat" variant="hero" />
           <ExercisePictogram name="Push-up" variant="hero" />
           <ExercisePictogram name="Sled push" variant="hero" />
         </Section>

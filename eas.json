@@ -19,15 +19,14 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://REPLACE_STAGING_REF.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "REPLACE_WITH_STAGING_ANON_KEY",
-        "EXPO_PUBLIC_AGORA_APP_ID": "REPLACE_WITH_AGORA_APP_ID",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://bdkovanpnqxryjdtlcld.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJka292YW5wbnF4cnlqZHRsY2xkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEyNzAxOTQsImV4cCI6MjEwNjg0NjE5NH0.W-kfxBvCbTvWsiH5CkWCYjbpjqKfPbsNvtM9ZjrQLZk",
         "EXPO_PUBLIC_REAL_PUSH": "true",
-        "EXPO_PUBLIC_EAS_PROJECT_ID": "REPLACE_WITH_EAS_PROJECT_ID",
-        "EXPO_PUBLIC_PRIVACY_URL": "https://REPLACE_WITH_PRIVACY_URL",
-        "EXPO_PUBLIC_TERMS_URL": "https://REPLACE_WITH_TERMS_URL",
-        "EXPO_PUBLIC_SUPPORT_URL": "https://REPLACE_WITH_SUPPORT_URL",
-        "EXPO_PUBLIC_SUPPORT_EMAIL": "REPLACE_WITH_SUPPORT_EMAIL"
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "acb60519-34ed-4281-aa4f-55751ce4f3b9",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://site-taupe-nine-55.vercel.app/privacy.html",
+        "EXPO_PUBLIC_TERMS_URL": "https://site-taupe-nine-55.vercel.app/terms.html",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://site-taupe-nine-55.vercel.app/support.html",
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "support@dbf-fitness.com"
       }
     },
     "production": {

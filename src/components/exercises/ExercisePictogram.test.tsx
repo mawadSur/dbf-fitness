@@ -20,6 +20,13 @@ import {
   THUMB_SIZE,
 } from './ExercisePictogram';
 
+// This suite pins the VECTOR fallback for every key, so the photo registry is
+// emptied here; the photographed path is covered in ExercisePictogram.photo.test.tsx.
+jest.mock('../../features/exercises/photos', () => ({
+  exercisePhotos: {},
+  getExercisePhotos: () => undefined,
+}));
+
 describe('ExercisePictogram — hero', () => {
   it('names the drawing for a screen reader with the full alt sentence', async () => {
     await renderInTheme(<ExercisePictogram name="Push-Ups" variant="hero" />);

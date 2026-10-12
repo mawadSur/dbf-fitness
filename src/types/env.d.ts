@@ -11,5 +11,7 @@ declare namespace NodeJS {
     EXPO_PUBLIC_BILLING_URL?: string;
     /** Server-side only (Edge Function secret) — never read from client code. */
     DEEPGRAM_API_KEY?: string;
+    /** When set, the live-class Join button opens this URL instead of starting an Agora call. */
+    EXPO_PUBLIC_LIVE_CLASS_EXTERNAL_URL?: string;
   }
 }
