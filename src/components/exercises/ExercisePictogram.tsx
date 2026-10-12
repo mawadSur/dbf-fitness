@@ -25,6 +25,12 @@ export const HERO_MAX_WIDTH = 640;
 const FRAME_GAP = 4;
 /** The smallest a hero frame is allowed to get before it stops being readable. */
 export const HERO_FRAME_MIN_SIZE = 56;
+/**
+ * The largest a hero frame may get. A one-frame exercise fills the whole column,
+ * which on an iPad is a ~560pt square photo that pushes the cues below the fold;
+ * capped, it stays the size a large phone shows and sits centred in the panel.
+ */
+export const HERO_FRAME_MAX_SIZE = 320;
 
 export type ExercisePictogramProps = {
   /** A stored pictogram key; ignored when it is not one the registry knows. */
@@ -193,7 +199,12 @@ export function ExercisePictogram({ imageKey, name, variant, style, testID }: Ex
             <View style={{ flex: 1, alignItems: 'center' }}>
               <View
                 testID={`exercise-pictogram-cell-${index}`}
-                style={{ width: '100%', aspectRatio: 1, minWidth: HERO_FRAME_MIN_SIZE }}
+                style={{
+                  width: '100%',
+                  aspectRatio: 1,
+                  minWidth: HERO_FRAME_MIN_SIZE,
+                  maxWidth: HERO_FRAME_MAX_SIZE,
+                }}
               >
                 {photos?.[index] ? (
                   <Image

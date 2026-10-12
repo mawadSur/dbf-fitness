@@ -2,7 +2,7 @@ import { PixelRatio, useWindowDimensions, View } from 'react-native';
 
 import { controlBarRows } from '../../features/liveClasses/controlBarLayout';
 import { useOptionalTheme } from '../../theme/ThemeProvider';
-import { FixedFooter, screenGutter } from '../ui';
+import { FixedFooter, footerColumnWidth } from '../ui';
 import { CallControlButton } from './CallControlButton';
 
 type Props = {
@@ -32,7 +32,8 @@ type Props = {
 export function CallControlsBar({ muted, cameraOff, onToggleMute, onToggleCamera, onLeave }: Props) {
   const { tokens } = useOptionalTheme();
   const { width } = useWindowDimensions();
-  const rows = controlBarRows(PixelRatio.getFontScale(), width - screenGutter(width) * 2);
+  // The footer row is capped at 640 on a tablet, so the fit is measured against that, not the window.
+  const rows = controlBarRows(PixelRatio.getFontScale(), footerColumnWidth(width));
 
   const grow = { flex: 1 };
   // 1 row: everything abreast. 2 rows: toggles abreast, Leave below.

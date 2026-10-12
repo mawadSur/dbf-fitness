@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { act } from 'react';
-import { AppState, Linking, type AppStateStatus } from 'react-native';
+import { AppState, Dimensions, Linking, StyleSheet, type AppStateStatus } from 'react-native';
 
 import SubscribeScreen from '../../../app/subscribe';
 import { TERMS_URL } from '../../config/legal';
@@ -12,6 +12,7 @@ import { createMockPurchasesService } from '../../services/purchases/mockPurchas
 import type { PaywallOffering, PurchasesService } from '../../services/purchases/types';
 import { supabase } from '../../services/supabase/client';
 import { ThemeProvider } from '../../theme/ThemeProvider';
+import { CONTENT_MAX_WIDTH } from '../ui/layout';
 import { Paywall } from './Paywall';
 
 const mockRouter = { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) };
@@ -449,5 +450,21 @@ describe('paywall — who sees it', () => {
   it('the /subscribe route renders the paywall (unavailable in Jest: no RevenueCat key)', async () => {
     await renderScreen(<SubscribeScreen />);
     expect(await screen.findByTestId('paywall-unavailable')).toBeTruthy();
+  });
+});
+
+describe('paywall — iPad', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it.each([820, 1024])('keeps the plans and disclosures in a centred 640 column at %ipt', async (width) => {
+    jest.spyOn(Dimensions, 'get').mockReturnValue({ width, height: 1366, scale: 2, fontScale: 1 });
+    await renderScreen(<Paywall service={storeService()} />);
+    expect(await screen.findByText('$9.99 / month')).toBeTruthy();
+    const column = StyleSheet.flatten(screen.getByTestId('paywall-scroll').props.contentContainerStyle);
+    expect(column.maxWidth).toBe(CONTENT_MAX_WIDTH);
+    expect(column.alignSelf).toBe('center');
+    expect(column.paddingHorizontal).toBe(24);
+    // The page background stays full-bleed.
+    expect(StyleSheet.flatten(screen.getByTestId('paywall').props.style).maxWidth).toBeUndefined();
   });
 });

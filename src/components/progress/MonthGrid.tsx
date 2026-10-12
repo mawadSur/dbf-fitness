@@ -3,7 +3,7 @@ import { Platform, useWindowDimensions, View, type LayoutChangeEvent } from 'rea
 
 import { useOptionalTheme } from '../../theme/ThemeProvider';
 import { Icon } from '../ui/Icon';
-import { CONTENT_MAX_WIDTH, hitSlopFor, minTouchTarget, screenGutter } from '../ui/layout';
+import { contentColumnWidth, hitSlopFor, minTouchTarget } from '../ui/layout';
 import { PressableBase } from '../ui/PressableBase';
 import { Text } from '../ui/Typography';
 import { DayCellButton } from './DayCellButton';
@@ -106,7 +106,7 @@ export function MonthGrid({
   // column, minus its gutter) is what the first frame uses so nothing is ever
   // drawn uncapped; `onLayout` replaces it with the real width for any host
   // that is not the standard screen shell (the gallery, a split view).
-  const estimatedWidth = Math.min(width, CONTENT_MAX_WIDTH) - screenGutter(width) * 2;
+  const estimatedWidth = contentColumnWidth(width);
   const rowWidth = measuredWidth ?? estimatedWidth;
   const maxFontScale = dayNumberMaxFontScale(rowWidth / 7);
 

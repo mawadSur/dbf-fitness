@@ -44,6 +44,31 @@ export function screenGutter(width: number): number {
 export const CONTENT_MAX_WIDTH = layout.maxContentWidth;
 
 /**
+ * Width a child of `ScreenShell` actually gets.
+ *
+ * The shell's column is `maxWidth: 640` WITH its gutter as padding inside it
+ * (Yoga boxes are border-box), so on an iPad (820 or 1024pt) a child is
+ * 640 − 2×24 = 592pt wide, not 640. Anything sized from the window — the
+ * live-class video grid, the month grid — must use this rather than the raw
+ * window width, or it lays out for a row that does not exist and wraps.
+ */
+export function contentColumnWidth(windowWidth: number, padded: boolean = true): number {
+  if (!Number.isFinite(windowWidth) || windowWidth <= 0) return 0;
+  const gutter = padded ? screenGutter(windowWidth) : 0;
+  return Math.max(0, Math.min(windowWidth, CONTENT_MAX_WIDTH) - gutter * 2);
+}
+
+/**
+ * Width inside a `FixedFooter`. The footer pays its gutter OUTSIDE its 640
+ * column (its background is full-bleed), so a tablet footer row is the full
+ * 640 while a phone's is the window minus both gutters.
+ */
+export function footerColumnWidth(windowWidth: number): number {
+  if (!Number.isFinite(windowWidth) || windowWidth <= 0) return 0;
+  return Math.max(0, Math.min(windowWidth - screenGutter(windowWidth) * 2, CONTENT_MAX_WIDTH));
+}
+
+/**
  * The bottom padding of a footer / scroll container.
  *
  * Inside the tab shell the tab bar already consumes the gesture-bar inset, so

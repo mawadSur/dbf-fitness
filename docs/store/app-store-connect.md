@@ -23,9 +23,9 @@
 - Publisher / seller: DBFfitness LLC (`{{LEGAL_ENTITY}}` in the legal docs), company Apple
   Developer Program team `{{APPLE_TEAM_ID}}`
 - Primary language: **English (U.S.)**, English only
-- Platform: **iPhone and iPad** (owner decision 2026-10-12: iPad supported). [VERIFY]
-  `app.json` → `ios.supportsTablet` is `true` before the first build (it is still `false` on
-  `release/v2`), and capture iPad screenshots (§7) — see §0.4
+- Platform: **iPhone and iPad** (owner decision 2026-10-12: iPad supported). `app.json` →
+  `ios.supportsTablet: true` and `ios.requireFullScreen: true` on `release/v2`; iPad screenshots
+  are **required** (§7) — see §0.4
 
 ---
 
@@ -60,10 +60,23 @@ price to **Free** on the day 2.0.0 is released (not before — it would make 1.1
 
 ### 0.4 [VERIFY] Device families — you cannot drop iPad in an update
 
-Apple rejects an update that removes a device family the previous version supported. Check the 1.1.0
-build's device family (App Store Connect → the build → **Supported devices**, or the listing's
-"Compatibility"). **If 1.1.0 supports iPad, `ios.supportsTablet` must be `true` for 2.0.0** and iPad
-screenshots become mandatory (§7). `TODO_OWNER / build team:` record the answer here.
+Apple rejects an update that removes a device family the previous version supported. **Checked
+2026-10-12:** the live 1.1.0 listing (bundle `dev.DBFFitness`, App Store id 6754617123) lists
+"iPad — Requires iPadOS 15.1 or later", so 2.0.0 keeps iPad:
+
+- `app.json` → `ios.supportsTablet: true` (UIDeviceFamily iPhone + iPad).
+- `app.json` → `ios.requireFullScreen: true`, which the Expo iOS config plugin writes as
+  **`UIRequiresFullScreen = YES`**. The app is portrait-only (`expo.orientation: "portrait"`), and
+  an iPad app that allows multitasking (Split View / Slide Over) must declare all four iPad
+  orientations or the upload fails with ITMS-90474. Full-screen opts out of multitasking, so the
+  iPad build stays portrait-only. Do not remove it without first making every screen work in
+  landscape and in a split window.
+- Layouts: every screen's readable column is capped at a centred 640pt (`ScreenShell`,
+  `FixedFooter`), backgrounds stay full-bleed, and window-derived sizes (live-class video grid,
+  call controls, exercise hero, month grid) are measured against that column.
+- Check: `npx expo config --type introspect | grep -i -E "tablet|fullscreen"` shows
+  `supportsTablet: true`, `requireFullScreen: true` and `UIRequiresFullScreen: true`.
+- iPad screenshots are **mandatory** (§7).
 
 ### 0.5 Existing $19.99 buyers — DECIDED 2026-10-12: one month free via Apple Offer Codes
 
@@ -504,10 +517,13 @@ Published contact information so users can easily reach you". The guideline does
 
 Apple's requirement (https://developer.apple.com/help/app-store-connect/reference/screenshot-specifications/
 — re-verify): 1–10 per display size, `.png`/`.jpg`, no alpha; **6.9" required** (`1320 x 2868`,
-`1290 x 2796` or `1260 x 2736` portrait); 6.5" only if 6.9" is missing. iPad sizes only if §0.4
-says iPad stays supported.
+`1290 x 2796` or `1260 x 2736` portrait); 6.5" only if 6.9" is missing. **iPad is supported (§0.4),
+so 13-inch iPad screenshots are REQUIRED too: `2064 x 2752` portrait** (`2048 x 2732` is also
+accepted); the 11-inch and smaller iPad sizes scale down from them.
 
-**Replace every legacy screenshot.** Plan: 6 portrait screenshots at **1290 x 2796**.
+**Replace every legacy screenshot.** Plan: 6 portrait iPhone screenshots at **1290 x 2796**, and
+the same 6 screens as portrait iPad screenshots at **2064 x 2752** (iPad Pro 13-inch (M4)
+simulator, portrait — the app is full-screen portrait on iPad, so there is no landscape set).
 
 | # | Screen | Caption |
 |---|---|---|
@@ -558,7 +574,7 @@ No pricing claims in screenshots, no "#1", real UI only, same order as Play. QA 
 
 | Risk | Mitigation |
 |---|---|
-| Update removes iPad support | §0.4 check before the first upload |
+| Update removes iPad support | §0.4: done — `supportsTablet` + `requireFullScreen` are set; upload iPad screenshots (§7) |
 | Legacy buyers complain or Review asks about them | §0.5: one month free via Offer Codes, said in What's New and the review notes |
 | 3.1.2 paywall rejected | §2d checklist on the TestFlight build |
 | Purchase succeeds but access is not granted | webhook secret mismatch or wrong URL — RevenueCat "Send test event" in §2c.7; Supabase function logs |

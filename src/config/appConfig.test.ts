@@ -33,6 +33,19 @@ describe('store identity (app.json)', () => {
     expect(appJson.expo.version).toBe('2.0.0');
   });
 
+  it('keeps iPad support, full-screen, so the update does not drop a device family', () => {
+    // The live 1.x listing (App Store id 6754617123) runs on iPad, and App Store Connect
+    // rejects an update that removes a device family. The app is portrait-only, and iPad
+    // multitasking (Split View / Slide Over) would demand all four orientations, so the
+    // iPad build opts out of it with UIRequiresFullScreen.
+    expect(appJson.expo.ios.supportsTablet).toBe(true);
+    expect(appJson.expo.ios.requireFullScreen).toBe(true);
+    expect(appJson.expo.orientation).toBe('portrait');
+    const resolved = resolveAppConfig(appJson.expo, SENTRY_ENV);
+    expect(resolved.ios.supportsTablet).toBe(true);
+    expect(resolved.ios.requireFullScreen).toBe(true);
+  });
+
   it('keeps the EAS owner and project', () => {
     expect(appJson.expo.owner).toBe('kjjungle0');
     expect(appJson.expo.extra.eas.projectId).toBe('acb60519-34ed-4281-aa4f-55751ce4f3b9');

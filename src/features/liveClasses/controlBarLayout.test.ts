@@ -5,6 +5,7 @@ import {
   shouldStackControls,
   STACK_FONT_SCALE,
 } from './controlBarLayout';
+import { footerColumnWidth } from '../../components/ui';
 
 /** Footer inner width = screen width minus the 16pt gutter on each side. */
 const inner = (screenWidth: number) => screenWidth - 32;
@@ -17,6 +18,17 @@ describe('controlBarRows', () => {
     expect(controlBarRows(1, inner(390))).toBe(1);
     expect(controlBarRows(1, inner(412))).toBe(1);
     expect(controlBarRows(1, inner(1280))).toBe(1);
+  });
+
+  it('keeps one row on an iPad, whose footer row is capped at the 640 column', () => {
+    // 820 and 1024pt iPads: the FixedFooter pays its 24pt gutters outside a 640 column.
+    expect(footerColumnWidth(820)).toBe(640);
+    expect(footerColumnWidth(1024)).toBe(640);
+    expect(controlBarRows(1, footerColumnWidth(820))).toBe(1);
+    expect(controlBarRows(1, footerColumnWidth(1024))).toBe(1);
+    expect(controlBarRows(STACK_FONT_SCALE, footerColumnWidth(820))).toBe(1);
+    // Even at 200% text a 640pt row holds at least the two toggles abreast.
+    expect(controlBarRows(2, footerColumnWidth(1024))).toBeLessThanOrEqual(2);
   });
 
   it('measures the fit from the shipped glyph advances, not a guessed breakpoint', () => {

@@ -216,7 +216,8 @@ export default function LiveClassScreen() {
   const pushNotice = pushDisabledNotice();
 
   const localTile = session.tiles.find((tile) => tile.isLocal);
-  // The shell caps its column at 640 and pays the gutter, so the stage gets exactly that width.
+  // The shell caps its column at 640 and pays the gutter INSIDE it, so the stage gets 640 minus
+  // both gutters on a tablet (592pt on an iPad), and the window minus both gutters on a phone.
   const contentWidth = computeContentWidth(windowWidth, CONTENT_MAX_WIDTH, screenGutter(windowWidth));
 
   return (

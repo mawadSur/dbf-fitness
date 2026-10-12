@@ -9,7 +9,8 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "dev.DBFFitness",
-      "supportsTablet": false,
+      "supportsTablet": true,
+      "requireFullScreen": true,
       "userInterfaceStyle": "automatic",
       "infoPlist": {
         "NSCameraUsageDescription": "DBF Fitness uses your camera so your coach and group can see you during live classes.",

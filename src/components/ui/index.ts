@@ -91,6 +91,8 @@ export {
   titleLines,
   widestLabel,
   wrapLabel,
+  contentColumnWidth,
+  footerColumnWidth,
   type ButtonSize,
   type PressFeedback,
 } from './layout';
