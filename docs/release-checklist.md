@@ -1,63 +1,119 @@
-# Release checklist (human-owned)
+# Release checklist (human-owned) — DBF Fitness 2.0.0
 
-Everything here needs accounts or decisions the codebase cannot provision. Every real-vendor integration below is **UNVERIFIED**: never exercised with real keys.
+Everything here needs accounts, keys or decisions the codebase cannot provision. Updated
+2026-10-12 for the owner decisions: **replace the legacy DBFfitness LLC store apps** (iOS
+`dev.DBFFitness` / app id 6754617123, live 1.1.0; Android `com.dbffitness.app`) with 2.0.0,
+EAS owner `kjjungle0`, **RevenueCat in-app subscriptions**, production Supabase in a **new, separate
+account**, **Sentry kept**, legal placeholders deferred.
 
-## OPEN GAPS (block store submission or launch quality)
+**Every real-vendor integration below is UNVERIFIED**: none has been exercised with real keys —
+not Agora, Deepgram, Anthropic, RevenueCat, App Store / Play billing, Sentry, FCM/APNs or SMTP.
+Tests run against mocks and a local database only.
 
-| Gap | Why it matters |
-|---|---|
-| First-run coach onboarding | Not built; new sign-ups have `coach_id` null (coach-selection screen is in progress) |
-| Monitoring / crash reporting | Not set up (no Sentry/Crashlytics, no function alerting) |
-| Payment webhook | **Still not built.** Payments happen outside the app, so the backend path is now admin mark-paid: `public.admin_mark_paid` / `admin_cancel_subscription` / `admin_list_subscriptions` (migration `20260921130000`) write `public.subscriptions` + the append-only `public.subscription_events` ledger, admin-gated in-body. No provider webhook and **no admin UI screen** yet — an admin must call the RPC by hand |
-| Admin MFA (TOTP) | `[auth.mfa.totp]` enroll/verify are enabled in `supabase/config.toml`, but the admin RPCs demand `aal2` **only from an admin who already has a verified TOTP factor** (`public.admin_mfa_required()`); an admin with no factor still passes, so SQL-created admins cannot lock themselves out. Interim rule — decide before launch whether to make TOTP mandatory for admins |
-| Moderation queue | Backend **done** (migration `20260921131000`): admin-only queue, `admin_list_reports` / `review_report` / `remove_from_group`, append-only `public.moderation_actions` audit, and the accused can never read a report about themselves. Coaches are no longer moderators. **No moderation UI** — reports can be filed but only reviewed via RPC |
-| Push scheduling secrets | The two `pg_cron` jobs exist and run (`dbf-notification-drain`, `dbf-live-class-reminders`), but the drain tick is a **no-op until the two Vault secrets below are created** — it logs a NOTICE and sends nothing. The reminder tick needs no configuration and works as soon as the migration is applied |
+Step-by-step commands live in `docs/deploy/production.md`; store-console answers in
+`docs/store/app-store-connect.md` and `docs/store/google-play.md`.
 
-## Accounts and stores
+## Already done in code (no longer gaps)
 
-- [ ] Apple Developer Program + App Store Connect app record (bundle id must match `app.json`, owned by a later final pass)
-- [ ] Google Play Console app + service-account JSON for `eas submit` (`google-play-service-account.json` is already in `.gitignore` — just never commit the file itself)
-- [ ] Expo/EAS account, `eas init` project id, put it in `eas.json` and `EXPO_PUBLIC_EAS_PROJECT_ID`
-- [ ] APNs key uploaded to EAS; FCM (Firebase) credentials uploaded for Android push (UNVERIFIED)
-- [ ] Replace every `REPLACE_*` placeholder in `eas.json` (public values only)
+Coach selection / onboarding, Sentry crash reporting (`src/services/monitoring/sentry.ts`, no-op
+without a DSN), admin subscriptions UI (`app/admin/subscriptions.tsx`), admin moderation queue
+(`app/admin/moderation.tsx`), in-app account deletion, sign-up terms acceptance + `TermsGate`,
+objectionable-word filter on display name / coach bio / class title, push scheduling migration,
+release-build config gate (`src/config/ConfigGate.tsx`). RevenueCat client, paywall
+(`app/subscribe.tsx`) and the `revenuecat-webhook` function are in the RevenueCat lanes —
+**[VERIFY] merged** before building.
 
-## Supabase Cloud (UNVERIFIED)
+## 1. Owner decisions still open
 
-- [ ] Create project; `supabase link`, `supabase db push` (all migrations, not seed)
-- [ ] Run `select public.apply_realtime_presence_policies();` if `pg_policies` on `realtime.messages` is empty
-- [ ] Realtime: enable private-channel authorization; confirm the `realtime.messages` policies exist
-- [ ] Function secrets: `supabase secrets set AGORA_APP_ID AGORA_APP_CERTIFICATE DEEPGRAM_API_KEY ANTHROPIC_API_KEY` (service role/URL/anon are injected)
-- [ ] Deploy functions: `agora-rtc-token`, `transcribe-recording`, `live-class-reminder`, `notification-drain`
-- [ ] Auth settings: local `config.toml` has `enable_confirmations = false` and `minimum_password_length = 6`; decide hosted values (email confirmation on, stronger password rules), configure SMTP and redirect URLs
-- [ ] Backups / PITR; do not run seed data in production
-- [ ] **Push scheduling.** `20260921142000_notification_scheduling.sql` creates `pg_cron`/`pg_net` and schedules two every-minute jobs, idempotently (it unschedules by name first, so replaying migrations never duplicates them):
-  - `dbf-live-class-reminders` → `public.enqueue_live_class_reminders_tick()` — pure SQL, needs no configuration.
-  - `dbf-notification-drain` → `public.drain_notifications_tick()` — POSTs the `notification-drain` function. **It does nothing until both Vault secrets exist** (it raises a NOTICE and returns NULL), which is why a fresh database never fires HTTP at an unconfigured environment. Create them, then re-run the scheduler:
-    ```sql
-    select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/notification-drain', 'notification_drain_url');
-    select vault.create_secret('<service-role-key>', 'notification_service_role_key');
-    select public.schedule_notification_jobs();
-    ```
-    Never put either value in a migration or an env file that is committed. Verify with `select jobname, schedule, active from cron.job;` and `select status, count(*) from public.notification_outbox group by 1;`.
-  - If a hosted environment lacks `pg_cron`, the migration skips scheduling with a NOTICE and both ticks must be driven by an external scheduler POSTing the two functions every minute with the service-role Bearer.
-  - The URL must be reachable **from the database server**, not from your laptop: `pg_net` runs inside Postgres. Probed locally by pointing the secret at the function and calling the tick by hand — `127.0.0.1` gave `Couldn't connect to server` in `net._http_response`, the container hostname (`http://supabase_kong_dbf:8000/functions/v1/notification-drain`) gave a real HTTP status. Use the project's public function URL in a hosted project.
+- [ ] **Legal content** — `{{LEGAL_ENTITY}}`, `{{REGISTERED_ADDRESS}}`, `{{GOVERNING_LAW}}`,
+      `{{COURTS_VENUE}}`, `{{EFFECTIVE_DATE}}`, liability cap, retention periods, rights-response
+      days; then a lawyer review of `docs/legal/*` (deferred by the owner — do not fill in for them)
+- [ ] **Legacy $19.99 buyers** — grandfather, goodwill offer, or nothing
+      (`docs/store/app-store-connect.md` §0.5, `docs/store/google-play.md` §0.4). Their legacy
+      accounts/data do not carry over to the new backend either
+- [ ] **Admin MFA policy** — make TOTP mandatory for admins or keep the interim rule
+      (`public.admin_mfa_required()` only enforces `aal2` once a factor is enrolled)
+- [ ] Subscription products: periods, prices per territory, free trial or not (Terms §10 has a
+      trial bullet to delete if none)
+- [ ] Apple standard EULA vs this repo's Terms as a custom EULA
+- [ ] iPad: if legacy 1.1.0 supports iPad, 2.0.0 must too (`app-store-connect.md` §0.4)
+- [ ] How RevenueCat customers and Sentry events are deleted when an account is deleted
 
-## Vendors (each UNVERIFIED)
+## 2. Accounts and access
 
-- [ ] Agora project + App Certificate (App ID public, certificate server-only)
-- [ ] Deepgram API key (AssemblyAI would need new code in `_shared/asr.ts`; only Deepgram exists today)
-- [ ] Anthropic API key (drafter uses model `claude-sonnet-5`)
-- [ ] Payment provider (Stripe/RevenueCat) and a webhook that writes `public.subscriptions` with the service role (`status` active/past_due/canceled, `current_period_end`, `provider`, `provider_ref`)
-- [ ] BUSINESS DECISION: Apple/Google in-app-purchase rules for digital subscriptions (IAP vs external billing); set `EXPO_PUBLIC_BILLING_URL` accordingly
+- [ ] **Apple** — build team added as App Manager on the **DBFfitness LLC** team that owns
+      `dev.DBFFitness`; team id; Paid Apps agreement, tax and banking active; sandbox testers
+- [ ] **Google Play** — build team invited to the **legacy app's** Play Console; legacy upload
+      keystore located **or** upload-key reset requested (takes days); payments profile active;
+      license testers; Play API service-account JSON for `eas submit`
+- [ ] **Expo/EAS** — access to `kjjungle0` (project `acb60519-34ed-4281-aa4f-55751ce4f3b9`)
+- [ ] **Supabase** — the production account/organization and a Pro project in it
+- [ ] **RevenueCat** — account + project with both apps, entitlement `member`, offering `default`
+- [ ] **Sentry** — org + project; DSN, auth token for source maps
+- [ ] **Agora** — project with App Certificate enabled
+- [ ] **Deepgram** and **Anthropic** — API keys with billing
+- [ ] **Firebase** — project for `com.dbffitness.app`: `google-services.json` + FCM V1 service
+      account key
+- [ ] **SMTP provider** for auth emails
+- [ ] **Web hosting** for `site/` (privacy, terms, support with `#delete-account`) on the final
+      domain
 
-## Legal and store listing
+## 3. Infrastructure (production Supabase + EAS)
 
-- [ ] Privacy policy, terms/EULA, support URLs (live, linked in-app and in store listings)
-- [ ] App Privacy labels (Apple) and Data safety form (Google): account info, health/fitness data, video/audio recordings, push tokens, identifiers
-- [ ] Permission strings: camera and microphone strings exist in `app.json`; notification explanation and Android permissions reviewed in the final `app.json` pass
-- [ ] Screenshots, description, age rating (UGC + video)
+- [ ] `supabase logout` / `login` as the production account, `link`, `db push` — **no seed**
+- [ ] Auth: confirm email on, password length ≥ 10 + leaked-password check, Site URL and `dbf://`
+      redirects, custom SMTP
+- [ ] Storage: `recordings` bucket private with its four policies
+- [ ] Realtime presence policies present
+- [ ] Function secrets: `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, `DEEPGRAM_API_KEY`,
+      `ANTHROPIC_API_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_ENTITLEMENT`
+- [ ] Deploy **all** functions: `agora-rtc-token`, `delete-account`, `live-class-reminder`,
+      `notification-drain`, `transcribe-recording`, `revenuecat-webhook` (**`--no-verify-jwt`**)
+- [ ] Vault secrets `notification_drain_url` + `notification_service_role_key`, then
+      `select public.schedule_notification_jobs();`
+- [ ] RevenueCat webhook → `https://<prod-ref>.supabase.co/functions/v1/revenuecat-webhook` with
+      the Authorization secret; "Send test event" returns 200
+- [ ] App Store Server Notifications V2 → RevenueCat; Play RTDN Pub/Sub → RevenueCat
+- [ ] `eas.json` production env: real Supabase URL/anon key (currently `REPLACE_*` — the URL/key are
+      unknown until the project exists), Agora App ID, RevenueCat public keys, Sentry DSN, legal URLs,
+      `EXPO_PUBLIC_APP_ENV=production`; `grep -n 'REPLACE_' eas.json` returns nothing
+- [ ] EAS secrets: `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT`, file var
+      `GOOGLE_SERVICES_JSON`
+- [ ] EAS credentials: iOS distribution cert/profile for `dev.DBFFitness`, APNs key; Android legacy
+      (or reset) upload key, FCM V1 key
+- [ ] `eas build:version:set` above the legacy iOS build number and Play versionCode
+- [ ] Demo accounts on production: member with membership, member **without** membership, coach;
+      daily demo class
 
-## Pre-release verification
+## 4. Store submission
 
-- [ ] `npm run lint && npm run typecheck && npm test`; `supabase test db`
-- [ ] Real-device test on iOS and Android with a dev/preview build: video join, push, upload
+- [ ] Publish `site/` and set the Privacy, Terms (EULA) and Support URLs on both existing listings
+- [ ] Subscription group + auto-renewable products (ASC); subscription + base plans (Play)
+- [ ] Replace **all** legacy listing content: description, screenshots, icon/feature graphic,
+      What's New / release notes
+- [ ] Apple App Privacy label and Play Data safety — replaced with the 2.0.0 answers (Sentry
+      diagnostics, purchases, financial info, user id); Play delete-account URL =
+      `{{SUPPORT_URL}}#delete-account`
+- [ ] Age rating questionnaire (16+), Play target audience 16+, IARC with digital purchases = Yes
+- [ ] Review notes / app-access instructions with real demo credentials
+- [ ] iOS: attach the subscriptions to version 2.0.0, manual + phased release; Android: internal →
+      closed (optional) → staged production
+- [ ] On release: switch both apps' price from $19.99 to **Free** (Play cannot go back to paid)
+
+## 5. Verification
+
+- [ ] `npm run lint && npm run typecheck && CI=1 npx jest`
+- [ ] **pgTAP**: `supabase test db` on a fresh local database (includes the subscription state
+      machine and the new webhook / product-fix migrations)
+- [ ] Real-device pass on one iPhone and one Android phone (`docs/deploy/production.md` §D),
+      installed **as an update over the legacy app**, including:
+  - [ ] **sandbox purchase** (iOS sandbox tester / Play license tester) → webhook row → live
+        classes unlock
+  - [ ] **Restore Purchases** after reinstall and on a second device
+  - [ ] cancellation → access to period end → grace → expired
+  - [ ] paywall disclosures (price, length, auto-renew, Terms + Privacy links)
+  - [ ] live class audio/video, push reminder, recording → notes
+  - [ ] report / block / admin moderation queue
+  - [ ] a test error reaches Sentry with a readable stack trace and no email
+  - [ ] account deletion, plus a web deletion request handled by email end to end
+- [ ] Android target SDK 36 confirmed in the AAB

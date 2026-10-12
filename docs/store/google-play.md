@@ -5,10 +5,54 @@
 > **Every policy statement cites the official page it came from — re-verify each at submission**,
 > Play's forms change often.
 
-- App: **DBF Fitness** — package `com.dbffitness.app`
-- Developer account: **organization (company)** account, already held
-- Default language: **English (United States)**; English only for v1
-- App or game: **App**. Free or paid: **Free**. Contains ads: **No**.
+> **Rewritten 2026-10-12** for the owner decisions: this release **replaces the legacy DBFfitness
+> LLC app as an update of the existing Play listing**, and memberships are sold as **auto-renewing
+> Google Play subscriptions through RevenueCat**. The earlier "new app, free, payments outside the
+> app" plan is void.
+
+- App: **DBF Fitness** — existing Play app, package **`com.dbffitness.app`** (legacy "40-day" app,
+  paid at $19.99, on its own backend)
+- This release: version name **2.0.0**, versionCode above the live one (§0.2)
+- Developer account: DBFfitness LLC **organization** account (the one that owns the legacy app)
+- Default language: **English (United States)**; English only
+- App or game: **App**. Free with in-app purchases (§0.3). Contains ads: **No**.
+
+---
+
+## 0. Replacing the legacy app — read first
+
+### 0.1 Same listing, same package
+2.0.0 is uploaded to the **existing** app in the DBFfitness LLC Play Console under package
+`com.dbffitness.app`. Do not create a new app. Existing installs receive it as an update. The build
+team needs a Play Console user on that developer account with release permissions
+(`TODO_OWNER:` invite them under Users and permissions).
+
+### 0.2 Signing key and versionCode — [VERIFY] before the first upload
+- **Upload key.** Play only accepts an AAB signed with the app's registered **upload key**. Open
+  Play Console → the app → Test and release → **App integrity** → App signing:
+  - If the owner still has the **legacy upload keystore** (whoever built 1.x has it), give it to
+    EAS: `npx eas-cli@latest credentials -p android` → upload a keystore.
+  - Otherwise, if the app uses **Play App Signing** (it should — required for new apps since
+    2021), request an **upload key reset** on that page, generate the new key with EAS
+    (`eas credentials` → generate a new keystore, then export its certificate `.pem`) and upload
+    that certificate to Play. Google takes a few days to apply a reset — **start it early**.
+  - If the app is not enrolled in Play App Signing and the key is lost, the package cannot be
+    updated at all; stop and escalate to the owner.
+- **versionCode.** Must be higher than every versionCode ever uploaded (Play Console → App bundle
+  explorer shows them). `eas.json` uses `appVersionSource: "remote"`, so set the remote value once:
+  `npx eas-cli@latest build:version:set --platform android` (`docs/deploy/production.md` §B4).
+
+### 0.3 Paid → free (one way)
+The legacy app is paid. Switch it to **Free** in Play Console → Monetize → App pricing when 2.0.0
+goes to production. **Play does not allow a free app to become paid again** — this is permanent.
+
+### 0.4 Existing $19.99 buyers — transition plan (TODO_OWNER)
+Legacy buyers are updated to a free app with a subscription, on a new backend where their old
+account does not exist. Play gives the app no equivalent of iOS's "original app version", so
+grandfathering on Android would rely on the Play order history (Play Console → Order management)
+plus a manual grant — for example a `manual` `subscriptions` row recorded by staff, or a Play
+**promo code** for the subscription. Decide together with the iOS plan in
+`docs/store/app-store-connect.md` §0.5, and say it in the release notes and the support FAQ.
 
 ---
 
@@ -21,7 +65,7 @@
 | Full description | see below | 4000 chars |
 | App category | **Health & Fitness** | |
 | Tags | Fitness, Personal training, Workout `TODO_OWNER: pick up to 5 in console` | |
-| Contact email | `{{SUPPORT_EMAIL}}` | required, shown publicly |
+| Contact email | support@dbf-fitness.com | required, shown publicly |
 | Contact website | `{{SUPPORT_URL}}` | |
 | Contact phone | `{{SUPPORT_PHONE}}` | optional |
 | Privacy policy URL | `{{PRIVACY_POLICY_URL}}` | required |
@@ -29,7 +73,7 @@
 ### Full description
 
 ```
-DBF Fitness is the private coaching app for DBF members.
+DBF Fitness is the coaching app for DBF members.
 
 Your coach builds your plan. You follow it on your phone. Everything you and your coach need is in one place.
 
@@ -51,8 +95,8 @@ See who trains with your coach and who is online right now. Report or block anyo
 EFFORT AND MILESTONES
 Log effort, watch milestones land, and look back at the calendar to see the weeks you showed up.
 
-MEMBERSHIP AND PAYMENT
-DBF memberships are arranged and paid directly with DBF, outside the app. The app never asks for payment details — it only shows whether your membership is active.
+DBF MEMBERSHIP
+Live classes are included with a DBF membership, an auto-renewing subscription billed through Google Play. Cancel any time in the Play Store under Payments & subscriptions.
 
 PERMISSIONS
 Camera and microphone are used only while you are in a live class, and only if you allow them. Notifications are used only to remind you that a class is starting.
@@ -60,11 +104,11 @@ Camera and microphone are used only while you are in a live class, and only if y
 IMPORTANT
 DBF Fitness is not a medical service and does not provide medical advice, diagnosis or treatment. Talk to a doctor before starting or changing any exercise or nutrition programme, and stop if you feel unwell.
 
-An account is required. DBF Fitness is for DBF members and coaches.
+An account is required.
 
 Privacy Policy: {{PRIVACY_POLICY_URL}}
 Terms of Service: {{TERMS_URL}}
-Support: {{SUPPORT_EMAIL}}
+Support: support@dbf-fitness.com
 ```
 
 ---
@@ -86,6 +130,34 @@ Screenshot set and captions — use the same six screens and the same order as t
 (`docs/store/app-store-connect.md` §7): home, workout day, live class, class notes, food
 check-ins, community roster. Source QA captures live in `docs/screenshots/` but are the wrong size
 and were taken in the web harness; recapture on an Android emulator/device at 1080 x 1920.
+**Replace every legacy asset** (icon, feature graphic, screenshots) — they show the old product.
+
+---
+
+## 2b. Subscriptions (Monetize) — [OWNER]
+
+1. **Payments profile:** Play Console → Setup → Payments profile linked and verified for the
+   DBFfitness LLC account (it already sells a paid app — [VERIFY] it is still active).
+2. **Subscription:** Monetize → Products → Subscriptions → create product id
+   `{{PLAY_SUBSCRIPTION_ID}}` (`TODO_OWNER:` e.g. `dbf_member`; permanent), name "DBF Membership".
+3. **Base plans:** one **auto-renewing** base plan per billing period (e.g. `monthly`, `annual`),
+   price per country, grace period / account hold settings (Play's grace period is separate from
+   our 10-day server-side grace; both can be on). Optional offers (free trial / intro price) —
+   `TODO_OWNER:` if none, delete the trial bullet in the Terms §10. **Activate** each base plan.
+4. **RevenueCat link:** in the RevenueCat project from `docs/store/app-store-connect.md` §2c add the
+   Play app (`com.dbffitness.app`) with a **Google Cloud service account** JSON that has Play
+   Console access to view app information, view financial data and manage orders and
+   subscriptions (RevenueCat's setup guide lists the exact permissions — re-verify). Import the
+   products; RevenueCat identifies a Play product as `subscriptionId:basePlanId`. Attach them to the
+   entitlement **`member`** and to packages in the offering **`default`**.
+5. **Real-time developer notifications (RTDN):** create a **Pub/Sub topic** in that Google Cloud
+   project (RevenueCat can create it from its Play app settings), grant
+   `google-play-developer-notifications@system.gserviceaccount.com` the **Pub/Sub Publisher** role on
+   it, then Play Console → Monetize → Monetization setup → **Real-time developer notifications** →
+   topic name, and *Send test notification*. RevenueCat consumes RTDN; our backend hears about
+   changes only through the RevenueCat webhook (`revenuecat-webhook`, iOS pack §2c.7).
+6. **License testers:** Setup → License testing → add the testers' Google accounts so internal-track
+   purchases are free test purchases (renewals are accelerated).
 
 ---
 
@@ -105,7 +177,7 @@ submission.
 | **COVID-19 contact tracing / status** | No |
 | **Data safety** | see §7 |
 | **Government apps** | No |
-| **Financial features** | **No** — the app has no payment form, no payment SDK, no lending and no crypto; membership payment happens outside the app. (This answer is about *features*, so it stays No either way. The separate Data safety question about *financial information* is a pending decision — see §7) |
+| **Financial features** | **No** — no banking, lending, payments to others, investing or crypto. Selling the app's own subscription through Google Play Billing is not a financial feature. (The separate Data safety *financial information* answer is Yes — see §7) |
 | **Health apps** | see §8 — mandatory for every app, even one with no health features |
 | **Advertising ID permission** | Not declared — the app does not use `AD_ID` (no ad or analytics SDK) |
 
@@ -134,7 +206,17 @@ Any other instructions:
   permission is requested on join; you can decline and still enter as a viewer.
   Report/block: Community tab -> open a group -> a person's row -> Report or Block.
   Account deletion: Profile tab -> Danger zone -> Delete account (type DELETE + password).
-  Memberships are paid to the gym outside the app; the app contains no purchase flow.
+```
+
+**Instruction 1b — Member without a membership (subscription purchase)**
+```
+Name: Member account (no membership - tests the subscription)
+Username: TODO_OWNER_DEMO_NEW_MEMBER_EMAIL
+Password: TODO_OWNER_DEMO_NEW_MEMBER_PASSWORD
+Any other instructions:
+  This member has no membership. Community tab -> Live -> open a class -> Join opens the
+  subscription screen (Google Play Billing). Restore purchases is on the same screen. Access is
+  granted by our server after Google Play confirms the purchase.
 ```
 
 **Instruction 2 — Coach account (live class host)**
@@ -160,7 +242,7 @@ real-time communication, not a game).
 | Violence, sexuality, profanity, controlled substances, gambling, horror | **No** to all | none of this content exists; the Terms forbid it and staff moderate |
 | Does the app allow users to **interact or exchange content** with each other? | **Yes** | live audio/video classes; a shared group roster |
 | Can users **share their location** with other users? | **No** | no location feature at all |
-| Does the app allow the purchase of digital goods? | **No** | no IAP, no purchase surface (see the iOS pack §2 for the parallel Apple question) |
+| Does the app allow the purchase of digital goods? | **Yes** | the DBF membership is a Google Play subscription (§2b) |
 | Does the app share user-provided personal information with third parties? | **No** (processors only) | Supabase/Agora/Deepgram/Anthropic/Expo act as our processors, not independent recipients |
 | Does the app contain **user-generated content** that is shared publicly? | **No — private groups only** | content is visible only to a member's own coach and group, never publicly |
 | Miscellaneous: does the app have a **moderation** system? | **Yes** | in-app report + block, staff review within 24 h |
@@ -194,12 +276,15 @@ for service providers processing on the developer's behalf
 
 **Security practices**
 - Is all of the user data collected by your app **encrypted in transit**? → **Yes** (HTTPS/TLS to
-  Supabase, Agora, Deepgram, Anthropic and the push services).
+  Supabase, Agora, Deepgram, Anthropic, RevenueCat, Sentry and the push services).
 - Do you provide a way for users to **request that their data be deleted**? → **Yes** — deletion is
-  available **in the app** (Profile → Danger zone → Delete account) and by emailing
-  `{{SUPPORT_EMAIL}}`. Give `{{ACCOUNT_DELETION_URL}}` as the web deletion-request URL
-  (`TODO_OWNER:` a page that explains the in-app path and offers the email route is acceptable and
-  is what `docs/legal/support-page.md` provides).
+  available **in the app** (Profile → Danger zone → Delete account) and from the web.
+- **Delete account URL** (App content → Data safety, and the data-deletion questions):
+  **`{{SUPPORT_URL}}#delete-account`** — the support page's *Delete your account* section
+  (`site/support.html`, anchor `id="delete-account"`), which explains the in-app steps, the email
+  request ("Delete my account" from the account's address), what is deleted and kept, and that a
+  Play subscription is not cancelled by deleting the account. It works without the app installed,
+  which is what Play requires.
 - Has your app been independently validated against a global security standard? → **No**.
 
 **Data types** — declare each as Collected = Yes, Shared = No (processors are not "sharing"),
@@ -209,7 +294,7 @@ Processed ephemerally = No unless noted, and mark whether it is required.
 |---|---|---|---|---|---|
 | Personal info → **Name** | Yes | No | Required | App functionality | `profiles.full_name` |
 | Personal info → **Email address** | Yes | No | Required | App functionality, Account management | Supabase Auth |
-| Personal info → **User IDs** | Yes | No | Required | App functionality | account UUID; Agora uid derived from it |
+| Personal info → **User IDs** | Yes | No | Required | App functionality | account UUID; Agora uid derived from it; RevenueCat app user id = account UUID; Sentry user id |
 | Health and fitness → **Fitness info** | Yes | No | Required | App functionality | workout/exercise completions, effort, milestones, diet check-ins |
 | Photos and videos → **Videos** | Yes | No | Optional | App functionality | live-class camera via Agora; coach-uploaded class recordings |
 | Audio → **Voice or sound recordings** | Yes | No | Optional | App functionality | live-class microphone; coach recordings; transcripts |
@@ -219,25 +304,19 @@ Processed ephemerally = No unless noted, and mark whether it is required.
 | Device or other IDs → **Device or other IDs** | **Yes** | No | Optional | App functionality | the **Expo/FCM push token** stored per device with its platform (`push_tokens.expo_push_token`, `platform`; `upsertPushToken` in `src/features/liveClasses/api.ts`). Google's Data safety definition covers "identifiers that relate to an individual device", and a push token does, so this is declared **Yes** rather than argued away. It is used solely to deliver class reminders, is never shared with a third party for their own purposes, and is deleted with the account. Only set when the member grants notification permission, hence Optional (https://support.google.com/googleplay/android-developer/answer/10787469 — re-verify at submission) |
 | Messages → any | **No** | | | | no messaging/chat feature exists |
 | Location, Contacts, Calendar, Files and docs, Web browsing | **No** | | | | no such collection in the code; no advertising ID |
-| App info and performance → Crash logs / Diagnostics | **No** | | | | no crash or analytics SDK in the app today (`TODO_OWNER:` changes if Sentry is added) |
-| Financial info → Purchase history / Other financial info | **DECISION PENDING** | | | | see the note below — currently **No** |
+| App info and performance → **Crash logs** | **Yes** | No | Required | App functionality | Sentry crash reports (`src/services/monitoring/sentry.ts`). Sentry is our service provider, so not "shared" |
+| App info and performance → **Diagnostics** | **Yes** | No | Required | App functionality | Sentry error events and the performance sample (`tracesSampleRate: 0.2`), with device model, OS and app version |
+| Financial info → **Purchase history** | **Yes** | No | Required | App functionality | Google Play subscription purchases via RevenueCat (product, dates, renewal status); staff-recorded payment amounts (`subscription_events.amount_cents` / `currency`, written by `app/admin/subscriptions.tsx`) |
+| Financial info → User payment info (card/bank) | **No** | | | | Google Play processes the payment; the app never sees card details |
 
-**DECISION PENDING — Financial info.** Declared *No* above, which is true **only while the staff
-"mark as paid" screen does not ship**. `subscription_events.amount_cents` and `currency` exist
-(migration `20260921130000_admin_payments.sql`) and the `admin_mark_paid` RPC is reachable from
-`src/features/admin/api.ts`, but no screen calls it today (grep of `src/` + `app/` for `markPaid`
-finds no `.tsx` call site, verified 2026-09-21).
+**Financial info — resolved 2026-10-12.** The staff payment screen ships
+(`app/admin/subscriptions.tsx` + `MarkPaidForm.tsx`) and in-app subscriptions ship, so Purchase
+history is declared. Same answer as `docs/store/app-store-connect.md` §3 and
+`docs/legal/privacy-policy.md` Appendix B item 15.
 
-- **Option A — the admin payments UI does NOT ship in v1 (current assumption):** keep *No*. Record
-  the decision against the migration and treat any PR adding a UI on `admin_mark_paid` as a
-  blocker that requires an updated Data safety form.
-- **Option B — it ships (or may ship in a v1.x update):** declare **Financial info → Purchase
-  history** as *Collected = Yes, Shared = No, Optional, purpose App functionality*, and add the
-  payment-record paragraph to the privacy policy §3.6 (already drafted). Note this also flips
-  "Financial features" in §5 of this document.
-
-Same decision, same two options, as `docs/store/app-store-connect.md` §3 and
-`docs/legal/privacy-policy.md` Appendix B item 15. The owner must pick one before submission.
+**[VERIFY] SDK guidance.** Check RevenueCat's and Sentry's Play Data safety guidance at submission;
+if either lists a data type not in this table (for example a device identifier), add it. Replace the
+legacy app's Data safety answers entirely — they describe a different product.
 
 Ephemeral-processing note: the **live** audio/video stream is relayed by Agora in real time and is
 not stored by us — but because a coach-uploaded recording and its transcript **are** stored, the
@@ -302,139 +381,75 @@ prevent in-app monetization from encouraging objectionable user behavior".
 | In-app blocking | same row → **Block** → "Yes, block"; the pair disappear from each other's rosters (`user_blocks` table) |
 | Moderation and action | staff review queue; action within **24 hours**; removal, suspension or account termination |
 | Terms of use that users accept, with prohibited content defined | `docs/legal/terms-of-service.md` §4–7, **actively accepted in the app**: sign-up shows a required checkbox with tappable Terms and Privacy links and keeps the submit button disabled until it is ticked (`src/components/legal/TermsCheckbox.tsx`, `app/(auth)/sign-up.tsx`), and the acceptance is recorded server-side in `terms_acceptances` through the `accept_terms` RPC. Accounts that predate the terms and every future version bump are caught by `TermsGate` (`src/features/legal/TermsGate.tsx`), which blocks the app until the current `TERMS_VERSION` is accepted and offers a Sign-out escape |
-| Published contact information | `{{SUPPORT_EMAIL}}` on the support page and in the listing |
+| Published contact information | support@dbf-fitness.com on the support page and in the listing |
 | Content is private, not public | groups are visible only to a coach's own members (row-level security) |
-| Safeguards against monetization encouraging objectionable behaviour | nothing in the app is monetised: no IAP, no ads, no gifting, no rewards, no leaderboard prizes; membership is paid to the gym outside the app |
+| Safeguards against monetization encouraging objectionable behaviour | the only thing sold is the membership subscription; there are no ads, tips, gifting, paid boosts, rewards or leaderboard prizes, so nobody can earn or pay for attention |
 | In-app reporting and blocking from the live class too | the live-class participant list carries the same Report and Block actions as the community roster, reusing the same `ReportPanel` and `user_blocks` (`src/features/moderation/ParticipantModeration.tsx`) |
-| Proactive filtering of objectionable material (Apple 1.2 asks for this explicitly; Play asks for moderation "as is reasonable") | **A curated word-list filter runs on the sign-up display name** (`src/features/moderation/contentFilter.ts` + `objectionableWords.ts`, wired at `app/(auth)/sign-up.tsx`): locale-neutral matching (NFKD fold, diacritics stripped, leet digits mapped, repeated letters collapsed, whole words only) that refuses the name inline before the account exists. **Limits, stated honestly:** a word list misses obfuscation, context, other languages, images and live speech; and it is wired to the display name **only** — the coach bio and the live-class title are not filtered yet (open work). Structural controls remain the larger part: private groups, known members, staff-only report text, coach-hosted classes. Human review is the backstop. See `docs/store/app-store-connect.md` §6a |
+| Proactive filtering of objectionable material (Apple 1.2 asks for this explicitly; Play asks for moderation "as is reasonable") | A curated word-list filter (`src/features/moderation/contentFilter.ts` + `objectionableWords.ts`) on the **sign-up display name**, the **coach bio** and the **live-class title**. **Limits, stated honestly:** a word list misses obfuscation, context, other languages, images and live speech. Structural controls do the rest; human review in the admin moderation queue is the backstop. See `docs/store/app-store-connect.md` §6a |
+| Moderation and action (staff side) | admin-only moderation queue `app/admin/moderation.tsx` (Home → Moderation for admins): review a report, remove a member from a group, with an append-only `moderation_actions` audit |
 
 ---
 
-## 10a. Target API level — BLOCKING, and the deadline has already passed
+## 10a. Target API level
 
-Google Play refuses an upload whose `targetSdkVersion` is below the current floor. From
-https://support.google.com/googleplay/android-developer/answer/11926878 (fetched 2026-09-21 —
-re-verify at submission):
-
-| Who | Requirement | From |
-|---|---|---|
-| **New apps and app updates** | must target **Android 16 (API level 36)** or higher | **31 August 2026** |
-| Existing apps (to stay available to new users on newer Android versions) | Android 15 (API level 35) | 31 August 2026 |
-| Wear OS / Android Automotive | Android 15 (API level 35) | 31 August 2026 |
-| Android TV | Android 14 (API level 34) | 31 August 2025 |
-
-The page also notes an extension mechanism: developers "will be able to request an extension to
-November 1, 2026" if they need more time.
-
-**Today is 2026-09-21, so the 31 August 2026 date is in the past.** This is not a future deadline
-to plan around — it gates the very first AAB upload. An upload below API 36 is rejected by the
-Play Console before any review happens.
-
-**Status in this repo: UNVERIFIED.** `app.json` pins no `compileSdkVersion` or `targetSdkVersion`
-and the project carries no `expo-build-properties` plugin (`plugins` lists only `expo-router`,
-`expo-splash-screen` and `expo-notifications`), so the value is whatever Expo SDK ~57
-(`package.json`: `"expo": "~57.0.24"`) defaults to. That is *plausibly* API 36, but nothing in
-this repo asserts it and the value cannot be read without generating the native project. **Do not
-assume it.**
-
-**[VERIFY] before the first AAB upload** — run either of these and read the number:
+Play requires new apps and updates to target **Android 16 (API level 36)** from 31 August 2026
+(https://support.google.com/googleplay/android-developer/answer/11926878 — re-verify). React Native
+0.86 / Expo SDK 57 target API 36 by default, so no `expo-build-properties` pin is needed.
+**[VERIFY] in the built AAB** before the first upload — Play Console shows the target SDK of an
+uploaded bundle in App bundle explorer, or locally:
 
 ```bash
-# A. From the generated native project (run in a scratch copy, never in the repo):
-CI=1 npx expo prebuild --platform android --no-install --clean
-grep -rn "targetSdkVersion\|compileSdkVersion" android/build.gradle android/app/build.gradle
-
-# B. Or from the introspected config, without a full prebuild:
-npx expo config --type introspect | grep -i -A3 "buildProperties\|targetSdk"
+bundletool dump manifest --bundle=app.aab | grep -o 'targetSdkVersion="[0-9]*"'
 ```
-
-**If it is below 36**, pin it explicitly rather than relying on a default — add
-`expo-build-properties` to `app.json` → `plugins`:
-
-```json
-["expo-build-properties", { "android": { "compileSdkVersion": 36, "targetSdkVersion": 36 } }]
-```
-
-`TODO_OWNER:` adding that plugin needs `npx expo install expo-build-properties`, which is a
-dependency change outside the store lanes' scope — raise it with the build team if step A or B
-reports anything under 36. Then re-run the Android behaviour checks on a real device: a target
-API bump changes runtime behaviour (notification, foreground-service and media permissions are
-the usual casualties), so the real-device checklist in `docs/deploy/production.md` §D must be
-repeated after any change here.
 
 ---
 
-## 11. Release tracks and rollout plan (company account)
+## 11. Release tracks and rollout plan
 
-**The 12-testers / 14-days rule.** Google's official page is titled *"App testing requirements for
-new **personal** developer accounts"* and states the requirement applies to "personal developer
-accounts created after November 13, 2023", which must "run a closed test … with a minimum of 12
-testers who have been opted in continuously for at least 14 days"
-(https://support.google.com/googleplay/android-developer/answer/14151465 — re-verify at submission).
+The app already has a production listing, so the personal-account "12 testers for 14 days"
+requirement for new apps (https://support.google.com/googleplay/android-developer/answer/14151465)
+does not gate this update. Plan:
 
-**This app is published from an organization (company) account, so that page does not impose the
-12-tester / 14-day closed test on it.** Caveats, stated honestly:
-
-- Google's page does not say organization accounts are *exempt*; it only scopes itself to personal
-  accounts. Developers have reported org accounts being asked for production access anyway
-  (Play Console community threads, e.g.
-  https://support.google.com/googleplay/android-developer/thread/398243168). **UNVERIFIED** for this
-  account until the owner opens Play Console → the app → Production and reads what the console
-  actually asks for. Check this **before** promising a launch date.
-- Whatever the console says, a real closed test is still the right engineering move for a first
-  release with live video and push.
-
-**Plan:**
-
-1. **Internal testing** (up to 100 testers, no review wait): upload the first AAB here. Verify on
-   real Android phones — sign-up, live class with camera and mic, class reminder push, recording
-   upload as a coach, account deletion.
-2. **Closed testing** — `{{CLOSED_TEST_TESTERS}}` testers (use **at least 12 for at least 14 days**
-   if the console asks for it, or simply to be safe) on real devices across at least two Android
-   versions and one low-end phone.
-3. **Production**, staged rollout: **5% → 20% → 50% → 100%**, at least 24 hours per step, watching
-   crashes and ANRs in Play Console → Quality → Android vitals. Halt and fix before continuing if
-   the crash rate moves.
-4. First review of a new app typically takes days, not hours — plan for it and do not schedule a
-   launch announcement until the app is approved and live.
-5. Rollback: you cannot un-publish a released version's users, so use **halt rollout** on the
-   staged release and ship a fixed version; keep `appVersionSource: remote` (already set in
-   `eas.json`) so version codes always increase.
+1. **Internal testing** (no review wait): upload the first 2.0.0 AAB. On real phones: install
+   **over the legacy 1.x app** (update path, same signing), sign up, **test purchase with a license
+   tester**, **Restore purchases** after reinstall, live class, push reminder, recording upload as a
+   coach, report/block, account deletion. Confirm the RevenueCat webhook wrote the `subscriptions`
+   row.
+2. **Closed testing** with a handful of real members across at least two Android versions and one
+   low-end phone (optional but recommended for a rebuild).
+3. **Production**, staged rollout **5% → 20% → 50% → 100%**, at least 24 hours per step, watching
+   Android vitals and Sentry. Switch the price to Free (§0.3) when the rollout starts.
+4. Rollback: halt the rollout and ship a fixed build with a higher versionCode; users who updated
+   cannot be downgraded.
 
 ---
 
 ## 12. Submission checklist
 
-1. **owner** — Play Console organization account verified (D-U-N-S, legal name, address, contact
-   email confirmed under Account details).
-2. **owner** — publish `{{PRIVACY_POLICY_URL}}`, `{{TERMS_URL}}`, `{{SUPPORT_URL}}`.
-3. Create the app in Play Console (App name `DBF Fitness`, default language English (US), App,
-   Free).
-4. Store listing (§1) + graphic assets (§2).
-5. App content declarations (§3–§8): privacy policy, ads, app access, content rating, target
-   audience, data safety, financial features, health apps.
-6. **[VERIFY] target API level ≥ 36 (§10a) — do this BEFORE building the AAB.** The 31 August
-   2026 deadline has already passed, so a lower target is rejected at upload.
-7. **[VERIFY] no external-billing steering**: `grep -rn 'EXPO_PUBLIC_BILLING_URL' eas.json .env`
-   must return nothing, and `EXPO_PUBLIC_ALLOW_EXTERNAL_BILLING_LINK` must be unset or `false`
-   (see `docs/store/app-store-connect.md` §2 for why, including the four ungated legacy surfaces).
-8. **[VERIFY] no placeholders in the legal env vars**: `grep -n 'REPLACE_' eas.json` must return
-   nothing. A release build with a `REPLACE_` privacy/terms/support URL, or with no
-   `EXPO_PUBLIC_SUPPORT_EMAIL`, now refuses to start (`src/config/ConfigGate.tsx`) — but catch it
-   here rather than after the upload.
-9. Set up the **app signing** key (Play App Signing, managed by EAS — see
-   `docs/deploy/production.md` §B) and upload the first AAB to **internal testing**.
-10. Verify on real devices (§11 step 1).
-11. Closed test if required/desired (§11 step 2).
-12. Apply for production access if the console asks, then roll out staged (§11 step 3).
-13. Keep the demo accounts in §4 alive for as long as the app is listed — Play re-reviews updates.
+1. **owner** — Play Console access for the build team on the DBFfitness LLC account (§0.1).
+2. **[VERIFY]** upload key: legacy keystore in EAS, or upload-key reset requested (§0.2).
+3. **[VERIFY]** remote versionCode set above the live one (§0.2).
+4. **owner** — legacy-buyer plan decided (§0.4).
+5. **owner** — publish `{{PRIVACY_POLICY_URL}}`, `{{TERMS_URL}}`, `{{SUPPORT_URL}}` (from `site/`).
+6. Subscription, base plans, RevenueCat link, RTDN, license testers (§2b).
+7. Store listing (§1) and assets (§2) — replace all legacy content.
+8. App content (§3–§8): privacy policy, app access with the three demo accounts, content rating
+   (digital purchases = Yes), target audience 16+, **Data safety** (§7, incl. the delete-account
+   URL), financial features = No, health apps.
+9. **[VERIFY]** `grep -n 'REPLACE_' eas.json` returns nothing; the production profile has
+   `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` and `EXPO_PUBLIC_APP_ENV=production`.
+10. Build and upload to internal testing: `eas build -p android --profile production` →
+    `eas submit -p android --profile production`; check target API 36 (§10a).
+11. Real-device pass (§11 step 1), then closed testing, then staged production.
+12. Keep the demo accounts alive for as long as the app is listed — Play re-reviews updates.
 
 ### Known risks
 
 | Risk | Mitigation |
 |---|---|
-| Data safety form does not match app behaviour | §7 is derived from the code, table by table; re-check it whenever a data-touching feature ships |
-| Health apps declaration missing or wrong | §8; it is mandatory even for non-health apps |
-| UGC enforcement | Report/Block exist in the app; the missing piece is the Terms link on sign-up (§10) |
-| Permissions look excessive | §9 explains each; none is in a sensitive-permission programme |
-| Production access blocked by a testing requirement | verify in the console early (§11) |
+| Upload rejected: wrong signing key | §0.2 — sort out the upload key first; a reset takes days |
+| Upload rejected: versionCode too low | `eas build:version:set` above the live value |
+| Data safety mismatch | §7 includes Sentry and RevenueCat; re-check whenever a data-touching feature ships |
+| Purchase not reflected in the app | RTDN not wired (RevenueCat learns late) or webhook secret mismatch — test both (§2b.5, iOS §2c.7) |
+| Paid → free cannot be undone | intended; confirm with the owner before flipping (§0.3) |
+| Legacy buyers | §0.4 |

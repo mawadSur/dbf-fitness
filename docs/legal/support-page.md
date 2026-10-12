@@ -1,3 +1,4 @@
+<!-- site:exclude-start -->
 # DBF Fitness — Support page content (DRAFT)
 
 > This is the copy for the public **Support URL** that both stores require. Publish it at
@@ -7,15 +8,26 @@
 > (https://developer.apple.com/app-store/review/guidelines/ — re-verify at submission).
 >
 > Every `{{PLACEHOLDER}}` / `TODO_OWNER:` must be filled before publishing. All in-app steps below
-> were checked against the code on 2026-09-21.
+> were checked against the code on 2026-09-21; the subscription answers were rewritten on
+> 2026-10-12 for in-app subscriptions (RevenueCat) and must be re-checked against the paywall
+> (`app/subscribe.tsx`) once it merges.
+>
+> **Google Play account-deletion URL.** Play's Data safety form requires a web page where users can
+> request account deletion without reinstalling the app. That is the **Delete your account**
+> section below, published with the anchor `#delete-account` — give Play
+> `{{SUPPORT_URL}}#delete-account`. Keep the heading's anchor stable.
+>
+> Everything under **Notes for the owner** at the end is internal and is **not** published on the
+> public site (`site/support.html`).
 
 ---
+<!-- site:exclude-end -->
 
 # DBF Fitness — Support
 
 ## Contact us
 
-- **Email:** `{{SUPPORT_EMAIL}}` — the fastest way to reach us.
+- **Email:** support@dbf-fitness.com — the fastest way to reach us.
 - **Phone / WhatsApp:** `{{SUPPORT_PHONE}}` (`TODO_OWNER:` include or delete this line)
 - **Postal address:** `{{LEGAL_ENTITY}}`, `{{REGISTERED_ADDRESS}}`
 - **Website:** https://dbf-fitness.com/
@@ -40,7 +52,7 @@ A private app for DBF members and coaches. Your coach builds your workout and nu
 tick items off as you go, and you join your coach's live classes from your phone.
 
 ### Who can use it?
-DBF members and DBF staff. You need an account, and a coach.
+DBF members and DBF staff aged 16 or over. You need an account, and a coach.
 
 ### How do I sign up?
 Open the app, tap **Create account**, and enter your name, email and a password. Then **tick the box
@@ -63,7 +75,7 @@ sign in. Your membership is not affected either way.
 
 ### I didn't get the confirmation email
 Check your spam folder, then use **Forgot password** on the sign-in screen, or email
-`{{SUPPORT_EMAIL}}` and we will resend it.
+support@dbf-fitness.com and we will resend it.
 
 ### How do I pick a coach?
 Profile tab → **Choose your coach**. You can see each coach's bio and specialties and pick one who
@@ -74,13 +86,34 @@ Community tab → **Live** → open the class → **Join**. Your phone will ask 
 permission the first time. Classes only open near their start time.
 
 ### Why does it say I need an active membership?
-Live classes are for members with an active DBF membership. If your payment is late you keep access
-for a **10-day grace period** and you will see a reminder when you join. After that, live classes are
-locked until your membership is up to date. Everything else in the app keeps working. Memberships are
-arranged with DBF directly — talk to your coach or email `{{SUPPORT_EMAIL}}`.
+Live classes are for members with an active DBF membership. If a renewal payment is late you keep
+access for a **10-day grace period** and you will see a reminder when you join. After that, live
+classes are locked until your membership is active again. Everything else in the app keeps working.
 
-### Do I pay inside the app?
-No. DBF memberships are paid directly to DBF, outside the app. The app never asks for card details.
+### How do I subscribe?
+In the app, open the subscription screen (it appears when you try to join a live class without an
+active membership) and choose a plan. Payment goes through **Apple** on iPhone or **Google Play** on
+Android, using the payment method on your Apple ID or Google account — the app never asks for card
+details. Your subscription **renews automatically** unless you cancel at least 24 hours before the
+end of the current period. If DBF arranged your membership for you at the gym, you do not need to
+subscribe in the app.
+
+### How do I cancel or change my subscription?
+Subscriptions are billed by Apple or Google, so you manage them there:
+- iPhone: **Settings → your name → Subscriptions → DBF Fitness**.
+- Android: **Play Store → your profile → Payments & subscriptions → Subscriptions → DBF Fitness**.
+
+Cancelling stops the next renewal; you keep access until the end of the period you already paid for.
+
+### I already paid but the app says I'm not a member
+Sign in with the **same DBF account** you subscribed with, then tap **Restore purchases** on the
+subscription screen. It can take a minute for a new purchase to show up. Still stuck? Email
+support@dbf-fitness.com with the date of purchase and whether it was on iPhone or Android.
+
+### Can I get a refund?
+In-app purchases are refunded by the store, under its own policy: request one from Apple at
+https://reportaproblem.apple.com or from Google Play at
+https://support.google.com/googleplay/answer/2479637. DBF cannot refund a store purchase itself.
 
 ### The camera or microphone doesn't work in a class
 - iPhone: Settings → DBF Fitness → turn on **Camera** and **Microphone**.
@@ -119,7 +152,7 @@ in a live class, in your display name, or anywhere else in the app.
 **Block someone:** same roster row → **Block** → **Yes, block**. You stop seeing each other in group
 rosters immediately. Blocking is instant and does not need our approval.
 
-**By email:** `{{SUPPORT_EMAIL}}` — tell us who, what happened and when.
+**By email:** support@dbf-fitness.com — tell us who, what happened and when.
 
 **What we do:** DBF staff review every report and act within **24 hours**. Depending on what
 happened we may remove content, warn the person, remove them from a group or class, suspend them, or
@@ -127,31 +160,46 @@ delete their account. We act faster, without notice, when someone is at risk.
 
 ---
 
-## Delete your account
+## Delete your account {#delete-account}
 
-You can delete your account yourself, in the app:
+You can delete your DBF Fitness account **in the app** or **by email** — you do not need the app
+installed to ask us.
 
+### In the app
 1. Open the **Profile** tab.
 2. Scroll to **Danger zone** and tap **Delete account**.
 3. Enter your current password and type `DELETE` (capital letters) in the confirmation field.
 4. Tap **Permanently delete**.
 
-You are signed out immediately and the account is gone. **This cannot be undone.**
+You are signed out immediately and the account is deleted straight away. **This cannot be undone.**
 
-**What is deleted:** your login, your profile, your workout and exercise completions, your effort
+### Without the app (web request)
+Email **support@dbf-fitness.com** **from the email address on your account**, with the subject
+**"Delete my account"**. We only act on requests sent from the account's own address (or that we
+can otherwise confirm are from you), so nobody can delete your account for you. We reply to
+confirm, and we complete the deletion within `{{RIGHTS_RESPONSE_DAYS}}` days of your request
+(`TODO_OWNER:` set the number, e.g. 30, and keep it equal to the Privacy Policy §12).
+
+### What is deleted
+Your login (email and password), your profile, your workout and exercise completions, your effort
 and milestones, your diet check-ins, your group memberships, the blocks and reports you created,
-your live-class attendance records, your push notification tokens, your membership record, and any
-files you uploaded.
+your live-class attendance records, your push notification tokens, your membership record and its
+history, and any files you uploaded.
 
-**What is not deleted:** content other people created that mentions you — for example a report
-someone else filed about you, or a coach's class recording, transcript or notes in which you appear
-— and copies in our backups until they age out. If you need to be removed from a coach's recording,
-email `{{SUPPORT_EMAIL}}`.
+### What is kept, and for how long
+- Content other people created that mentions you — for example a report someone else filed about
+  you, or a coach's class recording, transcript or notes in which you appear. If you need to be
+  removed from a coach's recording, email support@dbf-fitness.com.
+- Copies in our backups, until they age out (`{{BACKUP_RETENTION}}`, `TODO_OWNER:` e.g. 7 days).
+- Records the law requires us to keep, such as payment records (`TODO_OWNER:` confirm what applies
+  and for how long).
+- Apple or Google keep their own record of any in-app purchase under their own policies.
 
-Deleting your app account does **not** cancel a DBF membership arranged outside the app. Contact DBF
-to cancel that.
-
-Prefer us to do it? Email `{{SUPPORT_EMAIL}}` from your account's email address.
+### Your subscription is not cancelled automatically
+**Deleting your account does not cancel an in-app subscription**, because Apple or Google bills it.
+Cancel it first in your Apple ID or Google Play subscriptions (see *How do I cancel or change my
+subscription?* above), or you may be charged again. A membership DBF arranged for you at the gym is
+also separate — contact DBF to end it.
 
 ---
 
@@ -165,14 +213,22 @@ Prefer us to do it? Email `{{SUPPORT_EMAIL}}` from your account's email address.
 DBF Fitness is not a medical service and does not give medical advice. Talk to a doctor before
 starting or changing an exercise or nutrition programme, and stop and get help if you feel unwell.
 
+<!-- site:exclude-start -->
 ---
 
 ## Notes for the owner (delete before publishing)
 
-- `{{SUPPORT_EMAIL}}` must be **monitored daily** — the 24-hour abuse commitment is quoted in the
+- support@dbf-fitness.com must be **monitored daily** — the 24-hour abuse commitment is quoted in the
   Terms, in this page and in the App Review notes, and Apple checks it when it is claimed.
 - Use the **same** URL for the Support URL field in App Store Connect and the Support email/website
   in Play Console's store listing.
+- The **Delete your account** section is the account-deletion web URL for Play's Data safety form
+  (`{{SUPPORT_URL}}#delete-account`). Do not rename its anchor without updating Play Console.
+- Email deletion requests are a **manual** process: verify the sender matches the account email,
+  delete the user in Supabase Dashboard → Authentication → Users (the profile and all member data
+  cascade, as with the in-app function), delete the user's objects under `recordings/<uid>/`, then
+  reply to confirm. `TODO_OWNER:` also delete the RevenueCat customer and any Sentry events for that
+  user id, and log the request date to show the response time was met.
 - FAQ steps verified in code on 2026-09-21: report flow `src/components/community/PersonRow.tsx` +
   `src/components/community/ReportPanel.tsx`, reasons `src/features/community/reportReasons.ts`
   (`Harassment`, `Spam`, `Inappropriate content`, `Other`; 500-character detail limit); block flow
@@ -183,3 +239,4 @@ starting or changing an exercise or nutrition programme, and stop and get help i
   (`supabase/migrations/20260919150000_subscriptions_and_live_access.sql`).
 - **UNVERIFIED:** the wording of the notification and permission paths in iOS/Android Settings
   depends on the OS version; re-check on a real device before publishing.
+<!-- site:exclude-end -->

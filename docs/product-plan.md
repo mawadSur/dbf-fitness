@@ -82,10 +82,14 @@ precision on top of a loop that already works without it.
 1. **Platform**: React Native (cross-platform). Ships iOS + Android from one
    codebase; the native-SDK gaps for wearables (HealthKit, Whoop) don't matter
    yet since wearable sync stays in v2.
-2. **Existing assets**: fully greenfield software. The DBF business exists,
-   but there is no existing app, codebase, or user database to build on or
-   migrate from — this is a clean build, though real member data will need to
-   be onboarded once it ships.
+2. **Existing assets**: the software is a clean build — no code or user
+   database is reused. *Updated 2026-10-12:* DBFfitness LLC **does** already
+   have live store apps (a legacy paid "40-day" app on its own backend: iOS
+   `dev.DBFFitness`, App Store id 6754617123, v1.1.0; Android
+   `com.dbffitness.app`). The owner decided this app **replaces** them: 2.0.0
+   ships as an update to both existing listings, not as a new app. Legacy
+   accounts and data do not migrate; how legacy buyers are treated is an open
+   owner decision (see `docs/store/app-store-connect.md` §0.5).
 3. **Transcription**: buy, not build — a managed ASR API (Whisper API /
    Deepgram / AssemblyAI class of service), run as an **async background job**
    after upload rather than real-time, since nothing in the loop needs the
@@ -98,6 +102,12 @@ precision on top of a loop that already works without it.
 6. **Community + live classes**: both pulled into v1 as core to the loop,
    not deferred bolt-ons.
 7. **Monetization**: bundle + marketplace model (see section 5).
+   *Updated 2026-10-12:* the interim "payments happen outside the app" model
+   is replaced. The membership is sold **in the app** as an auto-renewing
+   subscription through **RevenueCat** (Apple App Store / Google Play billing),
+   with access still decided server-side from `public.subscriptions`; staff
+   can also record memberships arranged at the gym. The external billing link
+   is removed.
 
 ### Resolved in `/autoplan` review
 
