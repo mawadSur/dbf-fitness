@@ -85,6 +85,17 @@ export function createAgoraVideoService(defaultAppId: string): VideoService | nu
   let handler: Parameters<Engine['registerEventHandler']>[0] | null = null;
   let session: VideoSession | null = null;
   let listeners: ((participants: VideoParticipant[]) => void)[] = [];
+  /** Remote uids the viewer blocked; kept across joins so a rejoin cannot bring them back. */
+  let blocked = new Set<number>();
+
+  const setRemoteMuted = (target: Engine, uid: number, muted: boolean) => {
+    try {
+      target.muteRemoteAudioStream(uid, muted);
+      target.muteRemoteVideoStream(uid, muted);
+    } catch (error) {
+      console.warn('[video:agora] could not change a remote stream:', error);
+    }
+  };
 
   const notify = () => {
     const snapshot = session ? session.participants.map((p) => ({ ...p })) : [];
@@ -198,6 +209,7 @@ export function createAgoraVideoService(defaultAppId: string): VideoService | nu
             .catch(() => fail('token_expired'));
         },
         onUserJoined: (_connection, remoteUid) => {
+          if (blocked.has(remoteUid)) setRemoteMuted(created, remoteUid, true);
           if (!session || session.participants.some((p) => p.uid === remoteUid && !p.isLocal)) return;
           session.participants.push({
             id: `uid:${remoteUid}`,
@@ -283,6 +295,16 @@ export function createAgoraVideoService(defaultAppId: string): VideoService | nu
       local.isCameraOff = next;
       notify();
       return next;
+    },
+
+    setBlockedUids(uids) {
+      const next = new Set(uids);
+      const current = engine;
+      if (current) {
+        for (const uid of next) if (!blocked.has(uid)) setRemoteMuted(current, uid, true);
+        for (const uid of blocked) if (!next.has(uid)) setRemoteMuted(current, uid, false);
+      }
+      blocked = next;
     },
 
     onParticipantsChanged(listener) {

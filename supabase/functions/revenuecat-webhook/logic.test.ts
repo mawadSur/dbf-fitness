@@ -1,6 +1,7 @@
 import {
   DEFAULT_ENTITLEMENT,
   MAX_BODY_BYTES,
+  MAX_TRANSFER_MEMBERS,
   entitlementMatches,
   isBodyTooLarge,
   isSandboxBlocked,
@@ -54,7 +55,9 @@ function event(overrides: Record<string, unknown> = {}): RevenueCatEvent {
 
 function applied(overrides: Record<string, unknown> = {}): SubscriptionWrite {
   const plan = planEvent(event(overrides), OPTIONS);
-  if (plan.action !== 'apply') throw new Error(`expected apply, got ignore: ${plan.reason}`);
+  if (plan.action !== 'apply') {
+    throw new Error(`expected apply, got ${plan.action === 'ignore' ? plan.reason : plan.action}`);
+  }
   return plan;
 }
 
@@ -266,8 +269,28 @@ describe('planEvent — mapping table', () => {
 
   it('CANCELLATION by CUSTOMER_SUPPORT is a refund: access ends now', () => {
     const write = applied({ type: 'CANCELLATION', cancel_reason: 'CUSTOMER_SUPPORT', price_in_purchased_currency: -9.99 });
-    expect(write).toMatchObject({ status: 'canceled', periodEnd: NOW.toISOString(), keepPeriodEnd: false, amountCents: 999 });
+    expect(write).toMatchObject({
+      status: 'canceled',
+      periodEnd: NOW.toISOString(),
+      keepPeriodEnd: false,
+      amountCents: 999,
+      endsNow: true,
+    });
     expect(write.note).toContain('refund');
+  });
+
+  it('only a refund is allowed to cut the period short on purpose', () => {
+    expect(applied({ type: 'EXPIRATION' }).endsNow).toBe(false);
+    expect(applied({ type: 'CANCELLATION', cancel_reason: 'UNSUBSCRIBE' }).endsNow).toBe(false);
+    expect(applied({ type: 'BILLING_ISSUE' }).endsNow).toBe(false);
+  });
+
+  it('every write carries event_timestamp_ms, so the SQL can drop a late retry as stale', () => {
+    expect(applied({ type: 'EXPIRATION' }).eventAt).toBe(NOW.toISOString());
+    expect(applied({ type: 'RENEWAL', event_timestamp_ms: null }).eventAt).toBeNull();
+    // A timestamp from the far future would freeze the row against every real event: dropped.
+    expect(applied({ event_timestamp_ms: NOW.getTime() + 2 * 86_400_000 }).eventAt).toBeNull();
+    expect(applied({ event_timestamp_ms: Date.UTC(2019, 0, 1) }).eventAt).toBeNull();
   });
 
   it('CANCELLATION with BILLING_ERROR is a late payment, not a cancel: past_due keeps the grace', () => {
@@ -295,7 +318,7 @@ describe('planEvent — mapping table', () => {
     });
   });
 
-  it.each(['TEST', 'TRANSFER', 'SUBSCRIBER_ALIAS', 'NON_RENEWING_PURCHASE', 'INVOICE_ISSUANCE', 'SOMETHING_NEW'])(
+  it.each(['TEST', 'SUBSCRIBER_ALIAS', 'NON_RENEWING_PURCHASE', 'INVOICE_ISSUANCE', 'SOMETHING_NEW'])(
     '%s is acknowledged with no change',
     (type) => {
       expect(planEvent(event({ type }), OPTIONS)).toEqual({ action: 'ignore', reason: 'event_type_not_handled' });
@@ -325,6 +348,46 @@ describe('planEvent — mapping table', () => {
     });
   });
 
+  it('TRANSFER names every uuid account, receiving side first, for a fresh RevenueCat read', () => {
+    const OTHER = '22222222-2222-4222-8222-222222222222';
+    const plan = planEvent(
+      event({
+        type: 'TRANSFER',
+        app_user_id: null,
+        expiration_at_ms: null,
+        transferred_from: [OTHER.toUpperCase(), '$RCAnonymousID:abc'],
+        transferred_to: [UID, UID],
+      }),
+      OPTIONS
+    );
+    expect(plan).toEqual({
+      action: 'transfer',
+      members: [
+        { memberId: UID, direction: 'to' },
+        { memberId: OTHER, direction: 'from' },
+      ],
+      eventAt: NOW.toISOString(),
+    });
+  });
+
+  it('TRANSFER between anonymous ids only, or in sandbox, writes nothing', () => {
+    expect(
+      planEvent(event({ type: 'TRANSFER', transferred_from: ['$RCAnonymousID:a'], transferred_to: ['b'] }), OPTIONS)
+    ).toEqual({ action: 'ignore', reason: 'app_user_id_not_a_uuid' });
+    expect(
+      planEvent(event({ type: 'TRANSFER', environment: 'SANDBOX', transferred_to: [UID] }), OPTIONS)
+    ).toEqual({ action: 'ignore', reason: 'sandbox_ignored' });
+  });
+
+  it('an account in both TRANSFER lists counts as receiving, and the list is capped', () => {
+    const many = Array.from({ length: 30 }, (_, i) => `33333333-3333-4333-8333-${String(i).padStart(12, '0')}`);
+    const plan = planEvent(event({ type: 'TRANSFER', transferred_from: [UID, ...many], transferred_to: [UID] }), OPTIONS);
+    if (plan.action !== 'transfer') throw new Error('expected a transfer plan');
+    expect(plan.members[0]).toEqual({ memberId: UID, direction: 'to' });
+    expect(plan.members.filter((m) => m.memberId === UID)).toHaveLength(1);
+    expect(plan.members).toHaveLength(MAX_TRANSFER_MEMBERS);
+  });
+
   it('provider_ref falls back to app_user_id without an original_transaction_id', () => {
     expect(applied({ original_transaction_id: null }).providerRef).toBe(UID);
   });
@@ -345,6 +408,8 @@ describe('toRpcArgs', () => {
       p_amount_cents: 999,
       p_currency: 'USD',
       p_note: write.note,
+      p_event_at: NOW.toISOString(),
+      p_ends_now: false,
     });
   });
 });

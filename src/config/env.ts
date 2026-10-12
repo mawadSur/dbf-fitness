@@ -130,7 +130,11 @@ export type ServicesConfigInput = {
   easProjectId: string | undefined;
   revenueCatIosKey: string | undefined;
   revenueCatAndroidKey: string | undefined;
-  /** EXPO_PUBLIC_APP_ENV as set per eas.json profile. */
+  /**
+   * The build's environment: an {@link AppEnv} (ConfigGate passes `appEnv(raw, isDev)`), or the
+   * raw EXPO_PUBLIC_APP_ENV. Either way it is resolved with {@link appEnv} here, so an unset or
+   * odd-cased value in a release bundle counts as `production`.
+   */
   appEnv: string | undefined;
   /** `Platform.OS` — only the running platform's RevenueCat key matters. */
   os: string;
@@ -147,7 +151,8 @@ export type ServicesConfigInput = {
  *   copy; no RevenueCat key outside production = the paywall says purchases are unavailable);
  *   a placeholder only means someone forgot to fill eas.json in, and the SDK would be handed a
  *   string it cannot use.
- * - The running platform's RevenueCat key is REQUIRED in a `production` build: without it the
+ * - The running platform's RevenueCat key is REQUIRED in a `production` build (including a release
+ *   bundle with EXPO_PUBLIC_APP_ENV unset or unrecognised, see {@link appEnv}): without it the
  *   paywall cannot sell, so the store build would ship a subscription app nobody can subscribe
  *   to. Preview/internal builds may leave it unset and degrade gracefully.
  */
@@ -164,7 +169,7 @@ export function checkServicesConfig(input: ServicesConfigInput): {
     input.os === 'ios' ? input.revenueCatIosKey : input.os === 'android' ? input.revenueCatAndroidKey : undefined;
   const isNative = input.os === 'ios' || input.os === 'android';
   if (isNative && isPlaceholder(revenueCatKey)) problems.push('placeholder_revenuecat_key');
-  else if (isNative && input.appEnv?.trim() === 'production' && !revenueCatKey?.trim()) {
+  else if (isNative && appEnv(input.appEnv, input.isDev) === 'production' && !revenueCatKey?.trim()) {
     problems.push('missing_revenuecat_key');
   }
 

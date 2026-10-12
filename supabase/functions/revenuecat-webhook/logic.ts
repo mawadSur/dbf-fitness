@@ -4,7 +4,8 @@
 // index.ts stays a thin Deno/Supabase wiring layer. Everything that decides WHETHER a RevenueCat
 // event changes a subscription, and WHAT it changes it to, lives here; the write itself is one
 // atomic call to public.apply_revenuecat_event() (20261012100000_revenuecat_webhook.sql), which
-// also owns the rules that need the existing row (idempotency, member check, manual-period guard).
+// also owns the rules that need the existing row (idempotency, member check, manual-period guard,
+// out-of-order events).
 //
 // What this function is NOT: the entitlement decision. Live access is still computed only by
 // public.subscription_state_row() from public.subscriptions. This file only translates a store
@@ -107,6 +108,9 @@ export type RevenueCatEvent = {
   /** null when the payload carried no entitlement list at all (not the same as an empty one). */
   entitlementIds: string[] | null;
   cancelReason: string | null;
+  /** TRANSFER only: the app user ids the purchases moved away from / to. */
+  transferredFrom: string[];
+  transferredTo: string[];
 };
 
 function str(value: unknown): string | null {
@@ -160,6 +164,8 @@ export function parseWebhookBody(body: unknown): RevenueCatEvent | Rejection {
     store: str(raw.store),
     entitlementIds,
     cancelReason: str(raw.cancel_reason),
+    transferredFrom: strList(raw.transferred_from),
+    transferredTo: strList(raw.transferred_to),
   };
 }
 
@@ -213,9 +219,16 @@ export type SubscriptionWrite = {
   periodEnd: string | null;
   /** Keep the existing row's current_period_end when there is one (periodEnd is the fallback). */
   keepPeriodEnd: boolean;
-  /** Never move current_period_end backwards (activating events arriving out of order). */
+  /** An activating event: never move current_period_end backwards (events arriving out of order). */
   extendOnly: boolean;
   cancelAtPeriodEnd: boolean;
+  /**
+   * When RevenueCat says the event happened (event_timestamp_ms), or null. The SQL ignores, as
+   * 'stale', an event older than the newest one already applied to the row (retries arrive late).
+   */
+  eventAt: string | null;
+  /** The event deliberately ends access now (refund, transfer away), so shortening is intended. */
+  endsNow: boolean;
   providerRef: string;
   amountCents: number | null;
   currency: string | null;
@@ -223,6 +236,21 @@ export type SubscriptionWrite = {
 };
 
 export type IgnoredEvent = { action: 'ignore'; reason: string };
+
+/**
+ * TRANSFER: RevenueCat moved the store purchases between app user ids (Restore on another DBF
+ * account). The event carries no expiration, so index.ts re-reads each member from the RevenueCat
+ * REST API and writes what it finds (see transfer.ts).
+ */
+export type TransferPlan = {
+  action: 'transfer';
+  /** 'from' accounts lose what moved away; 'to' accounts gain it. A uuid in both lists is 'to'. */
+  members: { memberId: string; direction: 'from' | 'to' }[];
+  eventAt: string | null;
+};
+
+/** At most this many accounts are re-read for one TRANSFER (a real one names one or two). */
+export const MAX_TRANSFER_MEMBERS = 10;
 
 export type PlanOptions = {
   now: Date;
@@ -234,6 +262,23 @@ function periodEndIso(ms: number | null, now: Date): string | null {
   if (ms === null) return null;
   if (ms < MIN_PERIOD_END_MS || ms > now.getTime() + MAX_PERIOD_AHEAD_MS) return null;
   return new Date(ms).toISOString();
+}
+
+/** event_timestamp_ms as ISO; null when absent or implausible (more than a day in the future). */
+export function eventAtIso(ms: number | null, now: Date): string | null {
+  if (ms === null || ms < MIN_PERIOD_END_MS || ms > now.getTime() + 86_400_000) return null;
+  return new Date(ms).toISOString();
+}
+
+/** Every uuid named in a TRANSFER, lower-cased, de-duplicated ('to' wins), capped. */
+export function transferMembers(event: RevenueCatEvent): TransferPlan['members'] {
+  const uuids = (ids: string[]) => ids.filter((id) => UUID_RE.test(id)).map((id) => id.toLowerCase());
+  const to = new Set(uuids(event.transferredTo));
+  const from = new Set(uuids(event.transferredFrom).filter((id) => !to.has(id)));
+  return [
+    ...[...to].map((memberId) => ({ memberId, direction: 'to' as const })),
+    ...[...from].map((memberId) => ({ memberId, direction: 'from' as const })),
+  ].slice(0, MAX_TRANSFER_MEMBERS);
 }
 
 /**
@@ -248,20 +293,37 @@ function periodEndIso(ms: number | null, now: Date): string | null {
  *                        cancel_reason BILLING_ERROR -> past_due, see below.
  *   BILLING_ISSUE     -> past_due, existing period end kept, so the 10-day grace applies.
  *   EXPIRATION        -> canceled, end = expiration.
- *   anything else     -> acknowledged, no change (TEST, TRANSFER, SUBSCRIBER_ALIAS,
+ *   TRANSFER          -> every uuid in transferred_from / transferred_to is re-read from
+ *                        RevenueCat and written as it stands now (transfer.ts).
+ *   anything else     -> acknowledged, no change (TEST, SUBSCRIBER_ALIAS,
  *                        NON_RENEWING_PURCHASE, INVOICE_ISSUANCE, …).
+ *
+ * Every write carries event_timestamp_ms, so a late retry of an older event cannot undo a newer
+ * one (apply_revenuecat_event answers 'stale').
  *
  * BILLING_ERROR is the one deliberate deviation from "CANCELLATION -> canceled": RevenueCat sends
  * a CANCELLATION with that reason alongside BILLING_ISSUE when a renewal charge fails. Treating it
  * as 'canceled' would strip the late payer's grace period, which the product rule forbids.
  */
-export function planEvent(event: RevenueCatEvent, options: PlanOptions): SubscriptionWrite | IgnoredEvent {
+export function planEvent(
+  event: RevenueCatEvent,
+  options: PlanOptions
+): SubscriptionWrite | TransferPlan | IgnoredEvent {
   const isActivating = (ACTIVATING_TYPES as readonly string[]).includes(event.type);
-  const handled = isActivating || ['CANCELLATION', 'BILLING_ISSUE', 'EXPIRATION'].includes(event.type);
+  const isTransfer = event.type === 'TRANSFER';
+  const handled = isActivating || isTransfer || ['CANCELLATION', 'BILLING_ISSUE', 'EXPIRATION'].includes(event.type);
   if (!handled) return { action: 'ignore', reason: 'event_type_not_handled' };
 
   if (isSandboxBlocked(event, options.allowSandbox)) return { action: 'ignore', reason: 'sandbox_ignored' };
   if (!entitlementMatches(event, options.entitlement)) return { action: 'ignore', reason: 'other_entitlement' };
+
+  const eventAt = eventAtIso(event.eventTimestampMs, options.now);
+  if (isTransfer) {
+    const members = transferMembers(event);
+    return members.length > 0
+      ? { action: 'transfer', members, eventAt }
+      : { action: 'ignore', reason: 'app_user_id_not_a_uuid' };
+  }
 
   const memberId = resolveMemberId(event);
   if (!memberId) return { action: 'ignore', reason: 'app_user_id_not_a_uuid' };
@@ -281,6 +343,8 @@ export function planEvent(event: RevenueCatEvent, options: PlanOptions): Subscri
     providerRef: event.originalTransactionId ?? event.appUserId ?? memberId,
     amountCents,
     currency,
+    eventAt,
+    endsNow: false,
   };
 
   if (isActivating) {
@@ -319,6 +383,7 @@ export function planEvent(event: RevenueCatEvent, options: PlanOptions): Subscri
         keepPeriodEnd: false,
         extendOnly: false,
         cancelAtPeriodEnd: true,
+        endsNow: true,
         note: `revenuecat: ${label} (refund, access ended)`,
       };
     }
@@ -360,6 +425,8 @@ export function toRpcArgs(eventId: string, write: SubscriptionWrite): Record<str
     p_amount_cents: write.amountCents,
     p_currency: write.currency,
     p_note: write.note.slice(0, 2000),
+    p_event_at: write.eventAt,
+    p_ends_now: write.endsNow,
   };
 }
 

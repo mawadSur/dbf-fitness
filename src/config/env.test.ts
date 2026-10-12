@@ -175,6 +175,20 @@ describe('checkServicesConfig', () => {
     expect(checkServicesConfig({ ...good, appEnv: 'preview', revenueCatIosKey: undefined }).blocked).toBe(false);
   });
 
+  it.each([undefined, '', 'Production', ' PRODUCTION ', 'staging'])(
+    'a release build with APP_ENV %p resolves to production and still needs the key',
+    (raw) => {
+      const verdict = checkServicesConfig({ ...good, appEnv: raw, revenueCatIosKey: undefined });
+      expect(verdict).toEqual({ blocked: true, problems: ['missing_revenuecat_key'] });
+      // The resolved value ConfigGate now passes behaves the same.
+      expect(checkServicesConfig({ ...good, appEnv: appEnv(raw, false), revenueCatIosKey: undefined }).blocked).toBe(true);
+    },
+  );
+
+  it('an unset APP_ENV in a dev bundle is development: no key required', () => {
+    expect(checkServicesConfig({ ...good, appEnv: undefined, isDev: true, revenueCatIosKey: undefined }).problems).toEqual([]);
+  });
+
   it('ignores RevenueCat on web, which never ships to a store', () => {
     const verdict = checkServicesConfig({ ...good, os: 'web', revenueCatIosKey: 'REPLACE_X', revenueCatAndroidKey: undefined });
     expect(verdict.blocked).toBe(false);

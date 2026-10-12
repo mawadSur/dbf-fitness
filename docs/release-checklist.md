@@ -68,7 +68,9 @@ release-build config gate (`src/config/ConfigGate.tsx`). RevenueCat client, payw
 - [ ] Storage: `recordings` bucket private with its four policies
 - [ ] Realtime presence policies present
 - [ ] Function secrets: `AGORA_APP_ID`, `AGORA_APP_CERTIFICATE`, `DEEPGRAM_API_KEY`,
-      `ANTHROPIC_API_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_ENTITLEMENT`
+      `ANTHROPIC_API_KEY`, `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_ENTITLEMENT`,
+      `REVENUECAT_SECRET_API_KEY` (delete-account removes the RevenueCat customer; revenuecat-webhook
+      re-reads accounts on a TRANSFER)
 - [ ] Deploy **all** functions: `agora-rtc-token`, `delete-account`, `live-class-reminder`,
       `notification-drain`, `transcribe-recording`, `revenuecat-webhook` (**`--no-verify-jwt`**)
 - [ ] Vault secrets `notification_drain_url` + `notification_service_role_key`, then

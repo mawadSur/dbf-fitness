@@ -32,4 +32,9 @@ export interface VideoService {
   toggleMute(): Promise<boolean>;
   toggleCamera(): Promise<boolean>;
   onParticipantsChanged(listener: (participants: VideoParticipant[]) => void): () => void;
+  /**
+   * Remote RTC uids the viewer has blocked: their audio and video are not received (and stay
+   * unsubscribed if they rejoin). Optional — adapters with no remote media (the mock) skip it.
+   */
+  setBlockedUids?(uids: readonly number[]): void;
 }

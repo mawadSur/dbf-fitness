@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { blockUser } from '../community/api';
+import { BLOCKED_PEOPLE_QUERY_KEY, blockUser, type BlockedPerson } from '../community/api';
 import { friendlyErrorMessage } from '../../components/friendlyError';
 import { ReportPanel } from '../../components/community/ReportPanel';
 import { Banner, Button, Card, Text } from '../../components/ui';
@@ -51,6 +51,13 @@ export function ParticipantModeration({
     onSuccess: (_result, target) => {
       setError(null);
       setPanel({ kind: 'blocked', fullName: target.fullName });
+      // Into the blocks list straight away, so the live class hides them now (tile, presence,
+      // audio) instead of after the refetch below; the refetch then brings the server's copy.
+      queryClient.setQueryData<BlockedPerson[]>(BLOCKED_PEOPLE_QUERY_KEY, (previous = []) =>
+        previous.some((person) => person.id === target.userId)
+          ? previous
+          : [{ id: target.userId, fullName: target.fullName, blockedAt: new Date().toISOString() }, ...previous],
+      );
       void queryClient.invalidateQueries({ queryKey: ['community'] });
     },
     onError: (mutationError, target) => {
@@ -58,8 +65,9 @@ export function ParticipantModeration({
     },
   });
 
-  // Nobody else in the room yet: the control would have nothing to act on.
-  if (others.length === 0) return null;
+  // Nobody else in the room yet: the control would have nothing to act on. Kept while it is
+  // confirming a block, since the blocked person has just left `participants`.
+  if (others.length === 0 && panel.kind !== 'blocked') return null;
 
   return (
     <Card testID={testID} style={{ gap: tokens.space.md }}>
@@ -172,7 +180,7 @@ export function ParticipantModeration({
         <Banner
           tone="success"
           title={`Blocked ${panel.fullName}.`}
-          message="They no longer appear in your groups."
+          message="They no longer appear in your groups or in this class."
           testID={`${testID}-blocked`}
         />
       ) : null}

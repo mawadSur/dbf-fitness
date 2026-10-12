@@ -20,6 +20,7 @@ const Purchases = {
   setLogLevel: jest.fn(() => Promise.resolve()),
   isConfigured: jest.fn(() => Promise.resolve(true)),
   isAnonymous: jest.fn(() => Promise.resolve(false)),
+  getAppUserID: jest.fn(() => Promise.resolve('$RCAnonymousID:mock')),
   logIn: jest.fn(() => Promise.resolve({ customerInfo: emptyCustomerInfo, created: false })),
   logOut: jest.fn(() => Promise.resolve(emptyCustomerInfo)),
   getOfferings: jest.fn(() => Promise.resolve({ current: null, all: {} })),

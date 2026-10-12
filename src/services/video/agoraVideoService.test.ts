@@ -23,6 +23,8 @@ function setup(joinReturn: number | (() => number) = 0) {
     renewToken: jest.fn(),
     muteLocalAudioStream: jest.fn(),
     muteLocalVideoStream: jest.fn(),
+    muteRemoteAudioStream: jest.fn(),
+    muteRemoteVideoStream: jest.fn(),
   };
   mockAgora.current = {
     createAgoraRtcEngine: () => engine,
@@ -86,6 +88,33 @@ describe('agoraVideoService join outcome', () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     const service = createAgoraVideoService('app')!;
     await expect(service.join('c', 'Jo', { token: 't', uid: 1 })).resolves.toBeTruthy();
+  });
+
+  it('stops receiving a blocked participant, including when they (re)join, and resumes on unblock', async () => {
+    Platform.OS = 'ios';
+    const { state, engine } = setup(() => {
+      queueMicrotask(() => state.handler!.onJoinChannelSuccess());
+      return 0;
+    });
+    const service = createAgoraVideoService('app')!;
+    service.setBlockedUids!([42]);
+    // Not in a call yet: nothing to mute until there is an engine.
+    expect(engine.muteRemoteAudioStream).not.toHaveBeenCalled();
+    await service.join('c', 'Jo', { token: 't', uid: 1 });
+
+    state.handler!.onUserJoined({}, 42);
+    expect(engine.muteRemoteAudioStream).toHaveBeenCalledWith(42, true);
+    expect(engine.muteRemoteVideoStream).toHaveBeenCalledWith(42, true);
+    state.handler!.onUserJoined({}, 7);
+    expect(engine.muteRemoteAudioStream).not.toHaveBeenCalledWith(7, true);
+
+    service.setBlockedUids!([42, 7]);
+    expect(engine.muteRemoteAudioStream).toHaveBeenCalledWith(7, true);
+    expect(engine.muteRemoteVideoStream).toHaveBeenCalledWith(7, true);
+
+    service.setBlockedUids!([7]);
+    expect(engine.muteRemoteAudioStream).toHaveBeenCalledWith(42, false);
+    expect(engine.muteRemoteVideoStream).toHaveBeenCalledWith(42, false);
   });
 
   it('tears down and clears tiles on a post-join failure', async () => {

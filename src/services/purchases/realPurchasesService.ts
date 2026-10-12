@@ -10,6 +10,9 @@ const PAYMENT_PENDING = '20';
 
 const GENERIC_PURCHASE_ERROR = 'The purchase could not be completed. You have not been charged.';
 const GENERIC_RESTORE_ERROR = 'Purchases could not be restored. Check your connection and try again.';
+/** Shown instead of buying as an anonymous RevenueCat user, which the webhook could never credit. */
+export const IDENTITY_ERROR =
+  'We could not connect the purchase to your account. Check your connection and try again. You have not been charged.';
 
 function toPaywallPackage(pkg: PurchasesPackage): PaywallPackage {
   return {
@@ -38,12 +41,18 @@ function hasActiveEntitlement(info: CustomerInfo | null | undefined, entitlement
  * `public.subscriptions` for the right member. Identity calls are serialised: a fast
  * sign-out/sign-in must not let `logOut` land after the next user's `logIn`.
  *
+ * A purchase or restore only goes ahead once RevenueCat's current app user id IS that Supabase id
+ * (one logIn retry otherwise). A failed logIn used to be swallowed, so the store charged an
+ * anonymous `$RCAnonymousID` the webhook can never map to a member.
+ *
  * Nothing here grants access. `customerInfo` is used only to word the restore result; the
  * screens re-read entitlement from the server.
  */
 export function createRealPurchasesService(config: RevenueCatConfig & { apiKey: string }): PurchasesService {
   let configured = false;
   let identityQueue: Promise<void> = Promise.resolve();
+  /** The Supabase user id the app last asked to log in as (null after logOut). */
+  let expectedUserId: string | null = null;
   /** SDK packages from the last offering fetch, so a purchase is made with the store object. */
   const packages = new Map<string, PurchasesPackage>();
 
@@ -73,6 +82,36 @@ export function createRealPurchasesService(config: RevenueCatConfig & { apiKey: 
     return identityQueue;
   };
 
+  /**
+   * True once RevenueCat's app user id equals the signed-in Supabase id, retrying logIn once
+   * (behind any queued identity change). False when nobody is signed in or it cannot be fixed.
+   */
+  const ensureIdentity = async (): Promise<boolean> => {
+    await identityQueue;
+    const expected = expectedUserId;
+    if (!expected) return false;
+    const Purchases = sdk();
+    const current = await Purchases.getAppUserID().catch(() => null);
+    if (current === expected) return true;
+    let fixed = false;
+    const retry = identityQueue.then(async () => {
+      if (expectedUserId !== expected) return;
+      await Purchases.logIn(expected);
+      fixed = (await Purchases.getAppUserID()) === expected;
+    });
+    identityQueue = retry.then(
+      () => undefined,
+      () => undefined,
+    );
+    try {
+      await retry;
+    } catch (error) {
+      console.warn('[purchases] logIn retry failed:', error);
+      return false;
+    }
+    return fixed;
+  };
+
   const loadOffering = async (): Promise<PaywallOffering | null> => {
     configure();
     const offerings = await sdk().getOfferings();
@@ -88,27 +127,31 @@ export function createRealPurchasesService(config: RevenueCatConfig & { apiKey: 
     available: true,
     configure,
 
-    logIn: (userId) =>
-      enqueue(async () => {
+    logIn: (userId) => {
+      expectedUserId = userId;
+      return enqueue(async () => {
         configure();
         await sdk().logIn(userId);
-      }),
+      });
+    },
 
-    logOut: () =>
-      enqueue(async () => {
+    logOut: () => {
+      expectedUserId = null;
+      return enqueue(async () => {
         configure();
         const Purchases = sdk();
         // logOut on an anonymous user is an SDK error, not a state we need to leave.
         if (await Purchases.isAnonymous()) return;
         await Purchases.logOut();
-      }),
+      });
+    },
 
     getCurrentOffering: loadOffering,
 
     async purchasePackage(identifier) {
       try {
         configure();
-        await identityQueue;
+        if (!(await ensureIdentity())) return { status: 'error', message: IDENTITY_ERROR };
         let pkg = packages.get(identifier);
         if (!pkg) {
           await loadOffering();
@@ -131,7 +174,7 @@ export function createRealPurchasesService(config: RevenueCatConfig & { apiKey: 
     async restorePurchases() {
       try {
         configure();
-        await identityQueue;
+        if (!(await ensureIdentity())) return { status: 'error', message: IDENTITY_ERROR };
         const info = await sdk().restorePurchases();
         return { status: 'restored', storeHasEntitlement: hasActiveEntitlement(info, config.entitlement) };
       } catch (error) {

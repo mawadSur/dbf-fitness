@@ -192,8 +192,11 @@ How it fits together (shared contract — the code is in the RevenueCat lane):
    (`kind = 'webhook'`).
 3. Access is decided **server-side** from `subscriptions` (states none/staff/active/grace/expired).
    The app never grants access from RevenueCat's `customerInfo` alone.
-4. With no RevenueCat keys in the build, the paywall degrades to a "subscriptions unavailable"
-   state instead of crashing.
+4. With no RevenueCat key, a **development or preview** build's paywall degrades to a
+   "subscriptions unavailable" state instead of crashing. A **production** build (including a
+   release bundle with `EXPO_PUBLIC_APP_ENV` unset) without the running platform's key, or any
+   release build with a `REPLACE_…` key, is blocked by ConfigGate's "This build is not
+   configured" screen (`missing_revenuecat_key` / `placeholder_revenuecat_key`).
 
 ### 2b. App Store Connect setup — [OWNER]
 

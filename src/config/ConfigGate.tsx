@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Banner, Heading, Text } from '../components/ui';
 import { useOptionalTheme } from '../theme/ThemeProvider';
 import {
+  appEnv,
   checkLegalConfig,
   checkServicesConfig,
   checkSupabaseConfig,
@@ -55,7 +56,8 @@ export function currentConfigVerdict(): ConfigVerdict {
     easProjectId: process.env.EXPO_PUBLIC_EAS_PROJECT_ID,
     revenueCatIosKey: process.env.EXPO_PUBLIC_REVENUECAT_IOS_API_KEY,
     revenueCatAndroidKey: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY,
-    appEnv: process.env.EXPO_PUBLIC_APP_ENV,
+    // Resolved, not raw: unset / unknown in a release bundle is production (see appEnv).
+    appEnv: appEnv(process.env.EXPO_PUBLIC_APP_ENV, isDev),
     os: Platform.OS,
     isDev,
   });

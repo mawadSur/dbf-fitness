@@ -4,18 +4,32 @@ const MEET = 'https://meet.example.com/dbf-class';
 
 describe('externalJoinUrl', () => {
   it('is ignored in production, whatever the URL', () => {
-    expect(externalJoinUrl({ url: MEET, appEnv: 'production' })).toBeNull();
-    expect(externalJoinUrl({ url: MEET, appEnv: ' production ' })).toBeNull();
+    expect(externalJoinUrl({ url: MEET, appEnv: 'production', isDev: false })).toBeNull();
+    expect(externalJoinUrl({ url: MEET, appEnv: ' production ', isDev: false })).toBeNull();
+    expect(externalJoinUrl({ url: MEET, appEnv: 'Production', isDev: false })).toBeNull();
+    expect(externalJoinUrl({ url: MEET, appEnv: 'production', isDev: true })).toBeNull();
   });
 
-  it.each(['preview', 'development', undefined])('applies outside production (%s)', (appEnv) => {
-    expect(externalJoinUrl({ url: `  ${MEET} `, appEnv })).toBe(MEET);
+  it.each([undefined, '', 'staging', 'prod'])(
+    'a RELEASE bundle with APP_ENV unset or unrecognised (%p) counts as production',
+    (appEnv) => {
+      expect(externalJoinUrl({ url: MEET, appEnv, isDev: false })).toBeNull();
+    },
+  );
+
+  it.each([
+    ['preview', false],
+    ['Preview', false],
+    ['development', false],
+    [undefined, true],
+  ] as const)('applies outside production (%s, isDev=%s)', (appEnv, isDev) => {
+    expect(externalJoinUrl({ url: `  ${MEET} `, appEnv, isDev })).toBe(MEET);
   });
 
   it.each([undefined, '', '   ', 'https://REPLACE_WITH_MEETING_URL', 'javascript:alert(1)', 'meet.example.com'])(
     'is off for an unset, placeholder or non-http value (%s)',
     (url) => {
-      expect(externalJoinUrl({ url, appEnv: 'preview' })).toBeNull();
+      expect(externalJoinUrl({ url, appEnv: 'preview', isDev: false })).toBeNull();
     },
   );
 });

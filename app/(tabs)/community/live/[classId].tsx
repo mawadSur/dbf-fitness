@@ -14,6 +14,7 @@ import { GraceBanner, GraceNotice } from '../../../../src/components/live/GraceN
 import { LiveStage } from '../../../../src/components/live/LiveStage';
 import { SubscriptionBlockedPanel } from '../../../../src/components/live/SubscriptionBlockedPanel';
 import { ParticipantModeration } from '../../../../src/features/moderation/ParticipantModeration';
+import { useBlockedUserIds, withoutBlocked } from '../../../../src/features/moderation/useBlockedUserIds';
 import { pushDisabledNotice } from '../../../../src/services/push';
 import {
   Badge,
@@ -87,9 +88,13 @@ export default function LiveClassScreen() {
   const member = memberQuery.data ?? null;
   const subscription: SubscriptionInfo | null = subscriptionQuery.data ?? null;
 
-  const session = useLiveClassSession(id ?? '', liveClass?.agora_channel_name ?? null, member);
+  // Someone the viewer blocked (here or anywhere) is hidden from the stage and the presence list,
+  // and the video adapter stops receiving their audio and video (Apple guideline 1.2).
+  const blockedUserIds = useBlockedUserIds(!!member);
+  const session = useLiveClassSession(id ?? '', liveClass?.agora_channel_name ?? null, member, blockedUserIds);
   const inCall = session.phase === 'joined';
   const presence = useLiveClassPresence(id ?? '', member, inCall);
+  const participants = withoutBlocked(presence.participants, blockedUserIds);
 
   // The server refused: the cached subscription / class status is stale, so refresh both.
   const { denial } = session;
@@ -286,7 +291,7 @@ export default function LiveClassScreen() {
           />
 
           <ClassPresenceList
-            entries={presence.participants}
+            entries={participants}
             unavailable={presence.unavailable}
             currentUserId={member?.id ?? null}
           />
@@ -295,7 +300,7 @@ export default function LiveClassScreen() {
               appear, so the live class gets the same two actions as the community roster
               (same ReportPanel, same blocks table). Renders nothing when nobody else is here. */}
           <ParticipantModeration
-            participants={presence.participants}
+            participants={participants}
             currentUserId={member?.id ?? null}
           />
         </View>

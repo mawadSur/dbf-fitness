@@ -149,6 +149,7 @@ supabase secrets list            # [VERIFY] names only — values are never prin
 | `REVENUECAT_ENTITLEMENT` | `revenuecat-webhook` — the entitlement id that counts as a membership | defaults to `member`; must equal the RevenueCat entitlement id |
 | `REVENUECAT_ALLOW_SANDBOX` | `revenuecat-webhook` — `'true'` honours SANDBOX events (TestFlight, Play license testers, **App Review**) | unset (production default): sandbox purchases are acknowledged with 200 but **grant no access**. Set it only on dev/preview projects, or temporarily during review (see `docs/store/app-store-connect.md` review notes) |
 | `REVENUECAT_SECRET_API_KEY` | `delete-account` — server-only RevenueCat **secret** API key (v1, `sk_…`); deletes the RevenueCat customer (`app_user_id` = auth uid) after the account is deleted | the customer record stays at RevenueCat; the function logs a warning and the owner deletes it in the RevenueCat dashboard. A failed call answers 200 with `vendor_cleanup_pending: true` |
+| `REVENUECAT_SECRET_API_KEY` (same secret) | `revenuecat-webhook` — on a TRANSFER event (Restore on a different DBF account under RevenueCat's default "transfer" restore behaviour) it re-reads each named account with `GET /v1/subscribers/{id}` and writes what it finds | the webhook answers 500 `server_misconfigured` to a TRANSFER, so RevenueCat retries it; the receiving account gets no access until the secret is set |
 
 - Generate `REVENUECAT_WEBHOOK_AUTH` as a long random string (`openssl rand -hex 32`) and paste the
   **same value** into RevenueCat → Integrations → Webhooks → Authorization header
@@ -184,7 +185,8 @@ supabase functions list                           # [VERIFY] all ACTIVE
 | Function | verify_jwt | Why |
 |---|---|---|
 | `agora-rtc-token`, `delete-account`, `transcribe-recording` | **on** (default) | called by the app with the user's JWT; the functions also check the user themselves |
-| `live-class-reminder`, `notification-drain` | **on** (default) | called by `pg_net` / the scheduler with the service-role key as Bearer, which is a valid JWT |
+| `notification-drain` | **on** (default) | called by `pg_net` (cron job `dbf-notification-drain`) with the service-role key as Bearer, which is a valid JWT |
+| `live-class-reminder` | **on** (default) | NOT called under pg_cron: the `dbf-live-class-reminders` job runs the SQL `enqueue_live_class_reminders_tick()` directly. Only an external scheduler would call it, with the service-role key as Bearer |
 | `revenuecat-webhook` | **off** — the one exception | RevenueCat sends its own `Authorization` secret, not a Supabase JWT; the function authenticates it itself. If `supabase/config.toml` carries `[functions.revenuecat-webhook] verify_jwt = false`, the flag is redundant but harmless |
 
 [VERIFY] with real requests:
@@ -312,8 +314,8 @@ again. `EXPO_PUBLIC_EAS_PROJECT_ID` in every profile = that id. **[VERIFY]** `ap
 | `EXPO_PUBLIC_AGORA_APP_ID` | unset (mock) | `{{AGORA_APP_ID}}` | `{{AGORA_APP_ID}}` | App ID only; certificate is server-side |
 | `EXPO_PUBLIC_REAL_PUSH` | `false` | `true` | `true` | |
 | `EXPO_PUBLIC_EAS_PROJECT_ID` | — | `acb60519-…f3b9` | `acb60519-…f3b9` | push tokens |
-| `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` | unset | `appl_…` | `appl_…` | public SDK key; unset ⇒ paywall shows "unavailable", nothing crashes |
-| `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` | unset | `goog_…` | `goog_…` | same |
+| `EXPO_PUBLIC_REVENUECAT_IOS_API_KEY` | unset | `appl_…` | `appl_…` | public SDK key. Unset ⇒ the paywall shows "unavailable" **only in development/preview builds**. In a production build (including a release bundle with `EXPO_PUBLIC_APP_ENV` unset) a missing key for the running platform is blocked by ConfigGate (`missing_revenuecat_key`), and a `REPLACE_…` key is blocked in any release build (`placeholder_revenuecat_key`) |
+| `EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY` | unset | `goog_…` | `goog_…` | same, for the Android binary |
 | `EXPO_PUBLIC_REVENUECAT_ENTITLEMENT` | `member` | `member` | `member` | must match RevenueCat and `REVENUECAT_ENTITLEMENT` |
 | `EXPO_PUBLIC_SENTRY_DSN` | unset | `{{SENTRY_DSN}}` | `{{SENTRY_DSN}}` | public by design; unset ⇒ Sentry is a no-op |
 | `EXPO_PUBLIC_LIVE_CLASS_EXTERNAL_URL` | optional | optional | **unset** | live-class external URL override; leave unset for store builds unless deliberately used |
@@ -421,7 +423,7 @@ npx eas-cli@latest submit --platform android --profile production   # internal t
 | Purchases | RevenueCat dashboard; `revenuecat-webhook` logs; `subscription_events` `kind='webhook'` | purchases in RevenueCat with no matching webhook row = secret/URL mismatch |
 | Edge Functions | Supabase → Edge Functions → Logs | 5xx on `agora-rtc-token`, `delete-account`, `revenuecat-webhook`; repeated `transcribe-recording` failures |
 | Auth | Supabase → Authentication → Logs | sign-up spikes, emails not sending |
-| Push | `live-class-reminder` logs | `failed > 0` or nothing at all — check `cron.job` and the Vault secrets |
+| Push | `notification-drain` logs; `notification_outbox` (`select status, count(*) from notification_outbox group by 1`) | rows piling up in `failed` or any in `dead`, or nothing enqueued at all — check `cron.job` (`dbf-notification-drain`, `dbf-live-class-reminders`) and the Vault secrets. (`live-class-reminder` only runs under an external scheduler; under pg_cron the reminders are enqueued in SQL.) |
 | Agora / Deepgram / Anthropic | provider dashboards | cost spikes, 429s |
 | Moderation | admin queue (`app/admin/moderation.tsx`) | anything open > 24 h breaks the Terms commitment |
 | Support inbox | support@dbf-fitness.com | read daily; includes web account-deletion requests |

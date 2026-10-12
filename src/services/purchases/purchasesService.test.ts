@@ -10,7 +10,7 @@ import {
   storeSubscriptionsUrl,
 } from './index';
 import { createMockPurchasesService } from './mockPurchasesService';
-import { createRealPurchasesService } from './realPurchasesService';
+import { createRealPurchasesService, IDENTITY_ERROR } from './realPurchasesService';
 
 // `react-native-purchases` resolves to the repo-root __mocks__ stand-in.
 const sdk = Purchases as unknown as Record<string, jest.Mock>;
@@ -44,6 +44,21 @@ function offeringsWith(...packages: unknown[]) {
 }
 
 const real = () => createRealPurchasesService({ apiKey: 'appl_test', entitlement: 'member' });
+
+const USER = 'user-1';
+
+/** A real adapter whose RevenueCat identity is already the signed-in Supabase user. */
+async function signedIn() {
+  sdk.getAppUserID.mockResolvedValue(USER);
+  const service = real();
+  await service.logIn(USER);
+  return service;
+}
+
+beforeEach(() => {
+  sdk.logIn.mockImplementation(() => Promise.resolve({ customerInfo: {}, created: false }));
+  sdk.getAppUserID.mockResolvedValue('$RCAnonymousID:mock');
+});
 
 describe('shouldUseRealPurchases matrix', () => {
   it.each([
@@ -159,7 +174,7 @@ describe('real RevenueCat service', () => {
 
   it('purchases the SDK package object behind the identifier', async () => {
     sdk.getOfferings.mockResolvedValue(offeringsWith(monthly));
-    const service = real();
+    const service = await signedIn();
     await service.getCurrentOffering();
     await expect(service.purchasePackage('$rc_monthly')).resolves.toEqual({ status: 'purchased' });
     expect(sdk.purchasePackage).toHaveBeenCalledWith(monthly);
@@ -171,22 +186,66 @@ describe('real RevenueCat service', () => {
   ])('maps store error %j', async (error, outcome) => {
     sdk.getOfferings.mockResolvedValue(offeringsWith(monthly));
     sdk.purchasePackage.mockRejectedValueOnce(error);
-    await expect(real().purchasePackage('$rc_monthly')).resolves.toEqual(outcome);
+    await expect((await signedIn()).purchasePackage('$rc_monthly')).resolves.toEqual(outcome);
   });
 
   it('turns any other failure into a not-charged message', async () => {
     jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     sdk.getOfferings.mockResolvedValue(offeringsWith(monthly));
     sdk.purchasePackage.mockRejectedValueOnce({ code: '2', message: 'store problem' });
-    const result = await real().purchasePackage('$rc_monthly');
+    const result = await (await signedIn()).purchasePackage('$rc_monthly');
     expect(result).toEqual({ status: 'error', message: expect.stringMatching(/not been charged/) });
   });
 
   it('restore reports whether the store holds the entitlement (a hint only)', async () => {
+    const service = await signedIn();
     sdk.restorePurchases.mockResolvedValueOnce({ entitlements: { active: { member: {} } } });
-    await expect(real().restorePurchases()).resolves.toEqual({ status: 'restored', storeHasEntitlement: true });
+    await expect(service.restorePurchases()).resolves.toEqual({ status: 'restored', storeHasEntitlement: true });
     sdk.restorePurchases.mockResolvedValueOnce({ entitlements: { active: {} } });
-    await expect(real().restorePurchases()).resolves.toEqual({ status: 'restored', storeHasEntitlement: false });
+    await expect(service.restorePurchases()).resolves.toEqual({ status: 'restored', storeHasEntitlement: false });
+  });
+
+  describe('identity check before buying', () => {
+    beforeEach(() => {
+      jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+      sdk.getOfferings.mockResolvedValue(offeringsWith(monthly));
+    });
+
+    it('retries a logIn that failed at app start, then buys as the member', async () => {
+      sdk.logIn.mockRejectedValueOnce(new Error('offline'));
+      const service = real();
+      await service.logIn(USER);
+      // The first logIn failed: RevenueCat is still anonymous until the retry succeeds.
+      sdk.getAppUserID.mockResolvedValueOnce('$RCAnonymousID:mock').mockResolvedValue(USER);
+      await expect(service.purchasePackage('$rc_monthly')).resolves.toEqual({ status: 'purchased' });
+      expect(sdk.logIn).toHaveBeenCalledTimes(2);
+      expect(sdk.purchasePackage).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses to buy as an anonymous RevenueCat user when the retry fails too', async () => {
+      sdk.logIn.mockRejectedValue(new Error('offline'));
+      const service = real();
+      await service.logIn(USER);
+      await expect(service.purchasePackage('$rc_monthly')).resolves.toEqual({ status: 'error', message: IDENTITY_ERROR });
+      await expect(service.restorePurchases()).resolves.toEqual({ status: 'error', message: IDENTITY_ERROR });
+      expect(sdk.purchasePackage).not.toHaveBeenCalled();
+      expect(sdk.restorePurchases).not.toHaveBeenCalled();
+    });
+
+    it('refuses when logIn "succeeds" but RevenueCat reports another id', async () => {
+      sdk.getAppUserID.mockResolvedValue('someone-else');
+      const service = real();
+      await service.logIn(USER);
+      await expect(service.purchasePackage('$rc_monthly')).resolves.toEqual({ status: 'error', message: IDENTITY_ERROR });
+      expect(sdk.purchasePackage).not.toHaveBeenCalled();
+    });
+
+    it('refuses after sign-out (nobody to credit)', async () => {
+      const service = await signedIn();
+      await service.logOut();
+      await expect(service.purchasePackage('$rc_monthly')).resolves.toEqual({ status: 'error', message: IDENTITY_ERROR });
+      expect(sdk.purchasePackage).not.toHaveBeenCalled();
+    });
   });
 
   it('reads managementURL and swallows failures', async () => {

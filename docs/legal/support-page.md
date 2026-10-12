@@ -55,16 +55,16 @@ tick items off as you go, and you join your coach's live classes from your phone
 DBF members and DBF staff aged 16 or over. You need an account, and a coach.
 
 ### How do I sign up?
-Open the app, tap **Create account**, and enter your name, email and a password. Then **tick the box
-agreeing to the Terms of Service and Privacy Policy** — the **Create account** button stays greyed
-out until you do. You can read both documents first by tapping their names in that sentence; they
-open in your browser. Confirm your email, then sign in. If your gym gave you an account already,
-just sign in.
+Open the app, tap **Create account**, and enter your name, email and a password. Then tick **both
+boxes**: the one **agreeing to the Terms of Service and Privacy Policy**, and **I am 16 or older** —
+the **Create account** button stays greyed out until both are ticked. You can read both documents
+first by tapping their names in that sentence; they open in your browser. Confirm your email, then
+sign in. If your gym gave you an account already, just sign in.
 
 ### The "Create account" button is greyed out
-The three most likely reasons, in order: the **agree to the Terms and Privacy Policy** box is not
-ticked, a field is still empty, or the password is too short. The app shows a short message under
-whichever one is the problem.
+The most likely reasons, in order: the **agree to the Terms and Privacy Policy** box is not ticked,
+the **I am 16 or older** box is not ticked, a field is still empty, or the password is too short.
+The app shows a short message under whichever one is the problem.
 
 ### The app is asking me to accept the Terms again
 We do that whenever the Terms of Service or the Privacy Policy change in a way that matters, so
@@ -74,8 +74,8 @@ account and your training history stay exactly as they are, and you can accept n
 sign in. Your membership is not affected either way.
 
 ### I didn't get the confirmation email
-Check your spam folder, then use **Forgot password** on the sign-in screen, or email
-support@dbf-fitness.com and we will resend it.
+Check your spam folder first. If it is not there, email support@dbf-fitness.com from the address
+you signed up with and we will resend it.
 
 ### How do I pick a coach?
 Profile tab → **Choose your coach**. You can see each coach's bio and specialties and pick one who
@@ -187,9 +187,9 @@ your live-class attendance records, your push notification tokens, your membersh
 history, and any files you uploaded.
 
 ### What is kept, and for how long
-- Content other people created that mentions you — for example a report someone else filed about
-  you, or a coach's class recording, transcript or notes in which you appear. If you need to be
-  removed from a coach's recording, email support@dbf-fitness.com.
+- Content other people created that mentions you — for example a coach's class recording,
+  transcript or notes in which you appear. If you need to be removed from a coach's recording,
+  email support@dbf-fitness.com.
 - Copies in our backups, until they age out (`{{BACKUP_RETENTION}}`, `TODO_OWNER:` e.g. 7 days).
 - Records the law requires us to keep, such as payment records (`TODO_OWNER:` confirm what applies
   and for how long).

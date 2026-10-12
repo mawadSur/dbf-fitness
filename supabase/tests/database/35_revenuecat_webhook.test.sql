@@ -133,10 +133,12 @@ select is((select state from public.subscription_state_row('7a350000-0000-4000-8
           'active', 'cancel: access continues until the paid period ends');                -- 17
 
 -- Refund (CUSTOMER_SUPPORT): end moved to now; one second back so the frozen now() is past it.
+-- p_ends_now (20261012120000): shortening the period is the point, not an out-of-order retry.
 select is(
   (select outcome from public.apply_revenuecat_event(
      'evt-35-05', '7a350000-0000-4000-8000-000000000001', 'canceled', now() - interval '1 second',
-     false, false, true, 'otx-1', 999, 'USD', 'revenuecat: CANCELLATION / CUSTOMER_SUPPORT (refund)')),
+     false, false, true, 'otx-1', 999, 'USD', 'revenuecat: CANCELLATION / CUSTOMER_SUPPORT (refund)',
+     p_ends_now => true)),
   'applied', 'refund: applied');                                                           -- 18
 select is((select state from public.subscription_state_row('7a350000-0000-4000-8000-000000000001')),
           'expired', 'refund: access ends immediately (canceled gets no grace)');          -- 19

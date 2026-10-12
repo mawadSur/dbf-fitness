@@ -6,6 +6,7 @@ import { REPORT_REASONS } from '../community/reportReasons';
 import { ParticipantModeration } from './ParticipantModeration';
 
 jest.mock('../community/api', () => ({
+  BLOCKED_PEOPLE_QUERY_KEY: ['community', 'blocks'],
   blockUser: jest.fn(),
   reportUser: jest.fn(),
 }));

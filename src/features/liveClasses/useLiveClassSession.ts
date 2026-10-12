@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { createVideoService, type VideoParticipant, type VideoService } from '../../services/video';
 import {
@@ -7,6 +7,7 @@ import {
   type RtcErrorCode,
   type RtcSubscriptionInfo,
 } from '../../services/video/credentials';
+import { agoraUidFor } from './agoraUid';
 import { recordJoin, recordLeave } from './api';
 import { connectionFailedMessage, joinErrorMessage, logDiagnostic } from './joinErrors';
 
@@ -32,8 +33,17 @@ const DENIAL_CODES: readonly RtcErrorCode[] = [
  * Owns one video adapter for the screen's lifetime: join/leave, the adapter's participant tiles,
  * and the live_class_participants bookkeeping (joined_at / left_at). Leaves the adapter and stamps
  * left_at on unmount too, and ignores a second join while one is in flight or already active.
+ *
+ * `blockedUserIds` are people the viewer blocked: their tiles are dropped from `tiles` and the
+ * adapter stops receiving their audio and video (a remote tile only carries the Agora uid, which
+ * the token function derives from the user id — see agoraUid.ts).
  */
-export function useLiveClassSession(classId: string, channelName: string | null, member: Member | null) {
+export function useLiveClassSession(
+  classId: string,
+  channelName: string | null,
+  member: Member | null,
+  blockedUserIds: readonly string[] = [],
+) {
   const [service] = useState<VideoService>(() => createVideoService());
   const [phase, setPhase] = useState<SessionPhase>('idle');
   const [tiles, setTiles] = useState<VideoParticipant[]>([]);
@@ -54,6 +64,20 @@ export function useLiveClassSession(classId: string, channelName: string | null,
   const memberIdRef = useRef<string | null>(null);
   // Serialises attendance writes so a fast leave can't be overtaken by the join upsert.
   const attendanceRef = useRef<Promise<void>>(Promise.resolve());
+
+  // Keyed on the ids' content, not the array identity a caller rebuilds on every render.
+  const blockedKey = [...blockedUserIds].sort().join(',');
+  const blockedUids = useMemo(
+    () => new Set(blockedKey ? blockedKey.split(',').map(agoraUidFor) : []),
+    [blockedKey],
+  );
+  useEffect(() => {
+    service.setBlockedUids?.([...blockedUids]);
+  }, [service, blockedUids]);
+  const visibleTiles = useMemo(
+    () => tiles.filter((tile) => tile.isLocal || tile.uid === undefined || !blockedUids.has(tile.uid)),
+    [tiles, blockedUids],
+  );
 
   const memberId = member?.id ?? null;
   useEffect(() => {
@@ -177,7 +201,7 @@ export function useLiveClassSession(classId: string, channelName: string | null,
 
   return {
     phase,
-    tiles,
+    tiles: visibleTiles,
     error,
     denial,
     mode,
