@@ -15,6 +15,7 @@ import {
   validateFullName,
   validateNewPassword,
 } from '../../src/features/auth/authForm';
+import { holdAuthRouting, releaseAuthRouting } from '../../src/features/auth/authRoutingHold';
 import {
   FULL_NAME_MAX_LENGTH,
   describeSignUpError,
@@ -105,50 +106,74 @@ export default function SignUpScreen() {
     setSubmitError(null);
     setIsSubmitting(true);
 
-    // full_name travels in the sign-up metadata so the server-side trigger
-    // (public.handle_new_auth_user, migration 20260919152100) can provision the
-    // profile row itself. role and coach_id are never sent: they are assigned
-    // server-side and the INSERT policy rejects anything else.
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: { data: { full_name: submittedName } },
-    });
+    // Routing is held across the whole request: with confirmation OFF the session appears inside
+    // `signUp`, and the root layout would otherwise route (and let `TermsGate` ask "accept the
+    // terms?") before the acceptance below has been recorded.
+    holdAuthRouting();
 
-    if (error) {
-      setIsSubmitting(false);
-      setSubmitError(error);
-      return;
-    }
+    try {
+      // full_name travels in the sign-up metadata so the server-side trigger
+      // (public.handle_new_auth_user, migration 20260919152100) can provision the
+      // profile row itself. role and coach_id are never sent: they are assigned
+      // server-side and the INSERT policy rejects anything else.
+      const trimmedEmail = email.trim();
+      const { data, error } = await supabase.auth.signUp({
+        email: trimmedEmail,
+        password,
+        options: { data: { full_name: submittedName } },
+      });
 
-    if (data.user) {
-      // Upsert, not insert: the trigger has normally already created this row.
-      // This request only reconciles the typed name, and stays correct if the
-      // trigger was skipped for any reason.
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .upsert({ id: data.user.id, role: 'member', full_name: submittedName }, { onConflict: 'id' });
-
-      // NON-FATAL by design. The auth account now exists and the trigger has already
-      // provisioned the profile, so stopping here would strand the new member: the
-      // only thing a retry can produce is "User already registered". Reconciling the
-      // typed name is best-effort; the raw driver text is never shown either way.
-      if (profileError) {
-        console.warn('[auth] could not reconcile the profile name', describeSignUpError(profileError));
+      if (error) {
+        setIsSubmitting(false);
+        setSubmitError(error);
+        return;
       }
 
-      // Record the agreement the user just gave (Apple guideline 1.2) — terms, privacy and the
-      // minimum-age attestation, which the terms at TERMS_VERSION state.
-      //
-      // NON-FATAL, like the name reconcile above: the account exists and the user HAS agreed, so
-      // failing them here would strand them on a screen whose only retry produces "User already
-      // registered". If this call is lost (offline, email-confirmation flow with no session yet),
-      // `TermsGate` catches it on the next launch and asks again — which is why the gate exists.
-      try {
-        await acceptTerms(TERMS_VERSION);
-      } catch (acceptError) {
-        console.warn('[auth] could not record terms acceptance', describeSignUpError(acceptError));
+      if (!data.session) {
+        // Email confirmation is ON (hosted production): the account exists but nobody is signed in,
+        // so neither the profile reconcile nor `accept_terms` can run yet (as anon the RPC is a silent
+        // no-op — the acceptance would simply be lost). The trigger has provisioned the profile from
+        // the metadata; the code screen records the terms once `verifyOtp` produces a session.
+        setIsSubmitting(false);
+        router.push({
+          pathname: '/verify-email',
+          params: { email: trimmedEmail, sent: '1', attested: '1' },
+        });
+        return;
       }
+
+      if (data.user) {
+        // Upsert, not insert: the trigger has normally already created this row.
+        // This request only reconciles the typed name, and stays correct if the
+        // trigger was skipped for any reason.
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .upsert({ id: data.user.id, role: 'member', full_name: submittedName }, { onConflict: 'id' });
+
+        // NON-FATAL by design. The auth account now exists and the trigger has already
+        // provisioned the profile, so stopping here would strand the new member: the
+        // only thing a retry can produce is "User already registered". Reconciling the
+        // typed name is best-effort; the raw driver text is never shown either way.
+        if (profileError) {
+          console.warn('[auth] could not reconcile the profile name', describeSignUpError(profileError));
+        }
+
+        // Record the agreement the user just gave (Apple guideline 1.2) — terms, privacy and the
+        // minimum-age attestation, which the terms at TERMS_VERSION state.
+        //
+        // NON-FATAL, like the name reconcile above: the account exists and the user HAS agreed, so
+        // failing them here would strand them on a screen whose only retry produces "User already
+        // registered". If this call is lost (offline), `TermsGate` catches it on the next launch and
+        // asks again — which is why the gate exists.
+        try {
+          await acceptTerms(TERMS_VERSION);
+        } catch (acceptError) {
+          console.warn('[auth] could not record terms acceptance', describeSignUpError(acceptError));
+        }
+      }
+    } finally {
+      // Every exit — error, code screen, or done — lets routing follow the real session again.
+      releaseAuthRouting();
     }
 
     setIsSubmitting(false);

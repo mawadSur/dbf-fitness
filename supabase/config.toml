@@ -238,6 +238,21 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# The app finishes password reset and sign-up confirmation with a 6-digit code typed in the app
+# (app/(auth)/forgot-password.tsx, app/(auth)/verify-email.tsx), never a deep link, so both
+# templates MUST contain {{ .Token }}. The hosted project needs the same bodies pasted into
+# Authentication > Email Templates (docs/deploy/production.md, A4). Locally the emails land in
+# the Mailpit inbox (`supabase status` prints its URL). Local confirmations stay off
+# (`enable_confirmations` above) so dev sign-ups are instant; set it to true to exercise the
+# production "Confirm your email" flow.
+[auth.email.template.recovery]
+subject = "Your DBF Fitness password reset code"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.confirmation]
+subject = "Your DBF Fitness confirmation code"
+content_path = "./supabase/templates/confirmation.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

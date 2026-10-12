@@ -102,6 +102,19 @@ export function describeSignInError(error: unknown): string {
   return SIGN_IN_GENERIC_ERROR;
 }
 
+/** "Email not confirmed": the sign-in screen offers the code screen for this one. */
+export function isEmailNotConfirmedError(error: unknown): boolean {
+  if (error == null) return false;
+  const o = error as { message?: unknown; code?: unknown };
+  const text = [
+    error instanceof Error ? error.message : typeof error === 'string' ? error : o.message,
+    o.code,
+  ]
+    .filter((v) => typeof v === 'string')
+    .join(' ');
+  return UNCONFIRMED.test(text) || /email_not_confirmed/.test(text);
+}
+
 /** Title for the submit-level Banner; the detail goes in `message`. */
 export function errorBannerTitle(error: unknown): string {
   return classifyError(error) === 'network' ? 'You appear to be offline' : 'That did not work';

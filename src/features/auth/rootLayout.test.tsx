@@ -5,6 +5,7 @@ import { Appearance, Platform } from 'react-native';
 // inside app/ is picked up by Metro's require.context and bundled into the native app.
 import RootLayout from '../../../app/_layout';
 import { bindAuthAutoRefresh } from '../../services/supabase/autoRefresh';
+import { holdAuthRouting, releaseAuthRouting } from './authRoutingHold';
 import { supabase } from '../../services/supabase/client';
 import { brandFonts } from '../../theme/fonts';
 import * as SplashScreen from 'expo-splash-screen';
@@ -108,6 +109,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  releaseAuthRouting();
   jest.useRealTimers();
   setOS(originalOS);
 });
@@ -177,6 +179,45 @@ describe('RootLayout session gate', () => {
     });
     expect(screen.getByTestId('screen-(auth)')).toBeTruthy();
     expect(screen.queryByTestId('screen-(tabs)')).toBeNull();
+  });
+
+  it('keeps (auth) mounted while a flow holds routing, even though a session exists', async () => {
+    // Forgot password: verifyOtp('recovery') signs the user in BEFORE the new password is saved.
+    // Routing on the bare session would bounce them into the app with the form gone.
+    getSession.mockResolvedValue({ data: { session: null } });
+    await render(<RootLayout />);
+    await screen.findByTestId('stack');
+
+    const listener = onAuthStateChange.mock.calls[0][0];
+    await act(async () => {
+      holdAuthRouting();
+      listener('PASSWORD_RECOVERY', SESSION);
+    });
+    expect(screen.getByTestId('screen-(auth)')).toBeTruthy();
+    expect(screen.queryByTestId('screen-(tabs)')).toBeNull();
+    // No per-session side effects (push registration, RevenueCat identity) for a half-made session.
+    expect(screen.queryByTestId('session-effects-u1')).toBeNull();
+
+    await act(async () => {
+      releaseAuthRouting();
+    });
+    expect(screen.getByTestId('screen-(tabs)')).toBeTruthy();
+    expect(screen.queryByTestId('screen-(auth)')).toBeNull();
+    expect(screen.getByTestId('session-effects-u1')).toBeTruthy();
+  });
+
+  it('a hold with no session changes nothing: the user stays on (auth)', async () => {
+    getSession.mockResolvedValue({ data: { session: null } });
+    await render(<RootLayout />);
+    await screen.findByTestId('stack');
+    await act(async () => {
+      holdAuthRouting();
+    });
+    expect(screen.getByTestId('screen-(auth)')).toBeTruthy();
+    await act(async () => {
+      releaseAuthRouting();
+    });
+    expect(screen.getByTestId('screen-(auth)')).toBeTruthy();
   });
 
   it('releases the splash and falls through to sign-in when getSession rejects', async () => {

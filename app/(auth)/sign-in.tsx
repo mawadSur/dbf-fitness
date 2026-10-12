@@ -8,6 +8,7 @@ import { Button, ScreenShell } from '../../src/components/ui';
 import {
   describeSignInError,
   errorBannerTitle,
+  isEmailNotConfirmedError,
   validateCurrentPassword,
   validateEmail,
 } from '../../src/features/auth/authForm';
@@ -95,6 +96,20 @@ export default function SignInScreen() {
           />
         ) : null}
 
+        {/* Confirmation is on in production: an account that never entered its code would
+            otherwise be stuck here, with no way back to the code screen. */}
+        {isEmailNotConfirmedError(submitError) ? (
+          <Button
+            testID="sign-in-confirm-email"
+            label="Enter confirmation code"
+            variant="secondary"
+            onPress={() =>
+              router.push({ pathname: '/verify-email', params: { email: email.trim() } })
+            }
+            fullWidth
+          />
+        ) : null}
+
         <View style={{ gap: 12 }}>
           <AuthField
             testID="sign-in-email"
@@ -127,6 +142,23 @@ export default function SignInScreen() {
             autoCorrect={false}
             returnKeyType="done"
             onSubmitEditing={handleSubmit}
+          />
+        </View>
+
+        {/* Carries a valid typed email across so step 1 is usually one tap. */}
+        <View style={{ alignSelf: 'flex-end' }}>
+          <Button
+            testID="sign-in-forgot"
+            label="Forgot password?"
+            variant="ghost"
+            size="sm"
+            onPress={() =>
+              router.push(
+                validateEmail(email) == null
+                  ? { pathname: '/forgot-password', params: { email: email.trim() } }
+                  : '/forgot-password'
+              )
+            }
           />
         </View>
 

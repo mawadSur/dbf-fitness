@@ -1,0 +1,7 @@
+<!-- Reset Password. Used locally via supabase/config.toml ([auth.email.template.recovery]);
+     paste the same body into the hosted project (docs/deploy/production.md, A4).
+     The app's forgot-password screen asks for {{ .Token }}, so it MUST stay in this template. -->
+<h2>Reset your DBF Fitness password</h2>
+<p>Enter this code in the DBF Fitness app to choose a new password:</p>
+<p style="font-size: 28px; font-weight: 700; letter-spacing: 6px;">{{ .Token }}</p>
+<p>The code expires soon. If you did not ask to reset your password, you can ignore this email; your password has not changed.</p>

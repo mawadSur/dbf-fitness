@@ -32,7 +32,7 @@ async function renderSignUp(ui: ReactElement) {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockSignUp.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+  mockSignUp.mockResolvedValue({ data: { user: { id: 'user-1' }, session: { user: { id: 'user-1' } } }, error: null });
 });
 
 describe('sign-up display name: objectionable-content filter', () => {

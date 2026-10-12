@@ -11,6 +11,7 @@ import { ActivityIndicator, AppState, Platform, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ConfigGate } from '../src/config/ConfigGate';
+import { useAuthRoutingHeld } from '../src/features/auth/authRoutingHold';
 import { RoleProvider } from '../src/features/auth/RoleProvider';
 import { SessionEffects } from '../src/features/auth/SessionEffects';
 import { TermsGate } from '../src/features/legal/TermsGate';
@@ -68,6 +69,9 @@ function RootNavigator() {
   const areFontsSettled = useBrandFontsSettled();
   const [session, setSession] = useState<Session | null>(null);
   const [isSessionReady, setIsSessionReady] = useState(false);
+  // A password reset or email confirmation creates its session mid-flow; the screen holds
+  // routing on the signed-out side until the flow is finished (see authRoutingHold.ts).
+  const isRoutingHeld = useAuthRoutingHeld();
 
   useEffect(() => {
     let settled = false;
@@ -144,7 +148,11 @@ function RootNavigator() {
   // to the first available screen when the current one is guarded away. Nothing here dispatches a
   // navigation action from an effect, so it cannot hit a navigator that has not mounted yet (the
   // old `router.replace` in an effect fired in the same commit that first mounted <Stack>).
-  const signedIn = !!session;
+  //
+  // `isRoutingHeld`: while the forgot-password screen has a recovery session but no new password
+  // yet (or a confirmation screen is still recording the terms), the user is NOT signed in as far
+  // as routing, TermsGate and the per-session effects are concerned.
+  const signedIn = !!session && !isRoutingHeld;
 
   // RoleProvider sits INSIDE the session gate: it never fetches for a
   // signed-out user, and every screen reads one cached answer instead of

@@ -98,9 +98,37 @@ select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
 `app.json`) and `{{SITE_URL}}/**`.
 
 **SMTP:** Authentication → Emails → custom SMTP (`{{EMAIL_PROVIDER}}`); the built-in sender is
-rate-limited and not for production. Sender "DBF Fitness", from `support@dbf-fitness.com` or
-`noreply@{{EMAIL_DOMAIN}}`; brand the confirmation and reset templates.
-[VERIFY] sign up with a real address on a phone; the email arrives and the link works.
+rate-limited (a handful of emails per hour for the whole project) and not for production: with
+Confirm email on, every sign-up and every password reset needs an email. Sender "DBF Fitness",
+from `support@dbf-fitness.com` or `noreply@{{EMAIL_DOMAIN}}`. After switching to custom SMTP,
+raise Authentication → Rate Limits → "emails sent per hour" to a level the provider allows.
+
+**Email templates — the app types a 6-digit code, it does not follow links.** Password reset
+(`app/(auth)/forgot-password.tsx`) and sign-up confirmation (`app/(auth)/verify-email.tsx`) ask
+the member for the code from the email, so the templates MUST print `{{ .Token }}`. The hosted
+defaults only contain a link (`{{ .ConfirmationURL }}`); left as they are, nobody can reset a
+password or finish signing up in the app.
+
+| Authentication → Email Templates | Subject | Body |
+|---|---|---|
+| **Confirm signup** | `Your DBF Fitness confirmation code` | paste `supabase/templates/confirmation.html` — must contain `{{ .Token }}` |
+| **Reset Password** | `Your DBF Fitness password reset code` | paste `supabase/templates/recovery.html` — must contain `{{ .Token }}` |
+
+Keep the bodies in step with `supabase/templates/*.html` (local dev reads those through
+`[auth.email.template.*]` in `config.toml`).
+
+**OTP settings** (Authentication → Providers → Email, or Sign In / Providers → Email):
+
+| Setting | Production value | Why |
+|---|---|---|
+| Email OTP length | **6** | the app's code field accepts exactly 6 digits (`EMAIL_CODE_LENGTH`) |
+| Email OTP expiration | **3600 s** (1 h) or shorter, never above 86400 | long enough to switch to the mail app and back; the app tells an expired code to request a new one |
+| Minimum interval between emails | **60 s** | matches the app's "Resend code in 60s" cooldown; GoTrue's own floor still applies |
+
+[VERIFY] on a phone with a real address: (1) sign up → "Confirm your email" → the email shows a
+6-digit code → typing it lands in the app, with no Terms re-prompt; (2) sign out → **Forgot
+password?** → the code arrives → new password → lands in the app; signing in with the new
+password works and the old one does not; (3) **Resend code** stays disabled for 60 s.
 
 ## A5. Realtime (private presence channels) — [VERIFY]
 
@@ -440,7 +468,7 @@ One real iPhone and one real Android phone, production build, production backend
 | # | Check | iOS | Android |
 |---|---|---|---|
 | 1 | Install **as an update over the legacy app**, cold start; then a clean install | ☐ | ☐ |
-| 2 | Sign up, confirmation email, sign in | ☐ | ☐ |
+| 2 | Sign up, 6-digit confirmation code, lands in the app; Forgot password with the emailed code | ☐ | ☐ |
 | 3 | Pick a coach; assigned workout and diet plan appear | ☐ | ☐ |
 | 4 | Tick exercises, finish a day, log effort — persists after restart | ☐ | ☐ |
 | 5 | **Sandbox / license-tester purchase** from the paywall; `subscriptions` row written by the webhook; live classes unlock | ☐ | ☐ |

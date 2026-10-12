@@ -169,7 +169,7 @@ describe('SignUpScreen', () => {
 
   it('keeps the exact sign-up payload: role member and name only, no coach or subscription', async () => {
     auth.signUp.mockResolvedValue({
-      data: { user: { id: 'new-user' } },
+      data: { user: { id: 'new-user' }, session: { user: { id: 'new-user' } } },
       error: null,
     });
     setTable('profiles', () => ({ data: null, error: null }));
@@ -222,7 +222,7 @@ describe('SignUpScreen', () => {
   // polish must not reintroduce the stuck-onboarding bug it fixed.
   it('sends the server-truncated name and never blocks onboarding on a profile-name error', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    auth.signUp.mockResolvedValue({ data: { user: { id: 'new-user' } }, error: null });
+    auth.signUp.mockResolvedValue({ data: { user: { id: 'new-user' }, session: { user: { id: 'new-user' } } }, error: null });
     setTable('profiles', () => ({
       data: null,
       error: Object.assign(

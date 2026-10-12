@@ -56,7 +56,7 @@ async function fillFieldsOnly() {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockSignUp.mockResolvedValue({ data: { user: { id: 'user-1' } }, error: null });
+  mockSignUp.mockResolvedValue({ data: { user: { id: 'user-1' }, session: { user: { id: 'user-1' } } }, error: null });
   mockRpc.mockResolvedValue({ data: null, error: null });
 });
 

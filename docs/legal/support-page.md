@@ -58,8 +58,9 @@ DBF members and DBF staff aged 16 or over. You need an account, and a coach.
 Open the app, tap **Create account**, and enter your name, email and a password. Then tick **both
 boxes**: the one **agreeing to the Terms of Service and Privacy Policy**, and **I am 16 or older** —
 the **Create account** button stays greyed out until both are ticked. You can read both documents
-first by tapping their names in that sentence; they open in your browser. Confirm your email, then
-sign in. If your gym gave you an account already, just sign in.
+first by tapping their names in that sentence; they open in your browser. We then email you a
+**6-digit code**: type it into the app to confirm your email, and you are in. If your gym gave you
+an account already, just sign in.
 
 ### The "Create account" button is greyed out
 The most likely reasons, in order: the **agree to the Terms and Privacy Policy** box is not ticked,
@@ -74,8 +75,17 @@ account and your training history stay exactly as they are, and you can accept n
 sign in. Your membership is not affected either way.
 
 ### I didn't get the confirmation email
-Check your spam folder first. If it is not there, email support@dbf-fitness.com from the address
-you signed up with and we will resend it.
+Check your spam folder first. Then tap **Resend code** on the **Confirm your email** screen (it
+becomes available a minute after the last email). Closed the app before entering the code? Sign
+in with your email and password and tap **Enter confirmation code**. Codes expire, so always use
+the newest one. Still nothing? Email support@dbf-fitness.com from the address you signed up with.
+
+### I forgot my password
+On the sign-in screen, tap **Forgot password?** and enter your email. If it has a DBF Fitness
+account, we email it a **6-digit code**. Type the code into the app, choose a new password and
+type it again to confirm; you are then signed in. No code? Check your spam folder, then tap
+**Resend code** (available a minute after the last email). Codes expire, so use the newest one.
+For your privacy the app never says whether an email has an account.
 
 ### How do I pick a coach?
 Profile tab → **Choose your coach**. You can see each coach's bio and specialties and pick one who
@@ -237,6 +247,11 @@ starting or changing an exercise or nutrition programme, and stop and get help i
   "Permanently delete") calling `supabase/functions/delete-account`; coach picker
   `app/(tabs)/profile.tsx` ("Choose your coach"); grace period = 10 days
   (`supabase/migrations/20260919150000_subscriptions_and_live_access.sql`).
+- Sign-up confirmation and password-reset FAQ verified in code on 2026-10-12:
+  `app/(auth)/verify-email.tsx` ("Confirm your email", "Resend code", 60 s cooldown),
+  `app/(auth)/forgot-password.tsx` ("Forgot password?", "Reset password"), and the sign-in
+  "Enter confirmation code" button. Both need `{{ .Token }}` in the hosted email templates
+  (`docs/deploy/production.md`, A4).
 - **UNVERIFIED:** the wording of the notification and permission paths in iOS/Android Settings
   depends on the OS version; re-check on a real device before publishing.
 <!-- site:exclude-end -->
