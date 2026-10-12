@@ -101,8 +101,10 @@ export interface PurchasesService {
   presentCodeRedemption(code?: string): Promise<RedeemOutcome>;
   /**
    * Re-reads customerInfo from RevenueCat, bypassing its cache (after a code was redeemed outside
-   * the app). Like restore, `storeHasEntitlement` is a copy HINT; access still comes from the
-   * server. Never throws (false on failure).
+   * the app). Like restore, `storeHasEntitlement` is a HINT; access still comes from the
+   * server. Right after a redemption it can still be false while the SDK posts the transaction,
+   * so the paywall re-reads it a few times before saying nothing was redeemed. Never throws
+   * (false on failure).
    */
   refreshCustomerInfo(): Promise<{ storeHasEntitlement: boolean }>;
 }

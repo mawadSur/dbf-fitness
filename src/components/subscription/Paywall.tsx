@@ -17,6 +17,8 @@ export type PaywallProps = {
   service?: PurchasesService;
   /** Test seam for the post-purchase poll. */
   activation?: { intervalMs?: number; timeoutMs?: number };
+  /** Test seam for the re-reads after a code redemption. */
+  redeemCheck?: { delaysMs?: readonly number[] };
 };
 
 /**
@@ -26,7 +28,7 @@ export type PaywallProps = {
  * whose membership is already active gets "Manage subscription" instead of a second purchase.
  * Everyone else gets {@link PaywallBody}.
  */
-export function Paywall({ service, activation }: PaywallProps) {
+export function Paywall({ service, activation, redeemCheck }: PaywallProps) {
   const router = useRouter();
   const account = useAccount();
   const subscription = useSubscriptionState();
@@ -92,6 +94,7 @@ export function Paywall({ service, activation }: PaywallProps) {
       onActivated={close}
       onClose={close}
       activation={activation}
+      redeemCheck={redeemCheck}
     />,
   );
 }

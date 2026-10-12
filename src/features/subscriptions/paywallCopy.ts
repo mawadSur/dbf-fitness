@@ -174,6 +174,7 @@ export const PAYWALL_COPY = {
   redeemHintAndroid: 'Leave it empty to type the code in Google Play instead.',
   redeemOpenPlay: 'Redeem in Google Play',
   redeemActivatingBody: 'Your code was redeemed. We are switching your membership on.',
+  redeemChecking: 'Checking for your redeemed code…',
   redeemNotFound:
     'No redeemed membership found yet. If you just redeemed a code it can take a minute; tap Restore purchases to check again.',
   alreadyMemberTitle: 'You are already a member',

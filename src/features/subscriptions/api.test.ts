@@ -1,13 +1,17 @@
 import { supabase } from '../../services/supabase/client';
-import { fetchSubscriptionState } from './api';
+import { fetchSubscriptionState, resyncSubscription } from './api';
 
 jest.mock('../../services/supabase/client', () => ({
-  supabase: { rpc: jest.fn() },
+  supabase: { rpc: jest.fn(), functions: { invoke: jest.fn() } },
 }));
 
 const rpc = supabase.rpc as unknown as jest.Mock;
+const invoke = supabase.functions.invoke as unknown as jest.Mock;
 
-beforeEach(() => rpc.mockReset());
+beforeEach(() => {
+  rpc.mockReset();
+  invoke.mockReset();
+});
 
 describe('fetchSubscriptionState', () => {
   it('calls the get_subscription_state RPC and maps the single row', async () => {
@@ -64,5 +68,23 @@ describe('fetchSubscriptionState', () => {
   it('propagates an RPC error instead of pretending the user has no subscription', async () => {
     rpc.mockResolvedValue({ data: null, error: new Error('network down') });
     await expect(fetchSubscriptionState()).rejects.toThrow('network down');
+  });
+});
+
+describe('resyncSubscription', () => {
+  it("POSTs to revenuecat-sync (the server reads the caller's own subscriber, no body)", async () => {
+    invoke.mockResolvedValue({ data: { ok: true, outcome: 'applied' }, error: null });
+    await resyncSubscription();
+    expect(invoke).toHaveBeenCalledWith('revenuecat-sync', { method: 'POST' });
+  });
+
+  it('never throws: a function error or a network failure is only logged', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    invoke.mockResolvedValueOnce({ data: null, error: new Error('server_misconfigured') });
+    await expect(resyncSubscription()).resolves.toBeUndefined();
+    invoke.mockRejectedValueOnce(new Error('offline'));
+    await expect(resyncSubscription()).resolves.toBeUndefined();
+    expect(warn).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
   });
 });

@@ -22,7 +22,10 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('../../services/supabase/client', () => ({
   supabase: { auth: { getSession: jest.fn() }, from: jest.fn() },
 }));
-jest.mock('../../features/subscriptions/api', () => ({ fetchSubscriptionState: jest.fn() }));
+jest.mock('../../features/subscriptions/api', () => ({
+  fetchSubscriptionState: jest.fn(),
+  resyncSubscription: jest.fn(async () => undefined),
+}));
 
 const subs = subApi as jest.Mocked<typeof subApi>;
 const sub = (state: string) =>
@@ -60,6 +63,7 @@ function storeService(over: Partial<PurchasesService> = {}): PurchasesService & 
 }
 
 const FAST = { intervalMs: 1, timeoutMs: 20 };
+const FAST_REDEEM = { delaysMs: [1, 1, 1] };
 
 async function renderScreen(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -172,9 +176,34 @@ describe('paywall — purchase and restore', () => {
     expect(await screen.findByText(PAYWALL_COPY.pendingBody)).toBeTruthy();
     expect(mockRouter.back).not.toHaveBeenCalled();
 
+    // Check again also asks the server to re-read RevenueCat itself.
+    subs.resyncSubscription.mockClear();
     subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
     await fireEvent.press(screen.getByText(PAYWALL_COPY.checkAgain));
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(subs.resyncSubscription).toHaveBeenCalledTimes(1);
+  });
+
+  it('a purchase whose webhook lands normally never asks for a server resync', async () => {
+    await renderScreen(<Paywall service={storeService()} activation={FAST} />);
+    await screen.findByText('$9.99 / month');
+    subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
+    await fireEvent.press(screen.getByTestId('paywall-subscribe'));
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(subs.resyncSubscription).not.toHaveBeenCalled();
+  });
+
+  it('a purchase whose webhook never lands is resynced from RevenueCat once the poll times out', async () => {
+    await renderScreen(<Paywall service={storeService()} activation={FAST} />);
+    await screen.findByText('$9.99 / month');
+    // The server only turns active once the resync has written the row.
+    subs.resyncSubscription.mockImplementationOnce(async () => {
+      subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
+    });
+    await fireEvent.press(screen.getByTestId('paywall-subscribe'));
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(subs.resyncSubscription).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(PAYWALL_COPY.pendingBody)).toBeNull();
   });
 
   it('a cancelled store sheet changes nothing', async () => {
@@ -201,6 +230,28 @@ describe('paywall — purchase and restore', () => {
     subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
     await fireEvent.press(await screen.findByTestId('paywall-restore'));
     expect(service.restorePurchases).toHaveBeenCalled();
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+  });
+
+  it('restore of a subscription the webhook never credited (code redeemed before sign-in) resyncs first', async () => {
+    const service = storeService();
+    await renderScreen(<Paywall service={service} activation={FAST} />);
+    await screen.findByText('$9.99 / month');
+    // A restore with no new transaction sends no webhook: only the resync writes the row.
+    subs.resyncSubscription.mockImplementationOnce(async () => {
+      subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
+    });
+    await fireEvent.press(screen.getByTestId('paywall-restore'));
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(subs.resyncSubscription).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failed resync does not block the poll', async () => {
+    subs.resyncSubscription.mockRejectedValueOnce(new Error('never thrown by the real one'));
+    await renderScreen(<Paywall service={storeService()} activation={FAST} />);
+    await screen.findByText('$9.99 / month');
+    subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
+    await fireEvent.press(screen.getByTestId('paywall-restore'));
     await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
   });
 
@@ -278,7 +329,7 @@ describe('paywall — redeem a code (legacy buyers)', () => {
 
   it('iOS: opens the offer-code sheet; on return refreshes customerInfo and activates through the server', async () => {
     const service = redeemService();
-    await renderScreen(<Paywall service={service} activation={FAST} />);
+    await renderScreen(<Paywall service={service} activation={FAST} redeemCheck={FAST_REDEEM} />);
     await fireEvent.press(await screen.findByTestId('paywall-redeem'));
     expect(service.presentCodeRedemption).toHaveBeenCalledWith(undefined);
     expect(service.refreshCustomerInfo).not.toHaveBeenCalled();
@@ -296,7 +347,7 @@ describe('paywall — redeem a code (legacy buyers)', () => {
 
   it('Android: a typed code is passed to the Google Play redeem page', async () => {
     const service = redeemService({ redeemMethod: 'play_store' });
-    await renderScreen(<Paywall service={service} activation={FAST} />);
+    await renderScreen(<Paywall service={service} activation={FAST} redeemCheck={FAST_REDEEM} />);
     await fireEvent.press(await screen.findByTestId('paywall-redeem'));
     await fireEvent.changeText(screen.getByTestId('paywall-redeem-input'), 'LEGACY1234');
     await fireEvent.press(screen.getByTestId('paywall-redeem-open'));
@@ -305,13 +356,48 @@ describe('paywall — redeem a code (legacy buyers)', () => {
 
   it('returning with nothing redeemed (sheet dismissed) does not pretend to activate', async () => {
     const service = redeemService({ refreshCustomerInfo: jest.fn(async () => ({ storeHasEntitlement: false })) });
-    await renderScreen(<Paywall service={service} activation={FAST} />);
+    await renderScreen(<Paywall service={service} activation={FAST} redeemCheck={FAST_REDEEM} />);
     await fireEvent.press(await screen.findByTestId('paywall-redeem'));
     subs.fetchSubscriptionState.mockClear();
     await leaveAndReturn();
     expect(await screen.findByText(PAYWALL_COPY.redeemNotFound)).toBeTruthy();
+    // Re-read now and after every wait before giving up.
+    expect(service.refreshCustomerInfo).toHaveBeenCalledTimes(1 + FAST_REDEEM.delaysMs.length);
     expect(screen.queryByTestId('paywall-activating')).toBeNull();
     expect(subs.fetchSubscriptionState).not.toHaveBeenCalled();
+    expect(subs.resyncSubscription).not.toHaveBeenCalled();
+  });
+
+  it('a redemption RevenueCat syncs a moment after the app returns is still found and activated', async () => {
+    // The SDK is still posting the redeemed transaction during the first read(s).
+    const refreshCustomerInfo = jest
+      .fn()
+      .mockResolvedValueOnce({ storeHasEntitlement: false })
+      .mockResolvedValueOnce({ storeHasEntitlement: false })
+      .mockResolvedValue({ storeHasEntitlement: true });
+    const service = redeemService({ refreshCustomerInfo });
+    await renderScreen(<Paywall service={service} activation={FAST} redeemCheck={FAST_REDEEM} />);
+    await fireEvent.press(await screen.findByTestId('paywall-redeem'));
+    subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
+    await leaveAndReturn();
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
+    expect(refreshCustomerInfo).toHaveBeenCalledTimes(3);
+    expect(screen.queryByText(PAYWALL_COPY.redeemNotFound)).toBeNull();
+    expect(subs.resyncSubscription).toHaveBeenCalledTimes(1);
+  });
+
+  it('says it is checking while the redemption is re-read', async () => {
+    let answer: (v: { storeHasEntitlement: boolean }) => void = () => undefined;
+    const service = redeemService({
+      refreshCustomerInfo: jest.fn(() => new Promise<{ storeHasEntitlement: boolean }>((r) => (answer = r))),
+    });
+    await renderScreen(<Paywall service={service} activation={FAST} redeemCheck={FAST_REDEEM} />);
+    await fireEvent.press(await screen.findByTestId('paywall-redeem'));
+    await leaveAndReturn();
+    expect(await screen.findByText(PAYWALL_COPY.redeemChecking)).toBeTruthy();
+    subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
+    await act(async () => answer({ storeHasEntitlement: true }));
+    await waitFor(() => expect(mockRouter.back).toHaveBeenCalled());
   });
 
   it('coming back to the app without having opened redemption changes nothing', async () => {
@@ -327,7 +413,7 @@ describe('paywall — redeem a code (legacy buyers)', () => {
     const service = redeemService({
       presentCodeRedemption: jest.fn(async () => ({ status: 'error' as const, message: 'Could not open.' })),
     });
-    await renderScreen(<Paywall service={service} activation={FAST} />);
+    await renderScreen(<Paywall service={service} activation={FAST} redeemCheck={FAST_REDEEM} />);
     await fireEvent.press(await screen.findByTestId('paywall-redeem'));
     expect(await screen.findByText('Could not open.')).toBeTruthy();
     await leaveAndReturn();

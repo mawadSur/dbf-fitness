@@ -23,6 +23,7 @@ export type PaywallBodyProps = {
   onActivated: () => void;
   onClose: () => void;
   activation?: { intervalMs?: number; timeoutMs?: number };
+  redeemCheck?: { delaysMs?: readonly number[] };
 };
 
 function Benefit({ children }: { children: string }) {
@@ -108,9 +109,9 @@ function Disclosure({ selected }: { selected: PaywallPackage | null }) {
  * Everything below the paywall header for a member who may buy: plans, disclosures, Subscribe,
  * Restore, and the post-purchase "activating" wait while the webhook reaches the server.
  */
-export function PaywallBody({ service, onActivated, onClose, activation }: PaywallBodyProps) {
+export function PaywallBody({ service, onActivated, onClose, activation, redeemCheck }: PaywallBodyProps) {
   const { colors } = useOptionalTheme();
-  const paywall = usePaywall({ service, onActivated, activation });
+  const paywall = usePaywall({ service, onActivated, activation, redeemCheck });
   const { phase, offering, selected, busy, notice } = paywall;
   const intro = selected ? introLine(selected) : null;
 

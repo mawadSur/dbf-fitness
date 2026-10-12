@@ -3,8 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 
 import type { PaywallOffering, PurchasesService } from '../../services/purchases/types';
-import { pollUntilActivated } from './activation';
-import { fetchSubscriptionState } from './api';
+import { isActivated, pollUntilActivated } from './activation';
+import { fetchSubscriptionState, resyncSubscription } from './api';
 import { PAYWALL_COPY } from './paywallCopy';
 import { SUBSCRIPTION_STATE_QUERY_KEY } from './useSubscriptionState';
 
@@ -28,7 +28,26 @@ export type UsePaywallOptions = {
   /** Called once the SERVER reports the membership active. */
   onActivated: () => void;
   activation?: { intervalMs?: number; timeoutMs?: number };
+  /** Waits between re-reads of customerInfo after a redemption (tests shorten it). */
+  redeemCheck?: { delaysMs?: readonly number[] };
 };
+
+/**
+ * After the store's redemption UI, customerInfo is re-read now and after each of these waits
+ * (about 10 s in all). The SDK posts the redeemed transaction to RevenueCat when the app comes
+ * back, at the same moment as the first read, so one read alone often sees the old state.
+ */
+export const REDEEM_CHECK_DELAYS_MS: readonly number[] = [1_000, 2_000, 3_000, 4_000];
+
+/**
+ * When to ask the server to re-read RevenueCat itself (`revenuecat-sync`) during activation:
+ * `now` when the store already holds the entitlement (restore, redeem: the purchase may have been
+ * made as an anonymous RevenueCat user, whose webhook was ignored); `on_timeout` after a purchase,
+ * whose webhook is the normal path (so the ledger does not get a second row for every purchase).
+ */
+type Resync = 'now' | 'on_timeout';
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 type Flow = 'browse' | 'activating' | 'pending' | 'unavailable';
 
@@ -40,7 +59,7 @@ export type ActivationSource = 'purchase' | 'redeem';
  * member now has access is always read back from `get_subscription_state` (via the shared
  * react-query key), never inferred from RevenueCat's `customerInfo`.
  */
-export function usePaywall({ service, onActivated, activation }: UsePaywallOptions) {
+export function usePaywall({ service, onActivated, activation, redeemCheck }: UsePaywallOptions) {
   const queryClient = useQueryClient();
   const offeringQuery = useQuery<PaywallOffering | null>({
     queryKey: PAYWALL_OFFERING_QUERY_KEY,
@@ -78,22 +97,32 @@ export function usePaywall({ service, onActivated, activation }: UsePaywallOptio
   else if (packages.length === 0) phase = 'unavailable';
   else phase = 'ready';
 
-  const activate = useCallback(async (from: ActivationSource = 'purchase') => {
+  const activate = useCallback(async (from: ActivationSource, resync: Resync) => {
     setSource(from);
     setFlow('activating');
     setNotice(null);
+    const fetchState = () =>
+      queryClient.fetchQuery({
+        queryKey: SUBSCRIPTION_STATE_QUERY_KEY,
+        queryFn: fetchSubscriptionState,
+        staleTime: 0,
+      });
+    // resyncSubscription never throws; the catch only keeps a broken resync from stopping the poll.
+    const resyncNow = () => resyncSubscription().catch(() => undefined);
+    if (resync === 'now') await resyncNow();
     await queryClient.invalidateQueries({ queryKey: SUBSCRIPTION_STATE_QUERY_KEY });
-    const info = await pollUntilActivated({
-      fetchState: () =>
-        queryClient.fetchQuery({
-          queryKey: SUBSCRIPTION_STATE_QUERY_KEY,
-          queryFn: fetchSubscriptionState,
-          staleTime: 0,
-        }),
+    let info = await pollUntilActivated({
+      fetchState,
       intervalMs: activation?.intervalMs,
       timeoutMs: activation?.timeoutMs,
       isCancelled: () => !mounted.current,
     });
+    if (!info && resync === 'on_timeout' && mounted.current) {
+      // The webhook has not landed: maybe it never will (e.g. the store had the subscription
+      // already, under an anonymous RevenueCat id). One server re-read, then one last look.
+      await resyncNow();
+      info = await fetchState().then((state) => (isActivated(state) ? state : null), () => null);
+    }
     if (!mounted.current) return;
     if (info) onActivated();
     else setFlow('pending');
@@ -108,7 +137,7 @@ export function usePaywall({ service, onActivated, activation }: UsePaywallOptio
     setBusy(null);
     switch (result.status) {
       case 'purchased':
-        await activate();
+        await activate('purchase', 'on_timeout');
         return;
       case 'cancelled':
         return;
@@ -131,7 +160,9 @@ export function usePaywall({ service, onActivated, activation }: UsePaywallOptio
     if (!mounted.current) return;
     setBusy(null);
     if (result.status === 'restored') {
-      if (result.storeHasEntitlement) await activate();
+      // The store has it but the server may never have heard (a purchase or code redeemed before
+      // sign-in sends no webhook for this member, and a restore sends none at all): re-read now.
+      if (result.storeHasEntitlement) await activate('purchase', 'now');
       else setNotice({ tone: 'info', text: PAYWALL_COPY.nothingToRestore });
     } else if (result.status === 'unavailable') {
       setFlow('unavailable');
@@ -141,16 +172,26 @@ export function usePaywall({ service, onActivated, activation }: UsePaywallOptio
   }, [activate, busy, service]);
 
   /**
-   * The member is back from the store's redemption UI. RevenueCat is re-read first (its cache
-   * predates the code); only when the store now holds the entitlement does the same server poll
-   * as a purchase start, so dismissing the sheet does not look like "activating".
+   * The member is back from the store's redemption UI. RevenueCat is re-read (its cache predates
+   * the code), now and again for a few seconds, because the SDK is still posting the redeemed
+   * transaction while the first read runs. Only when the store holds the entitlement does the
+   * server poll start, so dismissing the sheet does not look like "activating".
    */
   const afterRedeem = useCallback(async () => {
-    const { storeHasEntitlement } = await service.refreshCustomerInfo();
-    if (!mounted.current) return;
-    if (storeHasEntitlement) await activate('redeem');
+    setBusy('redeem');
+    setNotice({ tone: 'info', text: PAYWALL_COPY.redeemChecking });
+    let found = false;
+    for (const wait of [0, ...(redeemCheck?.delaysMs ?? REDEEM_CHECK_DELAYS_MS)]) {
+      if (wait > 0) await sleep(wait);
+      if (!mounted.current) return;
+      found = (await service.refreshCustomerInfo()).storeHasEntitlement;
+      if (!mounted.current) return;
+      if (found) break;
+    }
+    setBusy(null);
+    if (found) await activate('redeem', 'now');
     else setNotice({ tone: 'info', text: PAYWALL_COPY.redeemNotFound });
-  }, [activate, service]);
+  }, [activate, redeemCheck?.delaysMs, service]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {
@@ -193,6 +234,7 @@ export function usePaywall({ service, onActivated, activation }: UsePaywallOptio
     /** Whether the current activating / pending wait follows a purchase or a redeemed code. */
     activationSource: source,
     reload: () => offeringQuery.refetch(),
-    checkAgain: () => activate(source),
+    /** The member asked: re-read RevenueCat on the server too, whatever led here. */
+    checkAgain: () => activate(source, 'now'),
   };
 }

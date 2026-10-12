@@ -111,9 +111,10 @@ you at the gym, you do not need to subscribe in the app.
 
 ### I bought the old DBF Fitness app — how do I get my free month?
 Buyers of the previous paid version get **one month of membership free**. We email you a one-time
-code from Apple (an Offer Code) or Google Play (a promo code). Tap the link in the email, or open the
-subscription screen in the app and tap **Redeem a code** — the App Store or Google Play checks the
-code. After the free month you are charged US$9.99 per month (or the local price shown) unless you
+code from Apple (an Offer Code) or Google Play (a promo code). **First create your account in the new
+app and sign in**, then open the subscription screen and tap **Redeem a code** (or tap the link in the
+email) — the App Store or Google Play checks the code. Redeemed before signing in? Sign in, open the
+subscription screen and tap **Restore purchases**. After the free month you are charged US$9.99 per month (or the local price shown) unless you
 cancel at least 24 hours before the free month ends. Did not get a code, or it does not work? Email
 support@dbf-fitness.com from the address you used for the old app.
 

@@ -144,6 +144,8 @@ release-build config gate (`src/config/ConfigGate.tsx`). RevenueCat client, payw
         returning to the app the membership activates (webhook row with amount 0) and dismissing
         the sheet without redeeming does not show "activating". [VERIFY] the app does return to
         `active` AppState after the iOS sheet closes
+  - [ ] **Code redeemed before sign-in**: fresh install, redeem from the email link, then sign up
+        → paywall → **Restore purchases** activates (a `RESYNC` ledger row from `revenuecat-sync`)
   - [ ] live class audio/video, push reminder, recording → notes
   - [ ] report / block / admin moderation queue
   - [ ] a test error reaches Sentry with a readable stack trace and no email

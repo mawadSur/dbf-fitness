@@ -93,10 +93,11 @@ https://developer.apple.com/help/app-store-connect/manage-subscriptions/set-up-o
    file like a list of gift cards: each code works once.
 4. **Distribution by email — [OWNER].** `TODO_OWNER:` the legacy buyer email list. Apple does not
    give developers buyers' emails; the only source is the legacy backend / Stripe customer list.
-   Send each person **one unique code** with:
-   - the redemption link `https://apps.apple.com/redeem?ctx=offercodes&id=6754617123&code=<CODE>`
-     (opens the App Store redemption flow directly), and
-   - the in-app path: sign in → open the membership screen → **Redeem a code** (Apple's sheet).
+   Send each person **one unique code** with, in this order:
+   - **first create your DBF Fitness 2.0 account and sign in** (old accounts do not carry over);
+   - the in-app path (preferred): membership screen → **Redeem a code** (Apple's sheet); and
+   - for those who prefer it, the link `https://apps.apple.com/redeem?ctx=offercodes&id=6754617123&code=<CODE>`,
+     to be used **after** signing in to the app on the same Apple ID.
    Say plainly: "one month free, then $9.99/month unless you cancel at least 24 hours before the
    free month ends; cancel any time in Settings > your name > Subscriptions."
 5. Keep the CSV and a record of which code went to which email (support needs it for "my code does
@@ -106,7 +107,15 @@ How it reaches the backend: the redemption is an ordinary StoreKit transaction. 
 `INITIAL_PURCHASE` with `period_type` TRIAL / PROMOTIONAL and price 0, then `RENEWAL` at $9.99; the
 `revenuecat-webhook` treats both as activating events and the ledger records amount 0 for the free
 month (`supabase/functions/revenuecat-webhook/offerCodes.test.ts`). After the sheet closes the
-paywall re-reads customerInfo and polls the server exactly as after a purchase.
+paywall re-reads customerInfo (now and for about 10 s, while the SDK posts the transaction) and
+polls the server exactly as after a purchase.
+
+Redeemed before signing in (e.g. from the link on a fresh install): RevenueCat is still anonymous,
+so the webhook names only a `$RCAnonymousID:` and is ignored, and `logIn` later only aliases it.
+The member recovers it with **Restore purchases**, **Redeem a code** or **Check again** on the
+paywall: each calls the `revenuecat-sync` Edge Function, which re-reads the member's own RevenueCat
+subscriber with `REVENUECAT_SECRET_API_KEY` and writes the free month
+(`supabase/functions/revenuecat-webhook/resync.test.ts`). Hence "sign in first" in the email.
 
 Say it in What's New (§1) and the review notes (§6); App Review may ask how existing purchasers are
 treated (guideline 3.1.2(a): an app moving to a new business model "should not take away the

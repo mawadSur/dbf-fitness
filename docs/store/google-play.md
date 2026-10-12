@@ -66,16 +66,20 @@ limits at https://support.google.com/googleplay/android-developer/answer/6321495
    limit. **Download** the generated codes (CSV) when the promotion is created.
 4. **Distribution by email — [OWNER].** `TODO_OWNER:` the legacy buyer email list (Play Console →
    Order management shows past orders, but the emails come from the legacy backend / Stripe list).
-   Send each person one code with the link `https://play.google.com/redeem?code=<CODE>` and the
-   in-app path: sign in → membership screen → **Redeem a code** (type the code, or leave it empty
-   and type it in Google Play). State: "one month free, then $9.99/month unless you cancel at least
+   Send each person one code. Say **first create your DBF Fitness 2.0 account and sign in**, then
+   use the in-app path (preferred): membership screen → **Redeem a code** (type the code, or leave
+   it empty and type it in Google Play); the link `https://play.google.com/redeem?code=<CODE>` only
+   after signing in to the app on the same Google account. State: "one month free, then $9.99/month unless you cancel at least
    24 hours before the free month ends; cancel any time in Google Play → Payments & subscriptions."
 5. Keep the CSV and the code → email record for support.
 
 How it reaches the backend: RevenueCat sends `INITIAL_PURCHASE` with `period_type` TRIAL and price 0,
 then `RENEWAL` at $9.99; `revenuecat-webhook` activates on both and records amount 0 for the free
-month. When the member comes back from Play, the paywall re-reads customerInfo and polls the server
-exactly as after a purchase. Say it in the release notes and the support FAQ.
+month. When the member comes back from Play, the paywall re-reads customerInfo (now and for about
+10 s) and polls the server exactly as after a purchase. A code redeemed before signing in reaches the
+webhook under an anonymous RevenueCat id and is ignored; **Restore purchases** / **Check again** on
+the paywall recover it through the `revenuecat-sync` Edge Function (`app-store-connect.md` §0.5).
+Say it in the release notes and the support FAQ.
 
 ---
 

@@ -124,3 +124,44 @@ export function planTransferWrite(
     note: 'revenuecat: TRANSFER (from, purchases moved to another account)',
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// RESYNC (the revenuecat-sync Edge Function, called by the signed-in app).
+//
+// A legacy buyer who redeems their offer code from the emailed link BEFORE signing in to the app
+// redeems it as an anonymous RevenueCat user: the INITIAL_PURCHASE webhook names only a
+// `$RCAnonymousID:…`, resolveMemberId finds no uuid, and the event is acknowledged as ignored. The
+// later Purchases.logIn(uid) merely aliases that anonymous id; RevenueCat never re-sends the
+// purchase, and a Restore with no new transaction sends no event either. So the app asks the
+// server to re-read ITS OWN RevenueCat subscriber (the JWT's uid, never a body field) and write
+// what RevenueCat holds, exactly as a TRANSFER 'to' member is written:
+//   * the entitlement is active -> active (or canceled when unsubscribed), extend-only
+//   * anything else             -> nothing written. A resync only ever GRANTS what RevenueCat
+//                                  already grants; it cannot shorten or end a period.
+
+export type ResyncOptions = { now: Date; entitlement: string; allowSandbox: string | undefined };
+
+/** The signed-in member's freshly read RevenueCat state, as a planned write (or nothing to do). */
+export function planResyncWrite(
+  memberId: string,
+  body: unknown,
+  options: ResyncOptions
+): SubscriptionWrite | IgnoredEvent {
+  // No event timestamp: a resync is not an event, so it must never make a real webhook 'stale'.
+  const write = planTransferWrite(memberId, body, { ...options, eventAt: null, direction: 'to' });
+  if (write.action === 'ignore') {
+    return write.reason === 'transfer_not_entitled' ? { action: 'ignore', reason: 'not_entitled' } : write;
+  }
+  return {
+    ...write,
+    note: `revenuecat: RESYNC (entitlement active${write.cancelAtPeriodEnd ? ', unsubscribed' : ''})`,
+  };
+}
+
+/**
+ * Ledger idempotency key for a resync: one per distinct RevenueCat state of the member, so a
+ * repeated resync of an unchanged subscription answers 'duplicate' and writes nothing.
+ */
+export function resyncEventId(write: SubscriptionWrite): string {
+  return `resync:${write.memberId}:${write.periodEnd ?? 'none'}:${write.status}`;
+}

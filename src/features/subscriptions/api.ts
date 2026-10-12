@@ -35,3 +35,20 @@ export async function fetchSubscriptionState(): Promise<SubscriptionInfo> {
   const row = Array.isArray(data) ? data[0] : data;
   return toInfo(row as Record<string, unknown> | null | undefined);
 }
+
+/**
+ * Asks the server to re-read the caller's own RevenueCat subscriber and write what it holds
+ * (Edge Function `revenuecat-sync`). It only ever grants what RevenueCat already grants, so it is
+ * safe to call whenever the store says the member has the entitlement but the server may not:
+ * chiefly a code redeemed from the emailed link before sign-in, whose webhook named an anonymous
+ * RevenueCat id and was ignored. Never throws: access is still read back through
+ * {@link fetchSubscriptionState}, and the webhook remains the normal path.
+ */
+export async function resyncSubscription(): Promise<void> {
+  try {
+    const { error } = await supabase.functions.invoke('revenuecat-sync', { method: 'POST' });
+    if (error) console.warn('[subscriptions] resync failed:', error.message);
+  } catch (error) {
+    console.warn('[subscriptions] resync failed:', error);
+  }
+}

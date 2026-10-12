@@ -178,6 +178,7 @@ supabase secrets list            # [VERIFY] names only — values are never prin
 | `REVENUECAT_ALLOW_SANDBOX` | `revenuecat-webhook` — `'true'` honours SANDBOX events (TestFlight, Play license testers, **App Review**) | unset (production default): sandbox purchases are acknowledged with 200 but **grant no access**. Set it only on dev/preview projects, or temporarily during review (see `docs/store/app-store-connect.md` review notes) |
 | `REVENUECAT_SECRET_API_KEY` | `delete-account` — server-only RevenueCat **secret** API key (v1, `sk_…`); deletes the RevenueCat customer (`app_user_id` = auth uid) after the account is deleted | the customer record stays at RevenueCat; the function logs a warning and the owner deletes it in the RevenueCat dashboard. A failed call answers 200 with `vendor_cleanup_pending: true` |
 | `REVENUECAT_SECRET_API_KEY` (same secret) | `revenuecat-webhook` — on a TRANSFER event (Restore on a different DBF account under RevenueCat's default "transfer" restore behaviour) it re-reads each named account with `GET /v1/subscribers/{id}` and writes what it finds | the webhook answers 500 `server_misconfigured` to a TRANSFER, so RevenueCat retries it; the receiving account gets no access until the secret is set |
+| `REVENUECAT_SECRET_API_KEY` (same secret) | `revenuecat-sync` — the paywall (Restore / Redeem / Check again) asks it to re-read the caller's own subscriber and write an active entitlement; recovers a code redeemed before sign-in, whose webhook named an anonymous RevenueCat id | answers 500 `server_misconfigured`; such a member gets no access until their first paid RENEWAL |
 
 - Generate `REVENUECAT_WEBHOOK_AUTH` as a long random string (`openssl rand -hex 32`) and paste the
   **same value** into RevenueCat → Integrations → Webhooks → Authorization header
@@ -204,6 +205,7 @@ supabase functions deploy live-class-reminder
 supabase functions deploy notification-drain
 supabase functions deploy transcribe-recording
 supabase functions deploy revenuecat-webhook --no-verify-jwt
+supabase functions deploy revenuecat-sync
 
 supabase functions list                           # [VERIFY] all ACTIVE
 ```
@@ -212,7 +214,7 @@ supabase functions list                           # [VERIFY] all ACTIVE
 
 | Function | verify_jwt | Why |
 |---|---|---|
-| `agora-rtc-token`, `delete-account`, `transcribe-recording` | **on** (default) | called by the app with the user's JWT; the functions also check the user themselves |
+| `agora-rtc-token`, `delete-account`, `transcribe-recording`, `revenuecat-sync` | **on** (default) | called by the app with the user's JWT; the functions also check the user themselves |
 | `notification-drain` | **on** (default) | called by `pg_net` (cron job `dbf-notification-drain`) with the service-role key as Bearer, which is a valid JWT |
 | `live-class-reminder` | **on** (default) | NOT called under pg_cron: the `dbf-live-class-reminders` job runs the SQL `enqueue_live_class_reminders_tick()` directly. Only an external scheduler would call it, with the service-role key as Bearer |
 | `revenuecat-webhook` | **off** — the one exception | RevenueCat sends its own `Authorization` secret, not a Supabase JWT; the function authenticates it itself. If `supabase/config.toml` carries `[functions.revenuecat-webhook] verify_jwt = false`, the flag is redundant but harmless |
