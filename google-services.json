@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "984588492593",
+    "project_id": "dbf-fitness-app",
+    "storage_bucket": "dbf-fitness-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:984588492593:android:64f3fdb3e402d5b8df9a10",
+        "android_client_info": {
+          "package_name": "com.dbffitnessllc.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDWyWgvFZsISp02aZCAhdpsc-vlmYkjcew"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

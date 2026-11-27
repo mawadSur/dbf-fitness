@@ -8,7 +8,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "com.dbffitness.app",
+      "bundleIdentifier": "com.dbffitnessllc.app",
       "supportsTablet": false,
       "userInterfaceStyle": "automatic",
       "infoPlist": {
@@ -37,7 +37,8 @@
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
-      "package": "com.dbffitness.app"
+      "package": "com.dbffitnessllc.app",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -60,7 +61,20 @@
           "color": "#059669"
         }
       ],
-      "@sentry/react-native"
-    ]
+      [
+        "@sentry/react-native/expo",
+        {
+          "organization": "sur-consulting-llc",
+          "project": "dbf-fitness"
+        }
+      ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "acb60519-34ed-4281-aa4f-55751ce4f3b9"
+      }
+    },
+    "owner": "kjjungle0"
   }
 }
