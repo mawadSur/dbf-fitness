@@ -1,23 +1,9 @@
-# DBF Fitness — Support page content (DRAFT)
-
-> This is the copy for the public **Support URL** that both stores require. Publish it at
-> `{{SUPPORT_URL}}` (suggested: https://dbf-fitness.com/support). It must be public, load without a
-> login, and stay live — App Store Connect requires a Support URL on the product page, and Apple
-> Guideline 1.2 requires "published contact information so users can easily reach you"
-> (https://developer.apple.com/app-store/review/guidelines/ — re-verify at submission).
->
-> Every `{{PLACEHOLDER}}` / `TODO_OWNER:` must be filled before publishing. All in-app steps below
-> were checked against the code on 2026-09-21.
-
----
-
 # DBF Fitness — Support
 
 ## Contact us
 
-- **Email:** `{{SUPPORT_EMAIL}}` — the fastest way to reach us.
-- **Phone / WhatsApp:** `{{SUPPORT_PHONE}}` (`TODO_OWNER:` include or delete this line)
-- **Postal address:** `{{LEGAL_ENTITY}}`, `{{REGISTERED_ADDRESS}}`
+- **Email:** `dffitness99@gmail.com` — the fastest way to reach us.
+- **Organisation:** DBFfitness, LLC. Please contact us by email; we do not currently publish a postal address.
 - **Website:** https://dbf-fitness.com/
 
 ### How fast we reply
@@ -25,9 +11,9 @@
 | Request | We respond within |
 |---|---|
 | A report of abuse, harassment or objectionable content | **24 hours** |
-| Account access problems (can't sign in, can't join a class) | `{{SUPPORT_SLA_ACCOUNT}}` (`TODO_OWNER:` e.g. 1 business day) |
-| Data requests (access, correction, deletion) | `{{RIGHTS_RESPONSE_DAYS}}` days |
-| Everything else | `{{SUPPORT_SLA_GENERAL}}` (`TODO_OWNER:` e.g. 2 business days) |
+| Account access problems (can't sign in, can't join a class) | 1 business day |
+| Data requests (access, correction, deletion) | 30 days |
+| Everything else | 2 business days |
 
 If you are in immediate danger, contact your local emergency services first.
 
@@ -63,7 +49,7 @@ sign in. Your membership is not affected either way.
 
 ### I didn't get the confirmation email
 Check your spam folder, then use **Forgot password** on the sign-in screen, or email
-`{{SUPPORT_EMAIL}}` and we will resend it.
+`dffitness99@gmail.com` and we will resend it.
 
 ### How do I pick a coach?
 Profile tab → **Choose your coach**. You can see each coach's bio and specialties and pick one who
@@ -77,7 +63,7 @@ permission the first time. Classes only open near their start time.
 Live classes are for members with an active DBF membership. If your payment is late you keep access
 for a **10-day grace period** and you will see a reminder when you join. After that, live classes are
 locked until your membership is up to date. Everything else in the app keeps working. Memberships are
-arranged with DBF directly — talk to your coach or email `{{SUPPORT_EMAIL}}`.
+arranged with DBF directly — talk to your coach or email `dffitness99@gmail.com`.
 
 ### Do I pay inside the app?
 No. DBF memberships are paid directly to DBF, outside the app. The app never asks for card details.
@@ -119,7 +105,7 @@ in a live class, in your display name, or anywhere else in the app.
 **Block someone:** same roster row → **Block** → **Yes, block**. You stop seeing each other in group
 rosters immediately. Blocking is instant and does not need our approval.
 
-**By email:** `{{SUPPORT_EMAIL}}` — tell us who, what happened and when.
+**By email:** `dffitness99@gmail.com` — tell us who, what happened and when.
 
 **What we do:** DBF staff review every report and act within **24 hours**. Depending on what
 happened we may remove content, warn the person, remove them from a group or class, suspend them, or
@@ -146,19 +132,19 @@ files you uploaded.
 **What is not deleted:** content other people created that mentions you — for example a report
 someone else filed about you, or a coach's class recording, transcript or notes in which you appear
 — and copies in our backups until they age out. If you need to be removed from a coach's recording,
-email `{{SUPPORT_EMAIL}}`.
+email `dffitness99@gmail.com`.
 
 Deleting your app account does **not** cancel a DBF membership arranged outside the app. Contact DBF
 to cancel that.
 
-Prefer us to do it? Email `{{SUPPORT_EMAIL}}` from your account's email address.
+Prefer us to do it? Email `dffitness99@gmail.com` from your account's email address.
 
 ---
 
 ## Privacy and terms
 
-- Privacy Policy: `{{PRIVACY_POLICY_URL}}`
-- Terms of Service: `{{TERMS_URL}}`
+- Privacy Policy: `https://site-mawadsurs-projects.vercel.app/privacy`
+- Terms of Service: `https://site-mawadsurs-projects.vercel.app/terms`
 
 ## Health notice
 
@@ -166,20 +152,3 @@ DBF Fitness is not a medical service and does not give medical advice. Talk to a
 starting or changing an exercise or nutrition programme, and stop and get help if you feel unwell.
 
 ---
-
-## Notes for the owner (delete before publishing)
-
-- `{{SUPPORT_EMAIL}}` must be **monitored daily** — the 24-hour abuse commitment is quoted in the
-  Terms, in this page and in the App Review notes, and Apple checks it when it is claimed.
-- Use the **same** URL for the Support URL field in App Store Connect and the Support email/website
-  in Play Console's store listing.
-- FAQ steps verified in code on 2026-09-21: report flow `src/components/community/PersonRow.tsx` +
-  `src/components/community/ReportPanel.tsx`, reasons `src/features/community/reportReasons.ts`
-  (`Harassment`, `Spam`, `Inappropriate content`, `Other`; 500-character detail limit); block flow
-  `PersonRow.tsx` ("Yes, block"); deletion flow `src/components/account/DangerZone.tsx` +
-  `DeleteAccountPanel.tsx` (labels "Delete account", "Your password", "Type DELETE to confirm",
-  "Permanently delete") calling `supabase/functions/delete-account`; coach picker
-  `app/(tabs)/profile.tsx` ("Choose your coach"); grace period = 10 days
-  (`supabase/migrations/20260919150000_subscriptions_and_live_access.sql`).
-- **UNVERIFIED:** the wording of the notification and permission paths in iOS/Android Settings
-  depends on the OS version; re-check on a real device before publishing.

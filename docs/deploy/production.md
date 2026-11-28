@@ -424,12 +424,12 @@ iOS (needs the Apple Developer account, `{{APPLE_ID}}`, `{{APPLE_TEAM_ID}}`):
 - **Distribution certificate** and **App Store provisioning profile** — let EAS create and store
   them unless the owner wants to manage them manually.
 - **Push key (APNs .p8)** — required for class reminders. One key per team; EAS can create it.
-- Register the bundle id `com.dbffitness.app` first (EAS will offer to do it).
+- Register the bundle id `com.dbffitnessllc.app` first (EAS will offer to do it).
 
 Android:
 - **Upload keystore** — let EAS generate and store it, and **back it up** (Play App Signing means
   losing the upload key is recoverable, losing the app-signing key is not).
-- **FCM credentials** — create a Firebase project for `com.dbffitness.app`, download
+- **FCM credentials** — create a Firebase project for `com.dbffitnessllc.app`, download
   `google-services.json`, and upload the **FCM V1 service account key** to EAS so Expo can deliver
   pushes to Android.
 - **Play service account JSON** for `eas submit` — Play Console → Setup → API access → create a

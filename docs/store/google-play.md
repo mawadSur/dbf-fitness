@@ -5,7 +5,7 @@
 > **Every policy statement cites the official page it came from — re-verify each at submission**,
 > Play's forms change often.
 
-- App: **DBF Fitness** — package `com.dbffitness.app`
+- App: **DBF Fitness** — package `com.dbffitnessllc.app`
 - Developer account: **organization (company)** account, already held
 - Default language: **English (United States)**; English only for v1
 - App or game: **App**. Free or paid: **Free**. Contains ads: **No**.

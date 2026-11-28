@@ -12,7 +12,7 @@
 > 2026-09-21) has **already passed**, so the new questionnaire must be answered for this app before
 > its first submission.
 
-- App: **DBF Fitness** — bundle id `com.dbffitness.app`
+- App: **DBF Fitness** — bundle id `com.dbffitnessllc.app`
 - Publisher: `{{LEGAL_ENTITY}}` (company Apple Developer Program account, already held)
 - Primary language: **English (U.S.)**, English only for v1
 - Platform: **iPhone only** (`app.json` → `ios.supportsTablet: false`), portrait only
@@ -434,7 +434,7 @@ Do these in order. Anything marked **owner** cannot be done by the build team.
    D-U-N-S and legal entity name verified in App Store Connect → Business.
 2. **owner** — Agreements, Tax, and Banking: the Free Apps agreement accepted (no paid agreement
    needed while the app is free).
-3. Register the bundle id `com.dbffitness.app` and create the app record in App Store Connect
+3. Register the bundle id `com.dbffitnessllc.app` and create the app record in App Store Connect
    (Platform: iOS, Primary language: English (U.S.), SKU `{{SKU}}`).
 4. **owner** — publish `{{PRIVACY_POLICY_URL}}`, `{{TERMS_URL}}` and `{{SUPPORT_URL}}` as live
    public pages (content in `docs/legal/`).

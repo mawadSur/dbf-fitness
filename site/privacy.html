@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DBF Fitness — Privacy Policy — DBF Fitness</title>
+  <meta name="description" content="DBF Fitness — Privacy Policy for the DBF Fitness coaching app, published by DBFfitness, LLC.">
+  <style>
+:root { --ink:#0f172a; --muted:#475569; --line:#d1fae5; --bg:#f0fdf4; --card:#ffffff; --brand:#059669; --brand-ink:#064e3b; }
+* { box-sizing:border-box; }
+body { margin:0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; color:var(--ink); background:linear-gradient(180deg,var(--bg),#fff 28rem); line-height:1.65; }
+header { background:#064e3b; color:#ecfdf5; }
+header .wrap { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; padding:1rem 0; }
+header a.logo { color:#ecfdf5; text-decoration:none; font-weight:700; letter-spacing:.02em; }
+header nav { display:flex; gap:1.1rem; flex-wrap:wrap; }
+header nav a { color:#a7f3d0; text-decoration:none; font-size:.95rem; }
+header nav a:hover, header nav a[aria-current="page"] { color:#fff; text-decoration:underline; }
+.wrap { max-width:48rem; margin:0 auto; padding:0 1.25rem; }
+main { background:var(--card); margin:1.5rem auto 3rem; padding:2rem 1.25rem 3rem; border:1px solid var(--line); border-radius:16px; box-shadow:0 8px 30px rgba(6,78,59,.06); }
+h1 { font-size:1.85rem; line-height:1.25; color:var(--brand-ink); margin:0 0 .4rem; }
+.meta { color:var(--muted); margin:0 0 1.5rem; font-size:.95rem; }
+h2 { font-size:1.25rem; color:var(--brand-ink); margin:2rem 0 .6rem; padding-top:.4rem; border-top:1px solid var(--line); }
+h3 { font-size:1.05rem; color:var(--brand-ink); margin:1.4rem 0 .4rem; }
+p, li { font-size:1.02rem; }
+a { color:var(--brand); }
+hr { border:0; border-top:1px solid var(--line); margin:1.5rem 0; }
+.table-wrap { overflow-x:auto; margin:1rem 0; }
+table { border-collapse:collapse; width:100%; font-size:.95rem; }
+th, td { border:1px solid #bbf7d0; padding:.55rem .65rem; text-align:left; vertical-align:top; }
+th { background:#ecfdf5; color:var(--brand-ink); }
+code { font-size:.9em; background:#ecfdf5; padding:.1em .3em; border-radius:4px; }
+footer { color:var(--muted); font-size:.9rem; padding:0 0 2.5rem; }
+footer a { color:var(--brand); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <a class="logo" href="/">DBF Fitness</a>
+      <nav><a href="/">Home</a><a href="/privacy" aria-current="page">Privacy</a><a href="/terms">Terms</a><a href="/support">Support</a></nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>DBF Fitness — Privacy Policy</h1>
+    <p class="meta">Effective date: November 26, 2026 · Last updated: November 27, 2026 · Published by DBFfitness, LLC · Contact <a href="mailto:dffitness99@gmail.com">dffitness99@gmail.com</a></p>
+    <p><strong>Effective date:</strong> <code>November 26, 2026</code></p>
+<p><strong>Last updated:</strong> <code>November 27, 2026</code></p>
+<p><strong>App:</strong> DBF Fitness (iOS bundle id / Android package <code>com.dbffitnessllc.app</code>)</p>
+<p><strong>Controller:</strong> DBFfitness, LLC</p>
+<p><strong>Contact:</strong> dffitness99@gmail.com</p>
+<hr>
+<h2 id="1-who-this-policy-covers">1. Who this policy covers</h2>
+<p>DBF Fitness is a private coaching app. You can only use it with an account created with an email address and password. There are three kinds of account:</p>
+<ul>
+<li><strong>Members</strong> — people coached by a DBF coach.</li>
+<li><strong>Coaches</strong> — staff who build plans, run live classes and publish class notes.</li>
+<li><strong>Admins</strong> — staff who manage roles, memberships and moderation.</li>
+</ul>
+<p>This policy explains what <code>DBFfitness, LLC</code> (&quot;we&quot;) collects through the app, why, who processes it on our behalf, how long we keep it, and how you delete it.</p>
+<hr>
+<h2 id="2-what-we-collect-summary">2. What we collect — summary</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>What</th><th>Examples</th><th>Where it lives</th></tr></thead><tbody>
+<tr><td>Account credentials</td><td>email address, password (stored only as a hash by our auth provider)</td><td>Supabase Auth</td></tr>
+<tr><td>Profile</td><td>full name, role (member/coach/admin), which coach you belong to, your device&#x27;s timezone</td><td><code>profiles</code></td></tr>
+<tr><td>Coach profile (coaches only)</td><td>bio, specialties, whether accepting members</td><td><code>coach_profiles</code></td></tr>
+<tr><td>Training activity</td><td>workout plans assigned to you, completed workout days, completed exercises, effort/milestone records</td><td><code>workout_plans</code>, <code>workout_days</code>, <code>workout_completions</code>, <code>exercise_completions</code>, <code>milestones</code></td></tr>
+<tr><td>Nutrition activity</td><td>diet plan assigned to you, which diet items you ticked off and on what date</td><td><code>diet_plans</code>, <code>diet_plan_assignments</code>, <code>diet_items</code>, <code>diet_checkins</code></td></tr>
+<tr><td>Community</td><td>your group membership, users you block, reports you file about other users (reason text)</td><td><code>groups</code>, <code>group_members</code>, <code>user_blocks</code>, <code>moderation_reports</code></td></tr>
+<tr><td>Live classes</td><td>which class you joined, when you joined and left; your live audio and video while you are in a class</td><td><code>live_classes</code>, <code>live_class_participants</code>; audio/video streamed via Agora</td></tr>
+<tr><td>Class recordings (coaches)</td><td>video/audio files a coach uploads, the transcript produced from them, and the class notes drafted from the transcript</td><td><code>recordings</code> (private storage bucket), <code>transcripts</code>, <code>workout_notes</code></td></tr>
+<tr><td>Membership status</td><td>whether your membership is active, past due or cancelled, and the date your paid period ends</td><td><code>subscriptions</code></td></tr>
+<tr><td>Push notifications</td><td>your Expo push token and the platform (ios/android) of the device it belongs to</td><td><code>push_tokens</code></td></tr>
+<tr><td>Crash and performance diagnostics</td><td>device model, OS version, app version, stack traces and performance traces</td><td>Sentry</td></tr>
+</tbody></table></div>
+<p><strong>We do not sell your data and we do not use it for advertising or tracking.</strong></p>
+<hr>
+<h2 id="3-what-we-collect-in-detail">3. What we collect, in detail</h2>
+<h3 id="3-1-account-and-profile">3.1 Account and profile</h3>
+<p>When you sign up you give us your <strong>full name</strong>, an <strong>email address</strong> and a <strong>password</strong>. Authentication is handled by Supabase Auth; we never see or store your password in readable form. Your profile row also records your <strong>role</strong> (member by default) and, for members, the <strong>coach you are assigned to</strong> (set by staff, not by you).</p>
+<p><strong>Your timezone.</strong> The app reads the <strong>IANA timezone name your device reports</strong> (for example <code>Europe/Berlin</code>) and stores it on your profile. It is refreshed after you sign in and each time the app returns to the foreground, so it follows you if you travel. We use it for one thing: working out which calendar day a workout or diet check-in belongs to, so your streak does not break when you train late at night or move between countries. It is a <strong>timezone name, not a location</strong> — it is not GPS, not an address, and it is no more precise than the region your phone is set to. We do not keep a history of previous timezones; the field holds only the current value.</p>
+<h3 id="3-2-training-and-nutrition-activity">3.2 Training and nutrition activity</h3>
+<p>When you tick an exercise, finish a workout day, log effort, or tick a diet item, we store that the tick happened, which item it was for, and the date/time. Your coach and admins can see this — that is the point of the product: it is how your coach follows your progress.</p>
+<h3 id="3-3-community">3.3 Community</h3>
+<p>The app has a group roster, the ability to <strong>block</strong> another user, and the ability to <strong>report</strong> a user. A report stores who reported whom and the free-text <strong>reason</strong> you type. Reports are visible to coaches and admins for moderation.</p>
+<h3 id="3-4-live-classes-audio-and-video">3.4 Live classes (audio and video)</h3>
+<p>Live classes run over <strong>Agora</strong>&#x27;s real-time audio/video service. While you are in a class, your camera and microphone streams are sent through Agora to the other people in that class. Access is authorised per class by our <code>agora-rtc-token</code> server function; you can only get a token for a class run by your own coach and only while your membership gives you access.</p>
+<ul>
+<li>Camera and microphone are used <strong>only inside a live class</strong>, and only after iOS/Android asks you for permission. You can decline; you will still be able to use everything else in the app.</li>
+<li><strong>We do not record live classes automatically.</strong> Recording is a separate action taken by a coach who uploads a file themselves (see 3.5).</li>
+</ul>
+<h3 id="3-5-class-recordings-transcripts-and-ai-drafted-notes">3.5 Class recordings, transcripts and AI-drafted notes</h3>
+<p>A <strong>coach</strong> can upload a recording of a class. The file goes to a private storage bucket that only the uploader (and our server functions) can read. Our <code>transcribe-recording</code> function then:</p>
+<ol>
+<li>creates a short-lived signed URL for the file,</li>
+<li>sends that URL to <strong>Deepgram</strong> (<code>https://api.deepgram.com/v1/listen</code>, model <code>nova-2</code>), which fetches the media and returns a text transcript,</li>
+<li>sends the transcript text to <strong>Anthropic</strong> (<code>https://api.anthropic.com/v1/messages</code>) to draft structured class notes,</li>
+<li>stores the transcript and the draft notes in our database for the coach to review, edit and publish to members.</li>
+</ol>
+<p>If a class you attended is recorded by your coach, <strong>your voice and image may be in that recording and your words may appear in the transcript and in the notes.</strong> Coaches must tell the class before recording (see the Terms of Service).</p>
+<h3 id="3-6-membership-status">3.6 Membership status</h3>
+<p>Memberships are sold and collected by DBF <strong>outside the app</strong>. Your membership record holds the <strong>status</strong> (<code>active</code> / <code>past_due</code> / <code>canceled</code>), the <strong>end date of the paid period</strong>, and an optional internal reference.</p>
+<p><strong>Payment records entered by staff.</strong> When DBF records that you have paid, that action is logged in a staff-only membership history (<code>subscription_events</code>) which can also hold the <strong>amount and currency</strong> of the payment DBF received from you, together with who recorded it and when. This is a bookkeeping note typed in by an administrator — it is <strong>not</strong> a card transaction and it is never entered by you. (see <code>docs/store/app-store-connect.md</code> §3 and <code>docs/store/google-play.md</code> §7).</p>
+<p><strong>No card numbers, bank details or payment credentials are ever entered into or stored by the app.</strong> There is no payment form anywhere in the app and no payment processor is integrated.</p>
+<h3 id="3-7-push-notifications">3.7 Push notifications</h3>
+<p>If you allow notifications, the app registers an <strong>Expo push token</strong> and stores it with the platform name so we can send you live-class reminders. Reminders are delivered through the <strong>Expo push service</strong>, which hands them to <strong>Apple Push Notification service (APNs)</strong> or <strong>Firebase Cloud Messaging (FCM)</strong>. You can turn notifications off in your device settings at any time.</p>
+<h3 id="3-8-crash-and-performance-diagnostics">3.8 Crash and performance diagnostics</h3>
+<p>We use <strong>Sentry</strong> (Functional Software, Inc., USA) as a processor to receive crash reports and performance traces.</p>
+<p>These contain the device model, OS version, app version and stack traces. They do not include your name or email.</p>
+<p>They are used only to fix bugs and are kept for 90 days.</p>
+<hr>
+<h2 id="4-what-we-do-not-collect">4. What we do NOT collect</h2>
+<p>Checked against the code in this repository on 2026-09-21:</p>
+<ul>
+<li><strong>No advertising or tracking SDKs.</strong> There is no analytics, attribution or advertising library in the app, and no advertising identifier is read. We do not track you across other companies&#x27; apps or websites.</li>
+<li><strong>No Firebase Crashlytics.</strong> Crash and performance diagnostics go to Sentry only (see 3.8). Apple and Google may still give us aggregate, anonymous crash and performance data through App Store Connect and Play Console; that is standard platform reporting and is not linked to your account by us.</li>
+<li><strong>No location data.</strong> The app never asks for or reads location.</li>
+<li><strong>No contacts, calendar, photo library or health-kit data.</strong> The app does not integrate with Apple Health or Google Health Connect.</li>
+<li><strong>No profile photos.</strong> The database has an unused <code>avatar_url</code> column; nothing in the app uploads or displays a profile picture today.</li>
+<li><strong>No card or bank data, and no payment processor.</strong> The app has no payment form and integrates no payment SDK. The one money-shaped field that exists is a staff-typed amount in the membership history described in 3.6 — read that section, not this bullet, for the full picture.</li>
+</ul>
+<hr>
+<h2 id="5-why-we-use-your-data-purposes">5. Why we use your data (purposes)</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Purpose</th><th>Data used</th></tr></thead><tbody>
+<tr><td>Create and secure your account</td><td>email, password hash, role</td></tr>
+<tr><td>Deliver coaching: show you your plan, let your coach follow your progress</td><td>profile, workout/diet activity, effort</td></tr>
+<tr><td>Run live classes</td><td>class participation, live audio/video, membership status</td></tr>
+<tr><td>Produce class notes from a coach&#x27;s recording</td><td>recording file, transcript, drafted notes</td></tr>
+<tr><td>Control access to live classes (active membership, 10-day grace period)</td><td>membership status and period end</td></tr>
+<tr><td>Send live-class reminders</td><td>push token, platform, class schedule</td></tr>
+<tr><td>Fix crashes and performance issues</td><td>crash reports and performance traces (Sentry)</td></tr>
+<tr><td>Keep the community safe</td><td>blocks, reports, moderation decisions</td></tr>
+<tr><td>Meet legal obligations and defend legal claims</td><td>any of the above, as required</td></tr>
+</tbody></table></div>
+<p>If you are in the European Union or the United Kingdom and have questions about the legal basis on which we process your data, email us at dffitness99@gmail.com.</p>
+<hr>
+<h2 id="6-who-processes-your-data-processors-and-sub-processors">6. Who processes your data (processors and sub-processors)</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Processor</th><th>What they process</th><th>Why</th></tr></thead><tbody>
+<tr><td><strong>Supabase</strong> (<code>us-west-2 (West US, Oregon)</code>)</td><td>everything stored: auth, database, private file storage, server functions, realtime</td><td>our hosting and backend</td></tr>
+<tr><td><strong>Agora</strong></td><td>live audio and video during a class; a per-class channel name and a numeric user id derived from your account id</td><td>real-time video for live classes</td></tr>
+<tr><td><strong>Deepgram</strong></td><td>the audio/video of a coach-uploaded recording (fetched by Deepgram from a short-lived signed URL) and the transcript it returns</td><td>speech-to-text</td></tr>
+<tr><td><strong>Anthropic</strong></td><td>the text transcript of a coach-uploaded recording</td><td>drafting class notes for the coach to review</td></tr>
+<tr><td><strong>Expo</strong> (Expo push service)</td><td>your push token and the notification text</td><td>delivering push notifications</td></tr>
+<tr><td><strong>Apple (APNs) / Google (FCM)</strong></td><td>your push token and the notification text</td><td>final delivery to your device</td></tr>
+<tr><td><strong>Sentry</strong> (Functional Software, Inc., USA)</td><td>crash reports and performance traces: device model, OS version, app version, stack traces</td><td>crash and performance diagnostics</td></tr>
+<tr><td><code>Supabase Auth</code></td><td>your email address</td><td>sending account emails (confirmation, password reset)</td></tr>
+</tbody></table></div>
+<hr>
+<h2 id="7-how-long-we-keep-it">7. How long we keep it</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>Data</th><th>Retention</th></tr></thead><tbody>
+<tr><td>Account, profile, training/nutrition history</td><td>for as long as your account exists</td></tr>
+<tr><td>Live-class participation records</td><td>for as long as your account exists</td></tr>
+<tr><td>Class recordings and transcripts</td><td>12 months, after which we delete them. If you need to be removed from a recording sooner, email us</td></tr>
+<tr><td>Moderation reports</td><td>24 months, or longer if needed to investigate safety issues or defend legal claims</td></tr>
+<tr><td>Push tokens</td><td>until you delete your account, or the token stops working</td></tr>
+<tr><td>Crash and performance diagnostics (Sentry)</td><td>90 days</td></tr>
+<tr><td>Backups</td><td>hosted-provider backups, typically retained for at least 7 days</td></tr>
+</tbody></table></div>
+<p><strong>UNVERIFIED:</strong> nothing in the code automatically deletes old recordings, transcripts or reports today. Either the owner commits to a manual/scheduled deletion process, or the retention wording above must say &quot;until deleted by us or by you&quot;.</p>
+<hr>
+<h2 id="8-deleting-your-account">8. Deleting your account</h2>
+<p>You can delete your account <strong>inside the app</strong>: Profile → Delete account, type <code>DELETE</code> to confirm, and re-enter your password. This calls our <code>delete-account</code> server function, which deletes the account that owns the session — never anyone else&#x27;s — and removes:</p>
+<ul>
+<li>your auth user (email, password hash, sessions),</li>
+<li>your profile and everything that hangs off it by cascade: workout and exercise completions, effort and milestones, diet check-ins, group memberships, blocks you created, reports you filed, live class participation, your push tokens and your membership row,</li>
+<li>the files you uploaded to the private recordings bucket under your own user folder.</li>
+</ul>
+<p>What this does <strong>not</strong> remove:</p>
+<ul>
+<li><strong>Content other people created about you</strong> — for example a report another member filed naming you, or a coach&#x27;s recording/transcript/notes that you appear in. Those belong to the other account.</li>
+<li><strong>Backups</strong>, until they age out (see 7).</li>
+<li>To be removed from a coach&#x27;s recording, email dffitness99@gmail.com. We will handle the request within 30 days.</li>
+</ul>
+<p>You can also email <code>dffitness99@gmail.com</code> and we will delete the account for you.</p>
+<hr>
+<h2 id="9-children">9. Children</h2>
+<p>DBF Fitness is <strong>not intended for children</strong>. You must be at least 16 years old to create an account.</p>
+<p>Minimum age set at <strong>16</strong> (owner decision), matching the build team&#x27;s recommendation: the app has live video with other people, user-generated reports and free-text content, and no parental-control layer. Used consistently in this policy, in the Terms, in the App Store age rating and in Play&#x27;s &quot;Target audience and content&quot; declaration. We do not knowingly collect data from anyone under that age; if we learn that we have, we delete the account.</p>
+<hr>
+<h2 id="10-health-and-fitness-information">10. Health and fitness information</h2>
+<p>The app records training and nutrition activity (workouts finished, exercises completed, diet items ticked). That is <strong>health and fitness information</strong> for the purposes of Apple&#x27;s App Privacy label and Google Play&#x27;s Data safety form, and we declare it as such.</p>
+<p><strong>DBF Fitness is not a medical device and does not provide medical advice, diagnosis or treatment.</strong> Coaching content is general fitness guidance. Talk to a doctor before starting any programme, and stop and seek help if you feel unwell. See the Terms of Service for the full disclaimer.</p>
+<hr>
+<h2 id="11-international-transfers">11. International transfers</h2>
+<p>Our backend runs in <code>us-west-2 (West US, Oregon)</code>. Agora, Deepgram, Anthropic, Expo, Apple, Google and Sentry process data in the countries where they operate, which may be outside your country. If you are in the EU or UK and have questions about international transfers, email dffitness99@gmail.com.</p>
+<hr>
+<h2 id="12-your-rights">12. Your rights</h2>
+<p>Depending on where you live you may have the right to access, correct, delete, restrict or object to our use of your data, to data portability, and to complain to your data-protection regulator. Email <code>dffitness99@gmail.com</code>. We answer within 30 days.</p>
+<hr>
+<h2 id="13-security">13. Security</h2>
+<ul>
+<li>All traffic between the app and our backend uses HTTPS/TLS.</li>
+<li>Database access is protected by row-level security: members can only read their own records and what their coach shares with them.</li>
+<li>Class recordings sit in a <strong>private</strong> storage bucket; nobody can read a file by guessing its URL.</li>
+<li>Server-side keys (Agora certificate, Deepgram, Anthropic) live only in server-side secrets and are never shipped inside the app.</li>
+<li>No security is perfect; we cannot guarantee absolute security.</li>
+</ul>
+<hr>
+<h2 id="14-changes-to-this-policy">14. Changes to this policy</h2>
+<p>If we change this policy we will update the &quot;Last updated&quot; date and, for material changes, tell you in the app or by email before the change takes effect.</p>
+<hr>
+<h2 id="15-contact">15. Contact</h2>
+<p><code>DBFfitness, LLC</code> <code>dffitness99@gmail.com</code> Website: https://dbf-fitness.com/</p>
+<hr>
+  </main>
+  <footer class="wrap">
+    <p>© 2026 DBFfitness, LLC. <a href="/privacy">Privacy Policy</a> · <a href="/terms">Terms of Service</a> · <a href="/support">Support</a></p>
+  </footer>
+</body>
+</html>

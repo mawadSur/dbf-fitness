@@ -7,44 +7,53 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "ios": { "simulator": true },
-      "android": { "buildType": "apk" },
+      "ios": {
+        "simulator": true
+      },
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "http://127.0.0.1:54321",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "REPLACE_WITH_LOCAL_ANON_KEY",
-        "EXPO_PUBLIC_REAL_PUSH": "false"
+        "EXPO_PUBLIC_REAL_PUSH": "false",
+        "EXPO_PUBLIC_AGORA_APP_ID": "0672962ddf8946059fe127a1ca7878e3"
       }
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://REPLACE_STAGING_REF.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "REPLACE_WITH_STAGING_ANON_KEY",
-        "EXPO_PUBLIC_AGORA_APP_ID": "REPLACE_WITH_AGORA_APP_ID",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://bdkovanpnqxryjdtlcld.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJka292YW5wbnF4cnlqZHRsY2xkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEyNzAxOTQsImV4cCI6MjEwNjg0NjE5NH0.W-kfxBvCbTvWsiH5CkWCYjbpjqKfPbsNvtM9ZjrQLZk",
+        "EXPO_PUBLIC_AGORA_APP_ID": "0672962ddf8946059fe127a1ca7878e3",
         "EXPO_PUBLIC_REAL_PUSH": "true",
-        "EXPO_PUBLIC_EAS_PROJECT_ID": "REPLACE_WITH_EAS_PROJECT_ID",
-        "EXPO_PUBLIC_PRIVACY_URL": "https://REPLACE_WITH_PRIVACY_URL",
-        "EXPO_PUBLIC_TERMS_URL": "https://REPLACE_WITH_TERMS_URL",
-        "EXPO_PUBLIC_SUPPORT_URL": "https://REPLACE_WITH_SUPPORT_URL",
-        "EXPO_PUBLIC_SUPPORT_EMAIL": "REPLACE_WITH_SUPPORT_EMAIL",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "acb60519-34ed-4281-aa4f-55751ce4f3b9",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://site-mawadsurs-projects.vercel.app/privacy",
+        "EXPO_PUBLIC_TERMS_URL": "https://site-mawadsurs-projects.vercel.app/terms",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://site-mawadsurs-projects.vercel.app/support",
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "dffitness99@gmail.com",
         "EXPO_PUBLIC_SENTRY_DSN": "https://b053e0b0af21d0741134ff2a87b0e5f1@o4511272590835712.ingest.us.sentry.io/4512503793254400"
       }
     },
     "production": {
       "distribution": "store",
       "autoIncrement": true,
-      "android": { "buildType": "app-bundle" },
+      "android": {
+        "buildType": "app-bundle"
+      },
       "env": {
-        "EXPO_PUBLIC_SUPABASE_URL": "https://REPLACE_PROD_REF.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "REPLACE_WITH_PROD_ANON_KEY",
-        "EXPO_PUBLIC_AGORA_APP_ID": "REPLACE_WITH_AGORA_APP_ID",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://bdkovanpnqxryjdtlcld.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJka292YW5wbnF4cnlqZHRsY2xkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTEyNzAxOTQsImV4cCI6MjEwNjg0NjE5NH0.W-kfxBvCbTvWsiH5CkWCYjbpjqKfPbsNvtM9ZjrQLZk",
+        "EXPO_PUBLIC_AGORA_APP_ID": "0672962ddf8946059fe127a1ca7878e3",
         "EXPO_PUBLIC_REAL_PUSH": "true",
-        "EXPO_PUBLIC_EAS_PROJECT_ID": "REPLACE_WITH_EAS_PROJECT_ID",
-        "EXPO_PUBLIC_PRIVACY_URL": "https://REPLACE_WITH_PRIVACY_URL",
-        "EXPO_PUBLIC_TERMS_URL": "https://REPLACE_WITH_TERMS_URL",
-        "EXPO_PUBLIC_SUPPORT_URL": "https://REPLACE_WITH_SUPPORT_URL",
-        "EXPO_PUBLIC_SUPPORT_EMAIL": "REPLACE_WITH_SUPPORT_EMAIL",
+        "EXPO_PUBLIC_EAS_PROJECT_ID": "acb60519-34ed-4281-aa4f-55751ce4f3b9",
+        "EXPO_PUBLIC_PRIVACY_URL": "https://site-mawadsurs-projects.vercel.app/privacy",
+        "EXPO_PUBLIC_TERMS_URL": "https://site-mawadsurs-projects.vercel.app/terms",
+        "EXPO_PUBLIC_SUPPORT_URL": "https://site-mawadsurs-projects.vercel.app/support",
+        "EXPO_PUBLIC_SUPPORT_EMAIL": "dffitness99@gmail.com",
         "EXPO_PUBLIC_SENTRY_DSN": "https://b053e0b0af21d0741134ff2a87b0e5f1@o4511272590835712.ingest.us.sentry.io/4512503793254400"
       }
     }
@@ -52,9 +61,12 @@
   "submit": {
     "production": {
       "ios": {
-        "appleId": "REPLACE_WITH_APPLE_ID_EMAIL",
-        "ascAppId": "REPLACE_WITH_APP_STORE_CONNECT_APP_ID",
-        "appleTeamId": "REPLACE_WITH_TEAM_ID"
+        "appleId": "kjjungle0@gmail.com",
+        "ascAppId": "6839847834",
+        "appleTeamId": "349HW63ZWA",
+        "ascApiKeyPath": "/Users/mawad/.eas-keys/AuthKey_3JYG33979J.p8",
+        "ascApiKeyIssuerId": "69a6de89-c54f-47e3-e053-5b8c7c11a4d1",
+        "ascApiKeyId": "3JYG33979J"
       },
       "android": {
         "serviceAccountKeyPath": "./google-play-service-account.json",

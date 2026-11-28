@@ -1,18 +1,15 @@
-# DBF Fitness — Privacy Policy (DRAFT)
+# DBF Fitness — Privacy Policy
 
-> **STATUS: FIRST DRAFT — NOT LEGAL ADVICE.** Written by the build team from the actual
-> code in this repository. Every `{{PLACEHOLDER}}` and `TODO_OWNER:` must be filled in by the
-> owner, and the whole document must be reviewed by a lawyer in `{{GOVERNING_LAW}}` before it is
-> published at the public Privacy Policy URL that Apple and Google require.
->
-> Publish at: `{{PRIVACY_POLICY_URL}}` (must be a live, public, non-authenticated page — App Store
-> Connect and Play Console both reject placeholder or 404 URLs).
 
-**Effective date:** `{{EFFECTIVE_DATE}}`
-**Last updated:** `{{EFFECTIVE_DATE}}`
-**App:** DBF Fitness (iOS bundle id / Android package `com.dbffitness.app`)
-**Controller:** `{{LEGAL_ENTITY}}`, `{{REGISTERED_ADDRESS}}`
-**Contact:** `{{SUPPORT_EMAIL}}`
+**Effective date:** `November 26, 2026`
+
+**Last updated:** `November 27, 2026`
+
+**App:** DBF Fitness (iOS bundle id / Android package `com.dbffitnessllc.app`)
+
+**Controller:** DBFfitness, LLC
+
+**Contact:** dffitness99@gmail.com
 
 ---
 
@@ -25,7 +22,7 @@ address and password. There are three kinds of account:
 - **Coaches** — staff who build plans, run live classes and publish class notes.
 - **Admins** — staff who manage roles, memberships and moderation.
 
-This policy explains what `{{LEGAL_ENTITY}}` ("we") collects through the app, why, who processes it
+This policy explains what `DBFfitness, LLC` ("we") collects through the app, why, who processes it
 on our behalf, how long we keep it, and how you delete it.
 
 ---
@@ -44,6 +41,7 @@ on our behalf, how long we keep it, and how you delete it.
 | Class recordings (coaches) | video/audio files a coach uploads, the transcript produced from them, and the class notes drafted from the transcript | `recordings` (private storage bucket), `transcripts`, `workout_notes` |
 | Membership status | whether your membership is active, past due or cancelled, and the date your paid period ends | `subscriptions` |
 | Push notifications | your Expo push token and the platform (ios/android) of the device it belongs to | `push_tokens` |
+| Crash and performance diagnostics | device model, OS version, app version, stack traces and performance traces | Sentry |
 
 **We do not sell your data and we do not use it for advertising or tracking.**
 
@@ -111,8 +109,7 @@ optional internal reference.
 a staff-only membership history (`subscription_events`) which can also hold the **amount and
 currency** of the payment DBF received from you, together with who recorded it and when. This is a
 bookkeeping note typed in by an administrator — it is **not** a card transaction and it is never
-entered by you. `TODO_OWNER:` see Appendix B — whether the staff screen that writes these amounts
-ships in the first release decides whether both stores must also declare "financial information"
+entered by you.
 (see `docs/store/app-store-connect.md` §3 and `docs/store/google-play.md` §7).
 
 **No card numbers, bank details or payment credentials are ever entered into or stored by the
@@ -124,6 +121,15 @@ name so we can send you live-class reminders. Reminders are delivered through th
 service**, which hands them to **Apple Push Notification service (APNs)** or **Firebase Cloud
 Messaging (FCM)**. You can turn notifications off in your device settings at any time.
 
+### 3.8 Crash and performance diagnostics
+We use **Sentry** (Functional Software, Inc., USA) as a processor to receive crash reports and
+performance traces.
+
+These contain the device model, OS version, app version and stack traces. They do not include your
+name or email.
+
+They are used only to fix bugs and are kept for 90 days.
+
 ---
 
 ## 4. What we do NOT collect
@@ -133,11 +139,10 @@ Checked against the code in this repository on 2026-09-21:
 - **No advertising or tracking SDKs.** There is no analytics, attribution or advertising library in
   the app, and no advertising identifier is read. We do not track you across other companies' apps
   or websites.
-- **No crash-reporting or performance SDK** (no Sentry, no Firebase Crashlytics) is installed in the
-  app today. Apple and Google may still give us aggregate, anonymous crash and performance data
-  through App Store Connect and Play Console; that is standard platform reporting and is not linked
-  to your account by us. `TODO_OWNER:` if you add Sentry (a `SENTRY_DSN` placeholder exists in the
-  deploy runbook), this section and the store privacy forms must be updated before that build ships.
+- **No Firebase Crashlytics.** Crash and performance diagnostics go to Sentry only (see 3.8). Apple
+  and Google may still give us aggregate, anonymous crash and performance data through App Store
+  Connect and Play Console; that is standard platform reporting and is not linked to your account
+  by us.
 - **No location data.** The app never asks for or reads location.
 - **No contacts, calendar, photo library or health-kit data.** The app does not integrate with Apple
   Health or Google Health Connect.
@@ -159,12 +164,12 @@ Checked against the code in this repository on 2026-09-21:
 | Produce class notes from a coach's recording | recording file, transcript, drafted notes |
 | Control access to live classes (active membership, 10-day grace period) | membership status and period end |
 | Send live-class reminders | push token, platform, class schedule |
+| Fix crashes and performance issues | crash reports and performance traces (Sentry) |
 | Keep the community safe | blocks, reports, moderation decisions |
 | Meet legal obligations and defend legal claims | any of the above, as required |
 
-`TODO_OWNER:` if you serve users in the EU/UK, a lawyer should map each purpose to a GDPR legal
-basis (performance of a contract for coaching delivery; legitimate interests for safety and
-moderation; consent for push notifications, camera and microphone).
+If you are in the European Union or the United Kingdom and have questions about the legal basis on which we process your data, email us at dffitness99@gmail.com.
+
 
 ---
 
@@ -172,16 +177,14 @@ moderation; consent for push notifications, camera and microphone).
 
 | Processor | What they process | Why |
 |---|---|---|
-| **Supabase** (`{{SUPABASE_REGION}}`) | everything stored: auth, database, private file storage, server functions, realtime | our hosting and backend |
+| **Supabase** (`us-west-2 (West US, Oregon)`) | everything stored: auth, database, private file storage, server functions, realtime | our hosting and backend |
 | **Agora** | live audio and video during a class; a per-class channel name and a numeric user id derived from your account id | real-time video for live classes |
 | **Deepgram** | the audio/video of a coach-uploaded recording (fetched by Deepgram from a short-lived signed URL) and the transcript it returns | speech-to-text |
 | **Anthropic** | the text transcript of a coach-uploaded recording | drafting class notes for the coach to review |
 | **Expo** (Expo push service) | your push token and the notification text | delivering push notifications |
 | **Apple (APNs) / Google (FCM)** | your push token and the notification text | final delivery to your device |
-| `{{EMAIL_PROVIDER}}` | your email address | sending account emails (confirmation, password reset) |
-
-`TODO_OWNER:` confirm this list is complete and add each provider's DPA/sub-processor page. If you
-add Sentry or any analytics later, add it here **before** the build ships.
+| **Sentry** (Functional Software, Inc., USA) | crash reports and performance traces: device model, OS version, app version, stack traces | crash and performance diagnostics |
+| `Supabase Auth` | your email address | sending account emails (confirmation, password reset) |
 
 ---
 
@@ -191,10 +194,11 @@ add Sentry or any analytics later, add it here **before** the build ships.
 |---|---|
 | Account, profile, training/nutrition history | for as long as your account exists |
 | Live-class participation records | for as long as your account exists |
-| Class recordings and transcripts | `TODO_OWNER: choose a period, e.g. 12 months, then automatic deletion` — there is no automatic deletion job in the code today |
-| Moderation reports | `TODO_OWNER: choose a period, e.g. 24 months` — kept while needed for safety and to defend claims |
+| Class recordings and transcripts | 12 months, after which we delete them. If you need to be removed from a recording sooner, email us |
+| Moderation reports | 24 months, or longer if needed to investigate safety issues or defend legal claims |
 | Push tokens | until you delete your account, or the token stops working |
-| Backups | `TODO_OWNER: state the Supabase backup/PITR retention you buy, e.g. 7 days` |
+| Crash and performance diagnostics (Sentry) | 90 days |
+| Backups | hosted-provider backups, typically retained for at least 7 days |
 
 **UNVERIFIED:** nothing in the code automatically deletes old recordings, transcripts or reports
 today. Either the owner commits to a manual/scheduled deletion process, or the retention wording
@@ -219,10 +223,9 @@ What this does **not** remove:
 - **Content other people created about you** — for example a report another member filed naming you,
   or a coach's recording/transcript/notes that you appear in. Those belong to the other account.
 - **Backups**, until they age out (see 7).
-- `TODO_OWNER:` if you must remove a member from a coach's recording, that is a manual request to
-  `{{SUPPORT_EMAIL}}` — describe the process and the response time you commit to.
+- To be removed from a coach's recording, email dffitness99@gmail.com. We will handle the request within 30 days.
 
-You can also email `{{SUPPORT_EMAIL}}` and we will delete the account for you.
+You can also email `dffitness99@gmail.com` and we will delete the account for you.
 
 ---
 
@@ -253,10 +256,9 @@ stop and seek help if you feel unwell. See the Terms of Service for the full dis
 
 ## 11. International transfers
 
-Our backend runs in `{{SUPABASE_REGION}}`. Agora, Deepgram, Anthropic, Expo, Apple and Google
-process data in the countries where they operate, which may be outside your country.
-`TODO_OWNER:` if you serve the EU/UK, name the transfer mechanism (Standard Contractual Clauses /
-UK IDTA) that each provider's DPA relies on.
+Our backend runs in `us-west-2 (West US, Oregon)`. Agora, Deepgram, Anthropic, Expo, Apple, Google
+and Sentry process data in the countries where they operate, which may be outside your country.
+If you are in the EU or UK and have questions about international transfers, email dffitness99@gmail.com.
 
 ---
 
@@ -264,8 +266,7 @@ UK IDTA) that each provider's DPA relies on.
 
 Depending on where you live you may have the right to access, correct, delete, restrict or object to
 our use of your data, to data portability, and to complain to your data-protection regulator. Email
-`{{SUPPORT_EMAIL}}`. We answer within `{{RIGHTS_RESPONSE_DAYS}}` days (`TODO_OWNER:` 30 days is the
-usual commitment; abuse reports are answered within 24 hours — see the Terms).
+`dffitness99@gmail.com`. We answer within 30 days.
 
 ---
 
@@ -290,103 +291,8 @@ in the app or by email before the change takes effect.
 
 ## 15. Contact
 
-`{{LEGAL_ENTITY}}`
-`{{REGISTERED_ADDRESS}}`
-`{{SUPPORT_EMAIL}}`
+`DBFfitness, LLC`
+`dffitness99@gmail.com`
 Website: https://dbf-fitness.com/
 
 ---
-
-## Appendix A — Claim → where verified in code
-
-Every factual claim in this policy, checked against the repository. Paths are relative to the repo
-root.
-
-> **Audit basis.** The first pass of this appendix was run against commit `020fa7c`, which is the
-> branch point of this document's worktree — not the tip of `main`. That produced at least one
-> confidently wrong negative claim ("no timezone collection"), because
-> `supabase/migrations/20260921112000_timezone_local_dates.sql` had not landed at `020fa7c`
-> (`git ls-tree -r --name-only 020fa7c | grep timezone` is empty). **The whole appendix was
-> re-audited against `main` on 2026-09-21** and the affected rows rewritten. Anyone re-running this
-> audit must grep the tip of `main`, not this branch — and must re-run it again after the store
-> branches merge, because a negative claim in a privacy policy is the expensive kind of wrong.
-
-| Claim in the policy | Verified in |
-|---|---|
-| Email + password sign-up; name captured at sign-up | `app/(auth)/sign-up.tsx` (sends `options.data.full_name`), `src/features/auth/signUpName.ts` |
-| Password never stored by us in readable form | Supabase Auth owns `auth.users`; the app only calls `supabase.auth.signUp/signInWithPassword` |
-| Profile stores name, role, coach link | `supabase/migrations/20260919114447_init_extensions_and_profiles.sql` (`profiles`: `role`, `coach_id`, `full_name`, `avatar_url`) |
-| Profile auto-provisioned with role `member` | `supabase/migrations/20260919152100_profile_provisioning.sql` |
-| Coach bio/specialties | `supabase/migrations/20260919153000_coach_directory_and_notes_gating.sql` (`coach_profiles`) |
-| Workout/exercise/effort records | `supabase/migrations/20260919114448_workout_schema.sql` (`workout_plans`, `workout_days`, `exercises`, `workout_completions`, `exercise_completions`, `milestones`) |
-| Diet check-ins store member, item and date | `supabase/migrations/20260919114449_diet_schema.sql` (`diet_checkins`) |
-| Blocks and reports (free-text reason) | `supabase/migrations/20260919114450_community_schema.sql` (`moderation_reports.reason`), `20260919130000_community_blocks_and_roster.sql` (`user_blocks`) |
-| Live-class join/leave times | `supabase/migrations/20260919114451_live_classes_schema.sql` (`live_class_participants.joined_at/left_at`) |
-| Live A/V via Agora, token gated per class | `supabase/functions/agora-rtc-token/`, `EXPO_PUBLIC_AGORA_APP_ID` in `src/types/env.d.ts` |
-| Camera/mic only for live classes, with OS permission strings | `app.json` → `ios.infoPlist.NSCameraUsageDescription` / `NSMicrophoneUsageDescription`, `android.permissions` CAMERA / RECORD_AUDIO |
-| Recordings land in a **private** bucket | `supabase/migrations/20260919151000_recordings_pipeline.sql` (`insert into storage.buckets … public = false`, object policies `recordings_objects_*`) |
-| Deepgram transcribes from a signed URL | `supabase/functions/_shared/asr.ts` (`DEEPGRAM_URL = https://api.deepgram.com/v1/listen`, `DEEPGRAM_MODEL = nova-2`, "Deepgram fetches the media itself from the signed URL") |
-| Anthropic drafts the notes from the transcript text | `supabase/functions/_shared/drafter.ts` (`ANTHROPIC_URL = https://api.anthropic.com/v1/messages`) |
-| Transcript text stored | `supabase/migrations/20260919114451_live_classes_schema.sql` (`transcripts.raw_text`) |
-| Membership row holds status and period end only | `supabase/migrations/20260919150000_subscriptions_and_live_access.sql` (`subscriptions`: `status`, `current_period_end`, `provider`, `provider_ref` — no payment fields) |
-| Staff membership history can hold an amount and currency | `supabase/migrations/20260921130000_admin_payments.sql` (`subscription_events.amount_cents integer`, `currency text`, `check currency ~ '^[A-Z]{3}$'`), written through `rpc('admin_mark_paid')` in `src/features/admin/api.ts` (`p_amount_cents`) |
-| No staff payment screen ships today | grep of `src/` + `app/` for `markPaid` finds only `src/features/admin/api.ts` and `types.ts` — **no `.tsx` call site, no `app/admin` route** (verified 2026-09-21). This is what makes the exposure latent; see Appendix B |
-| No card data, no payment form, no payment SDK | no payment provider package in `package.json`; no payment input anywhere in `src/` or `app/` |
-| Push token + platform stored | `supabase/migrations/20260919130100_push_tokens_and_reminders.sql` (`push_tokens.expo_push_token`, `platform`), `src/features/liveClasses/api.ts` `upsertPushToken` |
-| Push delivered through Expo | `supabase/functions/live-class-reminder/index.ts` (`EXPO_PUBLIC_… exp.host/--/api/v2/push/send`), `src/services/push/realPushService.ts` (`getExpoPushTokenAsync`) |
-| No analytics / ads / crash SDK | repo-wide grep for `sentry`, `analytics`, `amplitude`, `firebase` over `src/`, `app/`, `package.json` → no matches (2026-09-21) |
-| No location / contacts / calendar / HealthKit | no such permission in `app.json`; no matching API use in `src/` |
-| Device timezone (IANA name) stored on the profile | `supabase/migrations/20260921112000_timezone_local_dates.sql` (`profiles add column if not exists timezone text not null default 'UTC'`, validated against `pg_timezone_names`); written by `src/features/auth/timezoneSync.ts` (`deviceTimezone()` = `Intl.DateTimeFormat().resolvedOptions().timeZone`, then `.update({ timezone })`) |
-| Timezone refreshed after sign-in and on foreground; only the current value kept | `src/features/auth/useTimezoneSync.ts`, mounted at `src/features/auth/SessionEffects.tsx`; the column is a single `text`, overwritten in place — no history table |
-| Timezone used only for the local check-in day | the 20260921112000 migration header: streaks and the one-completion-per-day rule are computed in the member's timezone |
-| `avatar_url` unused | column exists in `profiles`; repo-wide grep for `avatar_url` in `src/` and `app/` → no matches |
-| In-app deletion: type `DELETE` + password, deletes the session owner only | `supabase/functions/delete-account/logic.ts` ("the account being deleted is ALWAYS the owner of the verified JWT"; confirm word is case-sensitive `DELETE`), `logic.test.ts` ("returns NO user identifier, so a forged body cannot retarget the delete") |
-| Deletion cascades to member data | every table above declares `references public.profiles (id) on delete cascade` |
-| Deletion removes the user's own storage objects | `supabase/functions/delete-account/logic.ts` (`storagePrefix(userId)` = `<uid>/`, `collectUserObjectPaths`), `index.ts` step 4 |
-| Storage cleanup can lag behind the delete | `logic.ts` `buildSuccessBody(true)` → `{ ok: true, storage_cleanup_pending: true }` |
-| Row-level security limits who reads what | `20260919120000_fix_rls_infinite_recursion.sql`, `20260919140000_realtime_presence_authorization.sql`, `20260919154100_admin_read_and_hardening.sql` |
-| Server secrets never in the app bundle | Deepgram/Anthropic/Agora certificate are read via `Deno.env.get(...)` inside `supabase/functions/**`; only `EXPO_PUBLIC_*` values ship in the app |
-
-### Claims that are UNVERIFIED and must not be published as-is
-
-| Claim | Why unverified |
-|---|---|
-| Retention periods for recordings, transcripts, reports and backups | no scheduled deletion exists in the code; these are owner policy decisions |
-| The email provider used for confirmation / reset emails | depends on the SMTP the owner configures in Supabase Auth |
-| The hosting region and backup/PITR window | depends on the Supabase Cloud project the owner creates |
-| GDPR legal bases and transfer mechanisms | legal determinations, not code facts |
-| "We answer rights requests within N days" | an owner commitment |
-
----
-
-## Appendix B — Owner must confirm before publishing
-
-1. `{{LEGAL_ENTITY}}` — exact registered company name.
-2. `{{REGISTERED_ADDRESS}}` — registered address (Apple and Google both require reachable contact details).
-3. `{{SUPPORT_EMAIL}}` — the monitored support address (same address in the Terms, the support page and both store listings).
-4. `{{PRIVACY_POLICY_URL}}` — where this document will live (public, no login).
-5. `{{EFFECTIVE_DATE}}`.
-6. `{{GOVERNING_LAW}}` — country/state whose law governs, for the lawyer review and the Terms.
-7. ~~`{{MINIMUM_AGE}}`~~ — **resolved: 16** (see §9). Matches the App Store age rating and Play's target-audience declaration.
-8. `{{SUPABASE_REGION}}` — hosting region, plus backup/PITR retention.
-9. `{{EMAIL_PROVIDER}}` — SMTP provider for auth emails.
-10. Retention periods for recordings, transcripts and moderation reports, and who runs the deletion.
-11. `{{RIGHTS_RESPONSE_DAYS}}` — the response commitment for data-rights requests.
-12. Whether a crash/monitoring SDK (e.g. Sentry) will be in the **first** build — if yes, sections 4 and 6 and both store privacy forms change before submission.
-13. Whether members outside the EU/UK only, or also inside (drives the GDPR sections).
-14. The process for removing a member from a coach's recording on request.
-15. **DECISION — does the staff "mark as paid" screen ship in v1?** The database column
-    (`subscription_events.amount_cents` / `currency`) and the `admin_mark_paid` RPC both exist and
-    are reachable from `src/features/admin/api.ts`, but **no screen calls them today**. The answer
-    changes three documents, so it must be made before submission:
-    - **If it ships** (or may ship in a v1.x update without a new review): keep §3.6's payment-record
-      paragraph, declare **Financial Info → Other Financial Info** on Apple's App Privacy form and
-      **Financial info → Purchase history** on Play's Data safety form (both *collected, linked to
-      the user, not shared, not used for tracking*).
-    - **If it does not ship in v1:** §3.6's payment-record paragraph may be cut and both forms may
-      stay as they are — but record that decision against
-      `supabase/migrations/20260921130000_admin_payments.sql`, because the moment a UI lands on that
-      RPC the declarations become false and both store forms must be resubmitted.
-    The build team cannot make this call: it is a product decision about what staff tooling ships.
-    Both options are written out in `docs/store/app-store-connect.md` §3 and
-    `docs/store/google-play.md` §7.

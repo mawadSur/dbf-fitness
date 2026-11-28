@@ -59,3 +59,7 @@ supabase/functions/.env
 .claude/
 .claude-flow/
 .foreman/
+
+# Local / machine-specific credentials (never commit)
+credentials.json
+site/.vercel/
