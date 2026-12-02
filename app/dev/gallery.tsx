@@ -35,11 +35,14 @@ import { statusBarStyle } from '../../src/theme/chrome';
 import { useTheme } from '../../src/theme/ThemeProvider';
 
 /**
- * Two drawings the resolver knows by name and two it does not. The unknown pair
- * is the point: the fallbacks have to look deliberate next to a real pictogram,
- * not like a missing asset, and that is only visible side by side.
+ * One exercise with Coach Haleem's photo, one that resolves to a category
+ * drawing (a hamstring stretch -> mobility; every specific exercise now has a
+ * photo, so only the category fallbacks still draw), and two the resolver does
+ * not know. The mix is the point: the drawings and the category fallbacks have
+ * to look deliberate next to a photo, not like a missing asset, and that is
+ * only visible side by side.
  */
-const PICTOGRAM_NAMES = ['Push-up', 'Bodyweight squat', 'Zercher carry', 'Sled push'];
+const PICTOGRAM_NAMES = ['Bodyweight squat', 'Hamstring stretch', 'Zercher carry', 'Sled push'];
 
 const BANNER_TONES: BannerTone[] = ['success', 'warning', 'danger', 'info'];
 
@@ -235,7 +238,8 @@ export default function GalleryScreen() {
 
         <Section title="Exercise pictograms">
           <Text role="bodySm" tone="muted">
-            Thumbs — the last two names are unknown, so they fall back by category.
+            Thumbs — a drawing, a coach photo, then two unknown names that fall
+            back by category.
           </Text>
           <Row>
             {PICTOGRAM_NAMES.map((name) => (
@@ -248,7 +252,7 @@ export default function GalleryScreen() {
             ))}
           </Row>
           <Text role="bodySm" tone="muted">
-            Hero — a known drawing and a fallback.
+            Hero — a coach photo, and a drawing fallback.
           </Text>
           <ExercisePictogram name="Push-up" variant="hero" />
           <ExercisePictogram name="Sled push" variant="hero" />

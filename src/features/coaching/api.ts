@@ -93,6 +93,21 @@ export async function fetchMyCoach(): Promise<MyCoach | null> {
   return rest;
 }
 
+/**
+ * The platform's sole coach (single-coach mode, migration 20261201100000), or null when the app
+ * is multi-coach. Any authenticated caller may ask; the server answers null for anon.
+ *
+ * The app uses the answer for two things only: to show the bundled coach photo on THAT coach's
+ * avatar (see coachPhotoFor in ./coachPhotos), and to stop offering "Change coach" to a member
+ * who already has him. It is never an authorization decision — choose_coach() and
+ * list_coaches() enforce single-coach mode server-side whatever the client renders.
+ */
+export async function fetchSoleCoachId(): Promise<string | null> {
+  const { data, error } = await supabase.rpc('sole_coach_id');
+  if (error) throw error;
+  return typeof data === 'string' && data.trim() !== '' ? data : null;
+}
+
 export async function chooseCoach(coachId: string): Promise<void> {
   let result;
   try {

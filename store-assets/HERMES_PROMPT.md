@@ -31,7 +31,7 @@ The live policy at https://site-mawadsurs-projects.vercel.app/privacy says "No c
 2. Show Mohammed the diff. Redeploy the Vercel project in `site/` only after he approves, then confirm the URL returns 200 with the new text.
 
 ## Step 1: production demo accounts (needed by both reviewers)
-Follow `docs/deploy/production.md` §A9 "Step 5" and §A10. On the **production** Supabase project `bdkovanpnqxryjdtlcld`:
+Follow `docs/deploy/production-people.md` §A9 "Step 5" and §A10. On the **production** Supabase project `bdkovanpnqxryjdtlcld`:
 - Create a demo coach and a demo member, for example `review.coach@dbffitness.app` / `review.member@dbffitness.app`. Ask Mohammed which email domain and password to use.
 - Make the member's membership active for at least 1 year.
 - Give the member a workout plan, a diet plan and a group.

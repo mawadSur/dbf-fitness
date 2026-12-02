@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { View, type ImageSourcePropType } from 'react-native';
 
 import type { Account } from '../coaching/useAccount';
 import { Avatar } from '../coaching/Avatar';
@@ -16,14 +16,18 @@ export function roleBadge(role: Account['role']): { label: string; icon: BadgePr
  *
  * The name is the screen's second-level heading, so a screen reader hears "Profile" then the
  * member's own name rather than a bare avatar letter — the disc itself is decorative and hidden.
+ *
+ * `photo` is passed only when the signed-in account IS the sole coach (the profile tab computes
+ * `coachPhotoFor(account.id, soleCoachId)`), so Coach Haleem sees his own face here and every
+ * member, admin and other coach keeps their initials.
  */
-export function IdentityHeader({ account }: { account: Account }) {
+export function IdentityHeader({ account, photo }: { account: Account; photo?: ImageSourcePropType }) {
   const badge = roleBadge(account.role);
 
   return (
     <Card testID="identity-header">
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Avatar name={account.fullName} size="lg" />
+        <Avatar name={account.fullName} size="lg" photo={photo} />
         <View style={{ flex: 1, gap: 6 }}>
           <Text role="h3" accessibilityRole="header" numberOfLines={2}>
             {account.fullName}

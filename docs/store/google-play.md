@@ -139,7 +139,7 @@ Any other instructions:
 
 **Instruction 2 — Coach account (live class host)**
 ```
-Name: Coach account (starts live classes)
+Name: Coach account (Coach Haleem, the app's only coach; starts live classes)
 Username: TODO_OWNER_DEMO_COACH_EMAIL
 Password: TODO_OWNER_DEMO_COACH_PASSWORD
 Any other instructions:

@@ -298,7 +298,8 @@ please use the demo accounts below.
 
 DEMO ACCOUNTS (all on our production backend, kept live for review)
   Member (active membership)   email: TODO_OWNER_DEMO_MEMBER_EMAIL   password: TODO_OWNER_DEMO_MEMBER_PASSWORD
-  Coach  (runs live classes)   email: TODO_OWNER_DEMO_COACH_EMAIL    password: TODO_OWNER_DEMO_COACH_PASSWORD
+  Coach  (Coach Haleem, the app's only coach; runs live classes)
+                               email: TODO_OWNER_DEMO_COACH_EMAIL    password: TODO_OWNER_DEMO_COACH_PASSWORD
 
 HOW TO SEE A LIVE CLASS
   1. Sign in as the MEMBER account.
@@ -347,7 +348,7 @@ Support: TODO_OWNER_SUPPORT_URL
 ```
 
 `TODO_OWNER:` create the two demo accounts **on production** with the SQL in
-`docs/deploy/production.md` §A9, keep them active past the review, and never point the reviewer at
+`docs/deploy/production-people.md` §A9, keep them active past the review, and never point the reviewer at
 a local or staging backend.
 
 ### 6a. Guideline 1.2 — the four precautions, checked one by one

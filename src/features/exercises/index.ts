@@ -1,6 +1,7 @@
 /**
- * The exercise pictogram system: pure geometry, the pose registry and the
- * free-text name resolver. The React components live in
+ * The exercise pictogram system: pure geometry, the pose registry, the
+ * free-text name resolver and the bundled coach photos that take precedence
+ * over a drawing when one exists. The React components live in
  * `src/components/exercises`.
  */
 
@@ -40,6 +41,15 @@ export {
   resolveExerciseImageKey,
   type ResolveExerciseImageInput,
 } from './resolve';
+export {
+  EXERCISE_PHOTO_COACH,
+  EXERCISE_PHOTO_KEYS,
+  EXERCISE_PHOTOS,
+  exercisePhotoFor,
+  exercisePhotoLabel,
+  hasExercisePhoto,
+  type ExercisePhotoKey,
+} from './photos';
 export {
   PRESCRIPTION_MODES,
   formatDistance,

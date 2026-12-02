@@ -11,7 +11,7 @@ import {
 const CATEGORIES: PictogramCategory[] = ['cardio', 'strength', 'core', 'mobility'];
 
 describe('the registry', () => {
-  it('covers the seven seeded exercises plus five fallbacks', () => {
+  it('covers the seven seeded exercises, jumping jacks, and five fallbacks', () => {
     expect(PICTOGRAM_KEYS.sort()).toEqual(
       [
         'bodyweight-squat',
@@ -20,6 +20,7 @@ describe('the registry', () => {
         'core',
         'default',
         'high-knees',
+        'jumping-jack',
         'mountain-climber',
         'mobility',
         'plank',

@@ -26,6 +26,7 @@ jest.mock('../../features/coaching/api', () => ({
   fetchMyCoach: jest.fn(),
   chooseCoach: jest.fn(),
   fetchMyCoachProfile: jest.fn(),
+  fetchSoleCoachId: jest.fn(),
   saveMyCoachProfile: jest.fn(),
 }));
 jest.mock('../../features/subscriptions/api', () => ({ fetchSubscriptionState: jest.fn() }));
@@ -73,6 +74,7 @@ beforeEach(() => {
   subs.fetchSubscriptionState.mockResolvedValue(sub('active'));
   api.fetchMyCoach.mockResolvedValue(null);
   api.fetchCoaches.mockResolvedValue([DANA, FULL]);
+  api.fetchSoleCoachId.mockResolvedValue(null);
   mockRouter.canGoBack.mockReturnValue(true);
 });
 
@@ -92,6 +94,57 @@ describe('profile tab', () => {
     expect(screen.getByText('Strength coach')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Change coach'));
     expect(mockRouter.push).toHaveBeenCalledWith('/coach/pick');
+  });
+
+  it('multi-coach mode (no sole coach): Change coach stays, and nobody gets a photo', async () => {
+    api.fetchMyCoach.mockResolvedValue({ coachId: 'c1', fullName: 'Dana Reyes', bio: null, specialties: [], acceptingMembers: true });
+    await renderWithQuery(<ProfileScreen />);
+    expect(await screen.findByLabelText('Change coach')).toBeTruthy();
+    expect(api.fetchSoleCoachId).toHaveBeenCalled();
+    expect(screen.queryByTestId('avatar-photo', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('single-coach mode: a member who has the sole coach sees his photo and no Change coach', async () => {
+    api.fetchSoleCoachId.mockResolvedValue('haleem');
+    api.fetchMyCoach.mockResolvedValue({ coachId: 'haleem', fullName: 'Coach Haleem', bio: 'Your coach', specialties: [], acceptingMembers: true });
+    await renderWithQuery(<ProfileScreen />);
+    expect(await screen.findByText('Coach Haleem')).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByTestId('avatar-photo', { includeHiddenElements: true })).toHaveLength(1));
+    expect(screen.queryByLabelText('Change coach')).toBeNull();
+    // The member's own identity avatar stays initials.
+    expect(screen.getAllByTestId('avatar-initials', { includeHiddenElements: true }).length).toBeGreaterThan(0);
+  });
+
+  it('single-coach mode: a member still on another coach keeps Change coach, and that coach gets no photo', async () => {
+    api.fetchSoleCoachId.mockResolvedValue('haleem');
+    api.fetchMyCoach.mockResolvedValue({ coachId: 'c1', fullName: 'Dana Reyes', bio: null, specialties: [], acceptingMembers: true });
+    await renderWithQuery(<ProfileScreen />);
+    expect(await screen.findByLabelText('Change coach')).toBeTruthy();
+    expect(screen.queryByTestId('avatar-photo', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('keeps Change coach if the sole-coach setting cannot be loaded', async () => {
+    api.fetchSoleCoachId.mockRejectedValue(new Error('offline'));
+    api.fetchMyCoach.mockResolvedValue({ coachId: 'haleem', fullName: 'Coach Haleem', bio: null, specialties: [], acceptingMembers: true });
+    await renderWithQuery(<ProfileScreen />);
+    expect(await screen.findByLabelText('Change coach')).toBeTruthy();
+  });
+
+  it('the sole coach sees his own photo in the identity header', async () => {
+    setAccount({ ...coach, id: 'haleem', fullName: 'Coach Haleem' });
+    api.fetchSoleCoachId.mockResolvedValue('haleem');
+    await renderWithQuery(<ProfileScreen />);
+    expect(await screen.findByTestId('identity-header')).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByTestId('avatar-photo', { includeHiddenElements: true })).toHaveLength(1));
+  });
+
+  it('another coach keeps initials in the identity header while a sole coach is set', async () => {
+    setAccount(coach);
+    api.fetchSoleCoachId.mockResolvedValue('haleem');
+    await renderWithQuery(<ProfileScreen />);
+    expect(await screen.findByTestId('identity-header')).toBeTruthy();
+    await waitFor(() => expect(api.fetchSoleCoachId).toHaveBeenCalled());
+    expect(screen.queryByTestId('avatar-photo', { includeHiddenElements: true })).toBeNull();
   });
 
   it('coach sees My coach profile and no subscription or picker', async () => {
@@ -249,6 +302,16 @@ describe('coach picker', () => {
     expect(screen.getAllByText('Not accepting').length).toBeGreaterThan(0);
     expect(screen.getByText('4 members')).toBeTruthy();
     expect(screen.getByLabelText('Choose Full Coach as your coach').props.accessibilityState.disabled).toBe(true);
+  });
+
+  it('shows the photo on the sole coach\'s card only', async () => {
+    const HALEEM = { ...DANA, coachId: 'haleem', fullName: 'Coach Haleem' };
+    api.fetchCoaches.mockResolvedValue([HALEEM, DANA]);
+    api.fetchSoleCoachId.mockResolvedValue('haleem');
+    await renderWithQuery(<PickCoachScreen />);
+    expect(await screen.findByText('Coach Haleem')).toBeTruthy();
+    await waitFor(() => expect(screen.getAllByTestId('avatar-photo', { includeHiddenElements: true })).toHaveLength(1));
+    expect(screen.getAllByTestId('avatar-initials', { includeHiddenElements: true })).toHaveLength(1);
   });
 
   it('shows the empty state', async () => {
@@ -417,5 +480,26 @@ describe('coach self-profile', () => {
     await renderWithQuery(<CoachProfileScreen />);
     await fireEvent.press(await screen.findByLabelText('Save profile'));
     expect(await screen.findByText(/Could not save your profile/)).toBeTruthy();
+  });
+
+  it('the sole coach sees a fixed note instead of a switch that would do nothing', async () => {
+    api.fetchSoleCoachId.mockResolvedValue(coach.id);
+    api.fetchMyCoachProfile.mockResolvedValue({ coachId: coach.id, bio: 'Hi', specialties: [], acceptingMembers: false });
+    api.saveMyCoachProfile.mockResolvedValue({ coachId: coach.id, bio: 'Hi', specialties: [], acceptingMembers: false });
+    await renderWithQuery(<CoachProfileScreen />);
+    expect(await screen.findByTestId('sole-coach-note')).toBeTruthy();
+    expect(screen.getByText("You're the only coach")).toBeTruthy();
+    expect(screen.queryByLabelText('Accepting members')).toBeNull();
+    // The stored value is saved untouched, so turning the mode off restores the coach's choice.
+    await fireEvent.press(screen.getByLabelText('Save profile'));
+    expect(await screen.findByText('Profile saved.')).toBeTruthy();
+    expect(api.saveMyCoachProfile).toHaveBeenCalledWith({ bio: 'Hi', specialties: [], acceptingMembers: false });
+  });
+
+  it('a coach who is NOT the sole coach keeps the accepting-members switch', async () => {
+    api.fetchSoleCoachId.mockResolvedValue('someone-else');
+    await renderWithQuery(<CoachProfileScreen />);
+    expect(await screen.findByLabelText('Accepting members')).toBeTruthy();
+    expect(screen.queryByTestId('sole-coach-note')).toBeNull();
   });
 });

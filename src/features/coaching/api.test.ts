@@ -5,6 +5,7 @@ import {
   fetchCoaches,
   fetchMyCoach,
   fetchMyCoachProfile,
+  fetchSoleCoachId,
   mapChooseCoachError,
   saveMyCoachProfile,
 } from './api';
@@ -70,6 +71,29 @@ describe('chooseCoach', () => {
   it('throws network error when the call rejects', async () => {
     rpc.mockRejectedValue(new TypeError('Failed to fetch'));
     await expect(chooseCoach('c1')).rejects.toMatchObject({ code: 'network' });
+  });
+});
+
+describe('fetchSoleCoachId', () => {
+  it('returns the sole coach id from sole_coach_id()', async () => {
+    rpc.mockResolvedValue({ data: 'haleem-id', error: null });
+    await expect(fetchSoleCoachId()).resolves.toBe('haleem-id');
+    expect(rpc).toHaveBeenCalledWith('sole_coach_id');
+  });
+  it('returns null in multi-coach mode', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    await expect(fetchSoleCoachId()).resolves.toBeNull();
+  });
+  it('treats a malformed answer as multi-coach rather than a bogus id', async () => {
+    rpc.mockResolvedValue({ data: '', error: null });
+    await expect(fetchSoleCoachId()).resolves.toBeNull();
+    rpc.mockResolvedValue({ data: 42, error: null });
+    await expect(fetchSoleCoachId()).resolves.toBeNull();
+  });
+  it('throws the server error', async () => {
+    const err = new Error('x');
+    rpc.mockResolvedValue({ data: null, error: err });
+    await expect(fetchSoleCoachId()).rejects.toBe(err);
   });
 });
 
