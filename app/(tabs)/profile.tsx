@@ -21,7 +21,13 @@ import {
   SectionHeader,
   Text,
 } from '../../src/components/ui';
-import { useMyCoach } from '../../src/features/coaching/hooks';
+import { coachPhotoFor } from '../../src/features/coaching/coachPhotos';
+import {
+  MY_COACH_QUERY_KEY,
+  SOLE_COACH_QUERY_KEY,
+  useMyCoach,
+  useSoleCoachId,
+} from '../../src/features/coaching/hooks';
 import { releasePushTokenBeforeSignOut } from '../../src/features/notifications/client/signOutCleanup';
 import { useSubscriptionState } from '../../src/features/subscriptions/useSubscriptionState';
 import { supabase } from '../../src/services/supabase/client';
@@ -42,6 +48,24 @@ function MemberSections() {
   const router = useRouter();
   const subscription = useSubscriptionState();
   const myCoach = useMyCoach();
+  const soleCoach = useSoleCoachId();
+
+  // Single-coach mode (20261201100000): a member who already has the sole coach has nobody to
+  // change to, so the card drops its "Change coach" button. It is hidden ONLY when the setting is
+  // known and names the member's own coach; every other state shows it — multi-coach mode
+  // (soleCoach null) exactly as before, a member on some OTHER coach (the picker then offers only
+  // the sole coach), and a setting that failed to load (the server refuses any other coach anyway).
+  //
+  // So the button can neither pop in late (multi-coach) nor flash in and vanish (single-coach),
+  // the card itself waits until the setting has settled ONCE (`isFetched`: data or an error has
+  // arrived), keeping the skeleton until then, so card and button always render together.
+  // `isFetched` never goes back to false, so a later refetch — pull-to-refresh, or /coach/pick
+  // mounting its own observer — does not re-hide anything. That matters for an errored query in
+  // particular: TanStack puts a data-less query back to `pending` on every refetch.
+  const soleCoachId = soleCoach.data ?? null;
+  const hasSoleCoach = !!soleCoachId && myCoach.data?.coachId === soleCoachId;
+  const canChangeCoach = !hasSoleCoach;
+  const coachLoading = myCoach.isLoading || (!!myCoach.data && !soleCoach.isFetched);
 
   return (
     <>
@@ -56,12 +80,16 @@ function MemberSections() {
       </Section>
 
       <Section title="Your coach">
-        {myCoach.isLoading ? (
+        {coachLoading ? (
           <LoadingSkeleton label="Loading coach" lines={2} heading={false} />
         ) : myCoach.isError ? (
           <ErrorBlock message="Could not load your coach." onRetry={() => myCoach.refetch()} />
         ) : myCoach.data ? (
-          <CurrentCoachCard coach={myCoach.data} onChange={() => router.push('/coach/pick')} />
+          <CurrentCoachCard
+            coach={myCoach.data}
+            photo={coachPhotoFor(myCoach.data.coachId, soleCoachId)}
+            onChange={canChangeCoach ? () => router.push('/coach/pick') : undefined}
+          />
         ) : (
           <View style={{ gap: 12 }}>
             <Text role="bodySm" tone="secondary">
@@ -79,6 +107,7 @@ export default function ProfileScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const account = useAccount();
+  const soleCoach = useSoleCoachId();
   const isMember = account.data?.role === 'member';
   const scrollRef = useRef<ScrollView>(null);
   const [signingOut, setSigningOut] = useState(false);
@@ -90,10 +119,14 @@ export default function ProfileScreen() {
     try {
       await Promise.all([
         account.refetch(),
+        // Every role: the sole-coach id also decides the IDENTITY header's photo, so Coach Haleem
+        // himself needs this refetch to recover his photo after a failed first load (the query is
+        // staleTime: Infinity, and nothing else on this screen would ever retry it).
+        queryClient.refetchQueries({ queryKey: SOLE_COACH_QUERY_KEY }),
         ...(isMember
           ? [
               queryClient.refetchQueries({ queryKey: ['subscription'] }),
-              queryClient.refetchQueries({ queryKey: ['coaching', 'my-coach'] }),
+              queryClient.refetchQueries({ queryKey: MY_COACH_QUERY_KEY }),
             ]
           : []),
       ]);
@@ -151,7 +184,7 @@ export default function ProfileScreen() {
             <ErrorBlock message="Could not load your account." onRetry={() => account.refetch()} />
           </Card>
         ) : (
-          <IdentityHeader account={account.data} />
+          <IdentityHeader account={account.data} photo={coachPhotoFor(account.data.id, soleCoach.data)} />
         )}
 
         {isMember ? (

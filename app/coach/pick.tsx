@@ -17,7 +17,8 @@ import {
   ScreenShell,
 } from '../../src/components/ui';
 import { ChooseCoachError } from '../../src/features/coaching/api';
-import { useChooseCoach, useCoaches, useMyCoach } from '../../src/features/coaching/hooks';
+import { coachPhotoFor } from '../../src/features/coaching/coachPhotos';
+import { useChooseCoach, useCoaches, useMyCoach, useSoleCoachId } from '../../src/features/coaching/hooks';
 import type { Coach, ChooseCoachErrorCode } from '../../src/features/coaching/types';
 
 const SUCCESS_DELAY_MS = 1500;
@@ -70,6 +71,9 @@ export default function PickCoachScreen() {
 function CoachList({ header, goBack }: { header: ReactElement; goBack: () => void }) {
   const coaches = useCoaches();
   const myCoach = useMyCoach();
+  // Only for the avatar photo. In single-coach mode list_coaches() already returns just the sole
+  // coach, so this screen needs no other change to stay correct for a member with no coach yet.
+  const soleCoach = useSoleCoachId();
   const choose = useChooseCoach();
   const [flow, dispatch] = useReducer(confirmFlowReducer, initialConfirmFlow);
 
@@ -91,6 +95,7 @@ function CoachList({ header, goBack }: { header: ReactElement; goBack: () => voi
   };
 
   const currentCoachId = myCoach.data?.coachId ?? null;
+  const soleCoachId = soleCoach.data ?? null;
   const busy = flow.status === 'saving';
   const list = coaches.data ?? [];
   // Partial data: the list arrived but nobody on it can take a new member.
@@ -101,11 +106,12 @@ function CoachList({ header, goBack }: { header: ReactElement; goBack: () => voi
       <CoachCard
         coach={item}
         currentCoachId={currentCoachId}
+        photo={coachPhotoFor(item.coachId, soleCoachId)}
         disabled={busy}
         onSelect={(c) => dispatch({ type: 'select', coachId: c.coachId, coachName: c.fullName })}
       />
     ),
-    [busy, currentCoachId],
+    [busy, currentCoachId, soleCoachId],
   );
 
   const footer =

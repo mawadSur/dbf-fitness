@@ -100,6 +100,12 @@ export const NAME_ALIASES: Record<string, PictogramKey> = {
   // Burpee
   burpee: 'burpee',
   'squat thrust': 'burpee',
+  // Jumping jack
+  'jumping jack': 'jumping-jack',
+  'jump jack': 'jumping-jack',
+  'star jump': 'jumping-jack',
+  'star jumper': 'jumping-jack',
+  'side straddle hop': 'jumping-jack',
   // High knees
   'high knee': 'high-knees',
   'run in place': 'high-knees',

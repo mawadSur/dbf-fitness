@@ -107,11 +107,23 @@ describe('resolveExerciseImageKey — aliases and synonyms', () => {
   it('prefers the longer phrase: a split squat is a lunge, not a squat', () => {
     expect(resolveExerciseImageKey({ name: 'Bulgarian Split Squat' })).toBe('walking-lunge');
   });
+
+  it.each(['Jumping Jacks', 'jumping jack', '30s Jumping Jacks', 'Star Jumps', 'Side-straddle hops'])(
+    '%s is a jumping jack, not the generic cardio fallback',
+    (name) => {
+      expect(resolveExerciseImageKey({ name })).toBe('jumping-jack');
+    },
+  );
+
+  it('an unrecognised name still lands on default, never on jumping-jack', () => {
+    expect(resolveExerciseImageKey({ name: 'Zercher carry' })).not.toBe('jumping-jack');
+    expect(resolveExerciseImageKey({ name: '' })).toBe('default');
+  });
 });
 
 describe('resolveExerciseImageKey — category fallbacks', () => {
   it.each<[string, PictogramKey]>([
-    ['Jumping Jacks', 'cardio'],
+    ['Jump rope', 'cardio'],
     ['Sprint intervals', 'cardio'],
     ['Skipping rope', 'cardio'],
     ['Easy jog', 'cardio'],

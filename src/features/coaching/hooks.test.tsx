@@ -2,12 +2,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
-import { chooseCoach, fetchCoaches, fetchMyCoach, saveMyCoachProfile } from './api';
+import { chooseCoach, fetchCoaches, fetchMyCoach, fetchSoleCoachId, saveMyCoachProfile } from './api';
 import {
   useChooseCoach,
   useCoaches,
   useMyCoach,
   useSaveMyCoachProfile,
+  useSoleCoachId,
 } from './hooks';
 
 jest.mock('./api', () => ({
@@ -15,6 +16,7 @@ jest.mock('./api', () => ({
   fetchCoaches: jest.fn(),
   fetchMyCoach: jest.fn(),
   fetchMyCoachProfile: jest.fn(),
+  fetchSoleCoachId: jest.fn(),
   saveMyCoachProfile: jest.fn(),
 }));
 
@@ -39,6 +41,18 @@ describe('queries', () => {
     await waitFor(() => expect(b.result.current.isSuccess).toBe(true));
     expect(client.getQueryData(['coaching', 'coaches'])).toEqual([]);
     expect(client.getQueryData(['coaching', 'my-coach'])).toBeNull();
+  });
+});
+
+describe('useSoleCoachId', () => {
+  it('caches the sole coach under the coaching namespace, so coach changes refresh it too', async () => {
+    (fetchSoleCoachId as jest.Mock).mockResolvedValue('haleem-id');
+    const { client, wrapper } = setup();
+    const { result } = await renderHook(() => useSoleCoachId(), { wrapper });
+    // Settled, not merely successful: isFetching flips one render after isSuccess.
+    await waitFor(() => expect(result.current.isSuccess && !result.current.isFetching).toBe(true));
+    expect(result.current.data).toBe('haleem-id');
+    expect(client.getQueryData(['coaching', 'sole-coach'])).toBe('haleem-id');
   });
 });
 

@@ -24,6 +24,7 @@ export type PictogramKey =
   | 'plank'
   | 'push-up'
   | 'walking-lunge'
+  | 'jumping-jack'
   | PictogramCategory
   | 'default';
 
@@ -82,6 +83,28 @@ const HIGH_PLANK: Partial<JointAngles> = {
   farThigh: 158,
   farShin: 155,
   farFoot: 60,
+};
+
+/** Shared by `jumping-jack` (own key so only it gets the photo) and `default`. */
+const STAR_JUMP: Omit<Pictogram, 'key' | 'label'> = {
+  category: 'cardio',
+  alt: 'Figure standing with feet together and arms down, then jumping the feet apart and both arms up into a wide star.',
+  frames: [
+    STAND,
+    // Star jump mid-air: arms in a V overhead, not reaching off one side.
+    frame(46, 54, {
+      nearUpperArm: -55,
+      nearForearm: -50,
+      farUpperArm: -120,
+      farForearm: -125,
+      nearThigh: 62,
+      nearShin: 62,
+      nearFoot: 0,
+      farThigh: 118,
+      farShin: 118,
+      farFoot: 180,
+    }),
+  ],
 };
 
 export const pictograms = {
@@ -455,29 +478,8 @@ export const pictograms = {
       }),
     ],
   },
-  default: {
-    key: 'default',
-    label: 'Exercise',
-    category: 'cardio',
-    alt: 'Figure standing with feet together and arms down, then jumping the feet apart and both arms up into a wide star.',
-    frames: [
-      STAND,
-      // A star jump, mid-air. The arms form a V overhead rather than reaching
-      // diagonally off one side, which is what the first draft looked like.
-      frame(46, 54, {
-        nearUpperArm: -55,
-        nearForearm: -50,
-        farUpperArm: -120,
-        farForearm: -125,
-        nearThigh: 62,
-        nearShin: 62,
-        nearFoot: 0,
-        farThigh: 118,
-        farShin: 118,
-        farFoot: 180,
-      }),
-    ],
-  },
+  'jumping-jack': { ...STAR_JUMP, key: 'jumping-jack', label: 'Jumping jack' },
+  default: { ...STAR_JUMP, key: 'default', label: 'Exercise' },
 } as const satisfies Record<PictogramKey, Pictogram>;
 
 export const PICTOGRAM_KEYS = Object.keys(pictograms) as PictogramKey[];

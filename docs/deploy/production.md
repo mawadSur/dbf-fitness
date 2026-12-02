@@ -86,6 +86,8 @@ select tablename, rowsecurity from pg_tables
 select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace
  where n.nspname='public' and proname in
  ('subscription_grace_days','get_subscription_state','has_live_access','can_join_live_class');
+select count(*) from public.plan_templates where is_starter;   -- expect 1 (shipped by migration
+                                                                -- 20261201100100, not by the seed)
 ```
 
 ## A4. Auth settings — [OWNER] + Dashboard
@@ -200,154 +202,11 @@ non-null token. `"mode":"mock"` means A7 did not take effect.
 
 ---
 
-## A9. Create the real people — [OWNER] + SQL
+## A9–A11. People, demo class, scheduled work — moved
 
-Production gets **no seed data**. Create accounts deliberately, in this order.
-
-**Step 1 — create the auth users.** Either have each person sign up in the app and confirm their
-email (preferred), or create them in Dashboard → Authentication → Users → *Add user* with
-"Auto Confirm User" ticked. Note each user's UUID.
-
-**Step 2 — promote staff.** In the SQL editor (runs as `postgres`, which is the only role allowed
-to change roles):
-
-```sql
--- the first admin
-update public.profiles set role = 'admin'
- where id = '{{ADMIN_USER_UUID}}';
-
--- each coach
-update public.profiles set role = 'coach'
- where id in ('{{COACH_1_UUID}}' /*, '{{COACH_2_UUID}}' */);
-
--- optional coach directory entry (bio <= 500 chars)
-insert into public.coach_profiles (coach_id, bio, specialties, accepting_members)
-values ('{{COACH_1_UUID}}', '{{COACH_1_BIO}}', array['{{SPECIALTY_1}}'], true)
-on conflict (coach_id) do update
-  set bio = excluded.bio, specialties = excluded.specialties,
-      accepting_members = excluded.accepting_members;
-
-select id, role, full_name from public.profiles order by role;   -- [VERIFY]
-```
-
-**Step 3 — attach members to a coach** (members can also pick a coach in the app):
-
-```sql
-update public.profiles set coach_id = '{{COACH_1_UUID}}' where id = '{{MEMBER_UUID}}';
-```
-
-**Step 4 — mark a member as paid.** `subscriptions` is writable only by `service_role`/`postgres`
-— the app can never write it. One row per member:
-
-```sql
-insert into public.subscriptions
-  (member_id, status, current_period_end, cancel_at_period_end, provider, provider_ref)
-values
-  ('{{MEMBER_UUID}}', 'active', now() + interval '30 days', false, 'manual', '{{RECEIPT_REF}}')
-on conflict (member_id) do update
-  set status = excluded.status,
-      current_period_end = excluded.current_period_end,
-      cancel_at_period_end = excluded.cancel_at_period_end,
-      provider_ref = excluded.provider_ref,
-      updated_at = now();
-```
-
-Access rules this drives (single source of truth, `20260919150000_subscriptions_and_live_access.sql`):
-`active` while `now() <= current_period_end`; then a **10-day grace period** while the status is
-`active`/`past_due`; then locked. `canceled` gets no grace. Coaches and admins always have access.
-
-**Step 5 — the store-review demo accounts.** Both stores need working credentials that stay alive.
-
-```sql
--- demo coach
-update public.profiles set role = 'coach', full_name = 'DBF Demo Coach'
- where id = '{{DEMO_COACH_UUID}}';
--- demo member, coached by the demo coach, membership active for a long window
-update public.profiles set coach_id = '{{DEMO_COACH_UUID}}', full_name = 'DBF Demo Member'
- where id = '{{DEMO_MEMBER_UUID}}';
-insert into public.subscriptions (member_id, status, current_period_end, provider)
-values ('{{DEMO_MEMBER_UUID}}', 'active', now() + interval '365 days', 'manual')
-on conflict (member_id) do update set current_period_end = excluded.current_period_end,
-                                      status = 'active', updated_at = now();
-```
-
-`TODO_OWNER:` also give the demo member a workout plan, a diet plan and a group so no screen is
-empty, and schedule a recurring demo live class (§A11) — a reviewer who finds an empty app or a
-class they cannot join rejects the build (Apple Guideline 2.1).
-**Set a calendar reminder to renew the demo membership before it expires.**
-
-## A10. A daily demo live class — [OWNER]
-
-```sql
-insert into public.live_classes (id, coach_id, title, starts_at, status)
-values (gen_random_uuid(), '{{DEMO_COACH_UUID}}', 'Demo class for app review',
-        date_trunc('day', now()) + interval '{{DEMO_CLASS_HOUR}} hours', 'scheduled');
-```
-
-`TODO_OWNER:` confirm the exact `live_classes` columns in
-`supabase/migrations/20260919114451_live_classes_schema.sql` before running this — the insert above
-is a template, not a verified statement (**UNVERIFIED**). Either create the class in the coach UI
-instead (safer), or schedule a daily insert.
-
-## A11. Scheduled work — [RUN]
-
-Class reminders are driven every minute from the database, not from an external scheduler. The
-work is split in two: `enqueue_live_class_reminders_tick()` queues the reminders, and
-`drain_notifications_tick()` POSTs to the `notification-drain` Edge Function through `pg_net`,
-fire-and-forget (the drain is idempotent — leases plus dedupe — so a lost response costs at most
-one lease period).
-
-The service-role key lives in **Supabase Vault**, never inline in the cron command: a cron
-definition is readable by anyone with SQL access.
-
-**The migration already does almost all of this.** `supabase/migrations/20260921142000_notification_scheduling.sql`
-(applied by the `supabase db push` in §A3) creates `pg_net` and `pg_cron`, defines
-`public.notification_setting(text)`, `public.drain_notifications_tick()` and
-`public.enqueue_live_class_reminders_tick()`, and — when `pg_cron` is available — calls
-`public.schedule_notification_jobs()`, which idempotently (re)creates two every-minute jobs,
-`dbf-notification-drain` and `dbf-live-class-reminders`.
-
-**The only thing left is owner input: the two Vault secrets.** Until they exist, each tick logs
-`notification drain is not configured` and returns — deliberately a no-op, not an error, so an
-unwired environment does not log a failure every minute.
-
-```sql
--- [OWNER] Both values come from your own project. Run once, as the service role.
-select vault.create_secret(
-  'https://{{SUPABASE_PROJECT_REF}}.supabase.co/functions/v1/notification-drain',
-  'notification_drain_url');
-select vault.create_secret('{{SUPABASE_SERVICE_ROLE_KEY}}', 'notification_service_role_key');
-```
-
-The secret **names are fixed** — `notification_setting()` looks them up by exactly
-`notification_drain_url` and `notification_service_role_key`. A typo is silent: the tick treats a
-missing secret as "not configured".
-
-```sql
--- [VERIFY]
-select jobname, schedule, active from cron.job
- where jobname in ('dbf-notification-drain', 'dbf-live-class-reminders');   -- expect 2 active rows
-select name from vault.secrets
- where name in ('notification_drain_url', 'notification_service_role_key'); -- expect 2 rows
--- After a minute, confirm requests are actually going out:
-select id, created from net._http_response order by created desc limit 5;
-```
-
-If `cron.job` is empty (for example `pg_cron` was not yet enabled when the migration ran), re-run
-the scheduler by hand — it is idempotent and unschedules by name first:
-
-```sql
-select public.schedule_notification_jobs();
-```
-
-> A previous revision of this section said `pg_cron`, `pg_net` and Vault were "**not** set up by
-> any migration in this repo today". That was true at commit `020fa7c` and false on `main`:
-> `grep -l 'pg_cron\|vault\|pg_net' supabase/migrations/*.sql` matches
-> `20260921142000_notification_scheduling.sql`. Re-verify with that grep rather than trusting
-> either statement.
-
-Transcription is triggered by the coach's upload flow calling `transcribe-recording`, not by a
-schedule.
+These three sections now live in [`production-people.md`](production-people.md), with the same
+numbers: **§A9** create Coach Haleem, the admin and members and switch on single-coach mode,
+**§A10** the daily demo live class, **§A11** scheduled work. Do them before §A12.
 
 ## A12. Post-deploy smoke test — [VERIFY]
 
@@ -556,7 +415,8 @@ Data safety form asks for — the support page covers it).
 
 **Apple:** `{{APPLE_ID}}`, `{{APPLE_TEAM_ID}}`, `{{ASC_APP_ID}}`, `{{SKU}}`, the App Store icon and
 screenshots, and the demo credentials `{{DEMO_MEMBER_EMAIL}}` / `{{DEMO_MEMBER_PASSWORD}}` /
-`{{DEMO_COACH_EMAIL}}` / `{{DEMO_COACH_PASSWORD}}` plus `{{DEMO_CLASS_HOUR}}` and the review
+`{{DEMO_COACH_EMAIL}}` / `{{DEMO_COACH_PASSWORD}}` (Coach Haleem's account — there is no separate
+demo coach, see §A9 Step 5) plus `{{DEMO_CLASS_HOUR}}` and the review
 on-call window.
 
 **Google:** Play organization account, the Play API service-account JSON, Firebase project + FCM V1

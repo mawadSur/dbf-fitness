@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { View, type ImageSourcePropType } from 'react-native';
 
 import type { Coach, MyCoach } from '../../features/coaching/types';
 import { useOptionalTheme } from '../../theme/ThemeProvider';
@@ -17,9 +17,11 @@ type Props = {
   currentCoachId?: string | null;
   onSelect?: (coach: Coach) => void;
   disabled?: boolean;
+  /** The coach's bundled photo — `coachPhotoFor(coach.coachId, soleCoachId)`; initials when absent. */
+  photo?: ImageSourcePropType;
 };
 
-export function CoachCard({ coach, currentCoachId, onSelect, disabled }: Props) {
+export function CoachCard({ coach, currentCoachId, onSelect, disabled, photo }: Props) {
   const { colors } = useOptionalTheme();
   const [expanded, setExpanded] = useState(false);
   const state = coachCardState(coach, currentCoachId);
@@ -31,7 +33,7 @@ export function CoachCard({ coach, currentCoachId, onSelect, disabled }: Props) 
     <Card padding={16} tone={state.isCurrent ? 'soft' : 'surface'}>
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-          <Avatar name={coach.fullName} />
+          <Avatar name={coach.fullName} photo={photo} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text role="h3" numberOfLines={2}>
               {coach.fullName || 'Coach'}
@@ -104,13 +106,27 @@ export function CoachCard({ coach, currentCoachId, onSelect, disabled }: Props) 
   );
 }
 
-/** The member's current coach, shown on the profile tab. */
-export function CurrentCoachCard({ coach, onChange }: { coach: MyCoach; onChange: () => void }) {
+/**
+ * The member's current coach, shown on the profile tab.
+ *
+ * `onChange` is optional because in single-coach mode there is nobody to change to: the profile
+ * tab omits it for a member who already has the sole coach, and the card then simply has no
+ * "Change coach" button. In multi-coach mode it is always passed, exactly as before.
+ */
+export function CurrentCoachCard({
+  coach,
+  onChange,
+  photo,
+}: {
+  coach: MyCoach;
+  onChange?: () => void;
+  photo?: ImageSourcePropType;
+}) {
   const bio = coach.bio?.trim() ?? '';
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-        <Avatar name={coach.fullName} />
+        <Avatar name={coach.fullName} photo={photo} />
         <Text role="h3" numberOfLines={2} style={{ flex: 1 }}>
           {coach.fullName || 'Coach'}
         </Text>
@@ -121,7 +137,7 @@ export function CurrentCoachCard({ coach, onChange }: { coach: MyCoach; onChange
         </Text>
       ) : null}
       <SpecialtyChipList items={coach.specialties} />
-      <Button label="Change coach" variant="secondary" onPress={onChange} fullWidth />
+      {onChange ? <Button label="Change coach" variant="secondary" onPress={onChange} fullWidth /> : null}
     </View>
   );
 }
