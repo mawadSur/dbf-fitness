@@ -67,7 +67,8 @@
           "organization": "sur-consulting-llc",
           "project": "dbf-fitness"
         }
-      ]
+      ],
+      "expo-video"
     ],
     "extra": {
       "router": {},

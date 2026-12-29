@@ -133,6 +133,14 @@ export {
 } from './ScreenShellContext';
 export { SectionHeader, type SectionHeaderProps } from './SectionHeader';
 export {
+  SegmentedControl,
+  SEGMENT_HEIGHT,
+  segmentAccessibilityProps,
+  segmentGroupAccessibilityProps,
+  type SegmentedControlProps,
+  type SegmentedOption,
+} from './SegmentedControl';
+export {
   Skeleton,
   SKELETON_MAX_OPACITY,
   SKELETON_MIN_OPACITY,

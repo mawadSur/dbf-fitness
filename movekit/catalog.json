@@ -1,0 +1,698 @@
+{
+  "generatedBy": "movekit-import",
+  "account": "sample",
+  "exercises": [
+    {
+      "id": "75",
+      "slug": "cable-row-bar-standing-row",
+      "name": "Cable Row Bar Standing Row",
+      "aliases": [
+        "Standing Cable Row",
+        "Standing Neutral-Grip Cable Row",
+        "Standing Dual-Handle Cable Row",
+        "Two-Handle Standing Cable Row"
+      ],
+      "primaryMuscles": [
+        "Back"
+      ],
+      "secondaryMuscles": [
+        "Biceps"
+      ],
+      "equipment": [
+        "Cable Machine"
+      ],
+      "implementsNeeded": null,
+      "movementPattern": [
+        "Pull"
+      ],
+      "difficulty": "beginner",
+      "durationSeconds": 5.8,
+      "description": "A standing cable row using a paired neutral-grip handle to pull toward the torso while the feet stay planted.",
+      "instructions": [
+        "Attach a paired neutral-grip row handle and set the pulley so the cable runs toward your mid-torso.",
+        "Hold the upright grips with your palms facing each other and step back until the cable is taut.",
+        "Stand with both feet planted and brace your trunk.",
+        "Pull the handle toward your torso, moving your elbows back alongside your body.",
+        "Return the handle smoothly as your arms extend.",
+        "Repeat while keeping your stance steady and avoiding a large backward lean."
+      ],
+      "commonMistakes": [
+        "Leaning far backward to move the handle.",
+        "Shrugging the shoulders throughout the pull.",
+        "Letting the cable pull the arms forward abruptly.",
+        "Changing the grip or attachment so the setup no longer matches the demonstration."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-7703415cf0c0",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex75-video-studio-color-v1-20261209-studio-color-v1-7703415cf0c0.mp4",
+          "bytes": 872543,
+          "sha256": "8a60d42f2cfc39ab4b7a1215384088d3cc3471fe50f62dfe911e27c2ddedadd6",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex75-poster-studio-color-v1-20261209-studio-color-v1-7703415cf0c0.webp",
+          "bytes": 139508,
+          "sha256": "36f05b99b96b9bd1d8d3d399bc2f38ba94fdd3f6c17d625e87e254b71880a98d",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "97",
+      "slug": "dumbbell-decline-skullcrusher",
+      "name": "Dumbbell Decline Skullcrusher",
+      "aliases": [
+        "Decline Dumbbell Skull Crusher",
+        "Decline DB Triceps Extension",
+        "Decline Dumbbell Lying Extension",
+        "Decline Skullcrusher with Dumbbells"
+      ],
+      "primaryMuscles": [
+        "Triceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "Dumbbell",
+        "Bench"
+      ],
+      "implementsNeeded": 2,
+      "movementPattern": [
+        "Isolation"
+      ],
+      "difficulty": "beginner",
+      "durationSeconds": 13.33,
+      "description": "A decline-bench dumbbell triceps extension that biases the long head through a deep, stretched range.",
+      "instructions": [
+        "Set the bench to a slight decline and lock your feet under the foot pads.",
+        "Lie back with a dumbbell in each hand and press them up over your chest with palms facing each other.",
+        "Tilt your upper arms slightly back toward your head so the dumbbells sit just past vertical.",
+        "Bend at the elbows to lower the dumbbells slowly toward the sides of your head.",
+        "Stop when you feel a strong stretch across the back of the upper arms, with the elbows still pointed up.",
+        "Extend the arms back to the start by driving through the triceps, keeping the upper arms in place."
+      ],
+      "commonMistakes": [
+        "Letting the upper arms swing forward on the way up so the lift turns into a press.",
+        "Flaring the elbows out wide, which trades triceps work for shoulder strain.",
+        "Cutting the range short at the bottom and skipping the deep stretch where the long head loads up.",
+        "Going too heavy and crashing the dumbbells toward the head instead of lowering under control."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-caa1827832cf",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex97-video-studio-color-v1-20261209-studio-color-v1-caa1827832cf.mp4",
+          "bytes": 2804870,
+          "sha256": "4993128fb5b9eece6127e5f08b000fff1f7d151483a219dcc91776be2e586370",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex97-poster-studio-color-v1-20261209-studio-color-v1-caa1827832cf.webp",
+          "bytes": 190632,
+          "sha256": "3c71e26ef4461dade9265a3149b4c7240202bc7c46422892968928d4802e9099",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "106",
+      "slug": "dumbbell-goblet-squat",
+      "name": "Dumbbell Goblet Squat",
+      "aliases": [
+        "DB Goblet Squat",
+        "Chest-Held Dumbbell Squat",
+        "Goblet Squat with Dumbbell"
+      ],
+      "primaryMuscles": [
+        "Glutes",
+        "Quadriceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "Dumbbell"
+      ],
+      "implementsNeeded": 1,
+      "movementPattern": [
+        "Squat"
+      ],
+      "difficulty": "beginner",
+      "durationSeconds": 6.93,
+      "description": "A bodyweight-style squat loaded with one dumbbell at the chest — the cleanest way to teach the squat pattern.",
+      "instructions": [
+        "Stand with feet shoulder-width apart, toes turned slightly out, holding a dumbbell vertically at the chest.",
+        "Cup the top head of the dumbbell with both hands, elbows tucked down under the weight.",
+        "Brace the core, set the ribs stacked over the hips, and fix your eyes on a point straight ahead.",
+        "Sit back and down at the same time, pushing the knees out in line with your toes as you descend.",
+        "Reach the bottom with thighs at or below parallel, chest tall, and elbows tracking inside the knees.",
+        "Drive through the whole foot to stand back up, finishing tall with hips and knees fully extended."
+      ],
+      "commonMistakes": [
+        "Letting the heels lift off the floor at the bottom, which dumps the load forward onto the knees.",
+        "Letting the knees cave inward as you stand, reducing glute drive and stressing the joints.",
+        "Cutting the depth short above parallel, missing most of the glute and quad development.",
+        "Rounding the lower back at the bottom, which loads the spine instead of the working muscles."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-4fe2d1b9f24c",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex106-video-studio-color-v1-20261209-studio-color-v1-4fe2d1b9f24c.mp4",
+          "bytes": 908792,
+          "sha256": "fb9659a85c4847e4a098dce060f9910b1986c918c2a96f4cf699db59dc7e5ab2",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex106-poster-studio-color-v1-20261209-studio-color-v1-4fe2d1b9f24c.webp",
+          "bytes": 58680,
+          "sha256": "51da969b4ff8ad5ca04d62786bce9ff95a52f74c1a058394ef5587074b3de7f0",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "122",
+      "slug": "dumbbell-seated-overhead-press",
+      "name": "Dumbbell Seated Overhead Press",
+      "aliases": [
+        "Seated Dumbbell Overhead Press",
+        "Seated Dumbbell Shoulder Press",
+        "Seated DB Military Press",
+        "Seated Dumbbell Military Press",
+        "Seated DB Shoulder Press"
+      ],
+      "primaryMuscles": [
+        "Shoulders"
+      ],
+      "secondaryMuscles": [
+        "Triceps"
+      ],
+      "equipment": [
+        "Dumbbell",
+        "Bench"
+      ],
+      "implementsNeeded": 2,
+      "movementPattern": [
+        "Push"
+      ],
+      "difficulty": "beginner",
+      "durationSeconds": 7.29,
+      "description": "A seated dumbbell press that trains the front and side shoulders with triceps support — the seated answer to a standing overhead press.",
+      "instructions": [
+        "Sit on a bench with back support and a dumbbell in each hand resting on top of your thighs.",
+        "Kick the dumbbells up to shoulder height with palms facing forward and elbows bent at about 90 degrees.",
+        "Brace your core, plant your feet, and press your back firmly against the bench pad.",
+        "Press both dumbbells up and slightly inward until your arms reach near-lockout, keeping the bells separated.",
+        "Lower the dumbbells under control to the starting position with elbows out to the sides at about shoulder height.",
+        "Pause briefly at the bottom, reset your breath, and repeat for the prescribed number of reps."
+      ],
+      "commonMistakes": [
+        "Arching the lower back off the bench to push more weight, which loads the spine instead of the shoulders.",
+        "Letting the elbows drift behind the torso, which strains the front shoulders and weakens the press.",
+        "Cutting the range short by stopping well below lockout, missing the top portion of the lift.",
+        "Banging the dumbbells together at the top, which jolts the wrists and wastes pressing tension."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-e27a2981c098",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex122-video-studio-color-v1-20261209-studio-color-v1-e27a2981c098.mp4",
+          "bytes": 737182,
+          "sha256": "f0da3e4a0c4db3ed27300729e283747e9cc4241fccfe24137f833bd5e5484c83",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex122-poster-studio-color-v1-20261209-studio-color-v1-e27a2981c098.webp",
+          "bytes": 105660,
+          "sha256": "321b79369f267cc70028d28fc60b25aba8213633e748650a7ae8ec72768d8fe8",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "131",
+      "slug": "dumbbell-single-leg-calf-raise",
+      "name": "Dumbbell Single Leg Calf Raise",
+      "aliases": [
+        "Single-Leg Dumbbell Calf Raise",
+        "One-Leg Dumbbell Calf Raise",
+        "Unilateral Dumbbell Calf Raise",
+        "DB Single-Leg Calf Raise"
+      ],
+      "primaryMuscles": [
+        "Calves"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "Dumbbell",
+        "Weight Plate",
+        "Squat Rack"
+      ],
+      "implementsNeeded": 1,
+      "movementPattern": [
+        "Isolation"
+      ],
+      "difficulty": "beginner",
+      "durationSeconds": 6,
+      "description": "A one-leg calf raise loaded with a dumbbell — the simplest way to load each calf hard without a machine.",
+      "instructions": [
+        "Place the ball of one foot on the edge of stacked weight plates with your heel hanging off and a dumbbell in the same-side hand.",
+        "Hold the squat rack upright with your other hand for balance and keep your standing leg slightly bent.",
+        "Lift your other foot and hold it in front of your standing leg with the knee bent.",
+        "Lower your heel slowly toward the floor until you feel a deep stretch in the calf.",
+        "Drive up onto the ball of your foot as high as you can go, squeezing the calf hard at the top.",
+        "Pause for one second at the top, lower under control, and repeat for reps before switching legs."
+      ],
+      "commonMistakes": [
+        "Bouncing through reps and skipping the bottom stretch, which is where the calf gets most of its growth.",
+        "Leaning heavily on the balance hand, which removes load from the working leg.",
+        "Cutting the top range short and not rising fully onto the ball of the foot.",
+        "Rushing through reps too quickly, which trades full contractions for momentum."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-c32b30a41f81",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex131-video-studio-color-v1-20261209-studio-color-v1-c32b30a41f81.mp4",
+          "bytes": 847805,
+          "sha256": "1787876010dc7b59c0ca93cb68da9df8c30f7700156641fc19b03f40b24e3866",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex131-poster-studio-color-v1-20261209-studio-color-v1-c32b30a41f81.webp",
+          "bytes": 120586,
+          "sha256": "9a97e3e8ced7bdfade80d829c5dc2cbd613783b63a3e26fc659c1849b6d8eb2e",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "145",
+      "slug": "ez-bar-preacher-curl",
+      "name": "EZ Bar Preacher Curl",
+      "aliases": [
+        "EZ Bar Preacher",
+        "EZ-Curl Bar Preacher Curl",
+        "Preacher Curl with EZ Bar"
+      ],
+      "primaryMuscles": [
+        "Biceps"
+      ],
+      "secondaryMuscles": [],
+      "equipment": [
+        "Barbell",
+        "Bench"
+      ],
+      "implementsNeeded": null,
+      "movementPattern": [
+        "Isolation"
+      ],
+      "difficulty": "beginner",
+      "durationSeconds": 8,
+      "description": "A strict biceps curl performed with an EZ bar and the upper arms supported on a preacher bench.",
+      "instructions": [
+        "Set the preacher bench so the top pad sits just under your armpits with your chest pressed against it.",
+        "Grip the EZ bar at the outer-angled grips with your palms facing up and arms almost fully extended down the pad.",
+        "Curl the bar up toward your shoulders by bending only at the elbows, keeping your upper arms locked on the pad.",
+        "Squeeze the biceps hard at the top of the rep without letting the elbows drift forward off the bench.",
+        "Lower the bar slowly over 2 to 3 seconds until your arms are almost fully extended at the bottom.",
+        "Stop just short of full lockout to keep tension on the biceps, then curl back up for the next rep."
+      ],
+      "commonMistakes": [
+        "Pulling the elbows back off the pad to use the shoulders, which removes the isolation from the curl.",
+        "Letting the bar drop fast at the bottom and bouncing out of the stretch, which strains the elbow tendons.",
+        "Lifting the chest off the pad to swing the weight up, turning a strict curl into a partial cheat rep.",
+        "Cutting the range short at the top or bottom, missing the stretch and contraction that drive bicep growth."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-00d9fcf94152",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex145-video-studio-color-v1-20261209-studio-color-v1-00d9fcf94152.mp4",
+          "bytes": 1510389,
+          "sha256": "21a0a0e8372df7215999ca11acd0d6f25c059137ffa51fef1f4d9a36e9f16bd0",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex145-poster-studio-color-v1-20261209-studio-color-v1-00d9fcf94152.webp",
+          "bytes": 152598,
+          "sha256": "27f4ea3df41a72bbc659283a438aab90f53593aa697ce2c23cd443f656e97f4d",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "174",
+      "slug": "kettlebell-swing",
+      "name": "Kettlebell Swing",
+      "aliases": [
+        "KB Swing",
+        "Two-Hand Kettlebell Swing",
+        "Russian Kettlebell Swing"
+      ],
+      "primaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ],
+      "secondaryMuscles": [
+        "Core"
+      ],
+      "equipment": [
+        "Kettlebell"
+      ],
+      "implementsNeeded": 1,
+      "movementPattern": [
+        "Hinge"
+      ],
+      "difficulty": "intermediate",
+      "durationSeconds": 5.6,
+      "description": "The defining kettlebell exercise — an explosive hip hinge that swings the bell to chest height for power and conditioning.",
+      "instructions": [
+        "Set your feet shoulder-width apart and hold a kettlebell by the handle with both hands.",
+        "Hinge at the hips, keeping both hands on the handle as the bell swings back between your legs.",
+        "Hike the kettlebell back between your legs, keeping your back flat and arms relaxed.",
+        "Snap your hips forward explosively to launch the kettlebell up to chest height with straight arms.",
+        "Let the bell float briefly at the top, then let it fall back down and load the next hinge.",
+        "Catch the bell between your legs with a soft hinge and immediately drive into the next rep."
+      ],
+      "commonMistakes": [
+        "Squatting the bell up and down instead of hinging the hips back and snapping forward.",
+        "Lifting the kettlebell with the arms and shoulders instead of letting the hips do the work.",
+        "Rounding the lower back at the bottom, which puts the spine at risk under load.",
+        "Hyperextending the lower back at the top of the swing instead of finishing with squeezed glutes."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-a6434fddf7ac",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex174-video-studio-color-v1-20261209-studio-color-v1-a6434fddf7ac.mp4",
+          "bytes": 1268651,
+          "sha256": "be94041a0c12c42da287bb19ce6521558b7161955eeafda1f94a30d387c4d402",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex174-poster-studio-color-v1-20261209-studio-color-v1-a6434fddf7ac.webp",
+          "bytes": 92982,
+          "sha256": "3a9e09e9f6517807c943f1e15683157ebb48ba7b560d689f497124a0930a93f9",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "186",
+      "slug": "machine-pec-fly",
+      "name": "Machine Pec Fly",
+      "aliases": [
+        "Pec Deck",
+        "Pec Deck Machine",
+        "Chest Fly Machine",
+        "Machine Chest Fly"
+      ],
+      "primaryMuscles": [
+        "Chest"
+      ],
+      "secondaryMuscles": [
+        "Shoulders"
+      ],
+      "equipment": [
+        "Machine"
+      ],
+      "implementsNeeded": null,
+      "movementPattern": [
+        "Isolation"
+      ],
+      "difficulty": "beginner",
+      "durationSeconds": 6.67,
+      "description": "A seated chest fly machine that trains the pecs through a wide arc, with help from the front deltoids.",
+      "instructions": [
+        "Adjust the seat so the handles sit at chest height with your elbows roughly in line with your shoulders.",
+        "Grip both handles with a slight bend in the elbows and press your back firmly into the pad.",
+        "Brace your core and pull your shoulder blades back and down to set a stable chest position.",
+        "Sweep the handles together in a wide arc by squeezing the chest, keeping the elbow angle fixed.",
+        "Pause at the middle when the handles meet, holding a hard chest squeeze for a full beat.",
+        "Let the handles open back out slowly over 2 to 3 seconds until you feel a controlled chest stretch."
+      ],
+      "commonMistakes": [
+        "Bending the elbows mid-rep so the lift becomes a press, which removes the chest isolation.",
+        "Letting the shoulders roll forward at the stretch position, which strains the front shoulders.",
+        "Slamming the handles together with momentum instead of squeezing through the contraction.",
+        "Cutting the stretch short and never letting the arms open fully, which trains a tiny portion of the lift."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-79f370af77e1",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex186-video-studio-color-v1-20261209-studio-color-v1-79f370af77e1.mp4",
+          "bytes": 1209934,
+          "sha256": "1048349b81b00ebfb5d00a8e124ae81c4c0f1b4723a3850859fd1b076b9ccafa",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex186-poster-studio-color-v1-20261209-studio-color-v1-79f370af77e1.webp",
+          "bytes": 162432,
+          "sha256": "e7adefde0a43672bce869e59e570c9023cfe517e919b941fe3f3423142397fe5",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "190",
+      "slug": "machine-pulldown",
+      "name": "Machine Pulldown",
+      "aliases": [
+        "Seated Machine Pulldown"
+      ],
+      "primaryMuscles": [
+        "Back"
+      ],
+      "secondaryMuscles": [
+        "Biceps"
+      ],
+      "equipment": [
+        "Cable Machine"
+      ],
+      "implementsNeeded": null,
+      "movementPattern": [
+        "Pull"
+      ],
+      "difficulty": "beginner",
+      "durationSeconds": 10.47,
+      "description": "A seated cable lat pulldown that trains the lats and biceps by pulling a wide bar from overhead toward the upper chest.",
+      "instructions": [
+        "Sit on the machine and lock your thighs under the pad with feet flat on the floor.",
+        "Grip the bar wide with both hands, palms facing forward.",
+        "Lean your torso back about 10 to 15 degrees and pull your shoulder blades down to set the lats.",
+        "Pull the bar down to the upper chest by driving the elbows down and back, not by yanking with the arms.",
+        "Pause briefly at the bottom with the bar at your collarbones, squeezing the lats hard.",
+        "Let the bar travel slowly back up over 2 to 3 seconds until your arms are overhead with your elbows still slightly bent."
+      ],
+      "commonMistakes": [
+        "Pulling with the biceps and forearms instead of leading with the elbows and back.",
+        "Leaning too far back so the lift turns into a row instead of a vertical pull.",
+        "Cutting the top range short and never letting the arms fully extend, which removes the lat stretch.",
+        "Letting the lifted weight plates drop and slam onto the stack as the bar returns overhead instead of controlling the return."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-9261181eecd6",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex190-video-studio-color-v1-20261209-studio-color-v1-9261181eecd6.mp4",
+          "bytes": 1855124,
+          "sha256": "b05e195d89681b2734f6af2c11dfb30543368387f5da82c6f2e4315b61f1838c",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex190-poster-studio-color-v1-20261209-studio-color-v1-9261181eecd6.webp",
+          "bytes": 165126,
+          "sha256": "d32835b209c2d5346272edeade2c55161472fda4cec2ff42da88d6a94692f1b0",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "199",
+      "slug": "single-legged-romanian-deadlifts",
+      "name": "Single Legged Romanian Deadlifts",
+      "aliases": [
+        "Bodyweight Single-Leg Romanian Deadlift",
+        "Bodyweight Single-Leg RDL",
+        "Unloaded Single-Leg RDL"
+      ],
+      "primaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ],
+      "secondaryMuscles": [
+        "Core"
+      ],
+      "equipment": [
+        "Bodyweight"
+      ],
+      "implementsNeeded": null,
+      "movementPattern": [
+        "Hinge"
+      ],
+      "difficulty": "beginner",
+      "durationSeconds": 6.27,
+      "description": "A bodyweight single-leg hinge that loads the glutes and hamstrings while training balance — the single-leg answer to the RDL.",
+      "instructions": [
+        "Stand tall on one leg with a slight bend in the standing knee and arms hanging at your sides.",
+        "Brace your core and pull your shoulder blades down to set a tall, stable torso position.",
+        "Hinge at the hip by pushing the standing-leg hip back, letting the back leg float up behind you.",
+        "Keep your head aligned with your torso as you lower toward the floor, allowing the back knee to remain bent.",
+        "Stop when you feel a deep stretch in the standing leg's hamstring, with the torso roughly parallel to the floor.",
+        "Drive the standing-leg hip forward to return to the start position, squeezing the glute at the top."
+      ],
+      "commonMistakes": [
+        "Rounding the lower back as the torso lowers, which puts the spine at risk under load.",
+        "Twisting the hips open as the back leg lifts, which loses the hinge alignment and balance.",
+        "Bending too much at the standing knee so the lift becomes a single-leg squat instead of a hinge.",
+        "Bouncing back up at the bottom instead of controlling the descent and the reversal."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-67ad04a35da7",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex199-video-studio-color-v1-20261209-studio-color-v1-67ad04a35da7.mp4",
+          "bytes": 1547662,
+          "sha256": "b36de064b6553b5f1abcdda7c4b6ef733072757529200a2fe4d4bf5ce5483cb0",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex199-poster-studio-color-v1-20261209-studio-color-v1-67ad04a35da7.webp",
+          "bytes": 83578,
+          "sha256": "9016678ea50cc956dac61c7afe63d85627f54a67f7cfbb93fb4f63c517932657",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "204",
+      "slug": "supermans",
+      "name": "Supermans",
+      "aliases": [
+        "Superman",
+        "Superman Raise",
+        "Superman Extension"
+      ],
+      "primaryMuscles": [
+        "Lower Back"
+      ],
+      "secondaryMuscles": [
+        "Glutes",
+        "Hamstrings"
+      ],
+      "equipment": [
+        "Bodyweight"
+      ],
+      "implementsNeeded": null,
+      "movementPattern": [
+        "Core"
+      ],
+      "difficulty": "beginner",
+      "durationSeconds": 7.67,
+      "description": "A prone bodyweight extension that strengthens the lower back, glutes, and rear chain — the floor-friendly low-back exercise.",
+      "instructions": [
+        "Lie face-down on a mat with your arms extended overhead and your legs straight behind you.",
+        "Brace your core and squeeze your glutes to set tension before lifting anything off the floor.",
+        "Lift your arms, chest, and legs off the floor at the same time.",
+        "Hold the top position for a full 1 to 2 seconds, squeezing the lower back and glutes tight.",
+        "Lower everything back to the floor slowly over 2 to 3 seconds, keeping the neck in line with the spine.",
+        "Repeat for 10 to 15 reps, prioritizing a smooth lift and squeeze over how high you go."
+      ],
+      "commonMistakes": [
+        "Cranking the head up to the ceiling, which strains the neck instead of working the back.",
+        "Using momentum to bounce the chest and legs up instead of lifting with control.",
+        "Holding the breath through the rep, which spikes blood pressure unnecessarily.",
+        "Trying to lift extremely high, which compresses the lower back instead of strengthening it."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-a868f180ceec",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex204-video-studio-color-v1-20261209-studio-color-v1-a868f180ceec.mp4",
+          "bytes": 1950319,
+          "sha256": "a6424ffa9ea544e963fbc92ae315c4062bbf82dee441540c95ad5d035398c01f",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex204-poster-studio-color-v1-20261209-studio-color-v1-a868f180ceec.webp",
+          "bytes": 203616,
+          "sha256": "077266854873c2cb408dd445227ecc11e5f06f7278398df38a30b0be9179c0c6",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    },
+    {
+      "id": "221",
+      "slug": "barbell-hip-thrust",
+      "name": "Barbell Hip Thrust",
+      "aliases": [
+        "Hip Thrust",
+        "BB Hip Thrust",
+        "Barbell Glute Thrust"
+      ],
+      "primaryMuscles": [
+        "Glutes"
+      ],
+      "secondaryMuscles": [
+        "Hamstrings",
+        "Core"
+      ],
+      "equipment": [
+        "Barbell",
+        "Bench"
+      ],
+      "implementsNeeded": null,
+      "movementPattern": [
+        "Hinge",
+        "Isolation"
+      ],
+      "difficulty": "intermediate",
+      "durationSeconds": 4.33,
+      "description": "A bench supported bridge with a barbell across the hips, driven to full hip extension by the glutes.",
+      "instructions": [
+        "Sit on the floor with your upper back against the long edge of a bench.",
+        "Roll a barbell over your legs into the crease of your hips.",
+        "Set your feet flat at about shoulder width with the shins vertical at the top.",
+        "Brace your abdominals and tuck your ribs down toward your hips.",
+        "Drive both feet into the floor and extend the hips until the torso is parallel with the floor.",
+        "Lower the bar under control back toward the floor and repeat."
+      ],
+      "commonMistakes": [
+        "Arching the lower back at lockout instead of finishing with the glutes, which loads the lumbar spine.",
+        "Letting the hips drop or rotate on the way up, so one side does more of the work.",
+        "Setting the feet too far forward, which shifts the drive onto the hamstrings.",
+        "Cutting the range short at the top, which skips the peak glute contraction the lift exists for."
+      ],
+      "version": "studio-color-v1-20261209:studio-color-v1-efaf7031ec33",
+      "updatedAt": "2026-12-10T09:36:00.000Z",
+      "files": {
+        "video": {
+          "path": "assets/ex221-video-studio-color-v1-20261209-studio-color-v1-efaf7031ec33.mp4",
+          "bytes": 2020550,
+          "sha256": "afe0ce0208f9733a661132ad7196ca9b15dfb9c6e11b0ca43a81cd8d915f39dc",
+          "mediaType": "video/mp4"
+        },
+        "poster": {
+          "path": "assets/ex221-poster-studio-color-v1-20261209-studio-color-v1-efaf7031ec33.webp",
+          "bytes": 261884,
+          "sha256": "59f689dc239bb067761f903f8aec6ae9654b5ea5e7942b4abcc72c1533b6c544",
+          "mediaType": "image/webp"
+        }
+      },
+      "sample": true
+    }
+  ]
+}

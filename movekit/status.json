@@ -1,0 +1,21 @@
+{
+  "generatedBy": "movekit-import",
+  "mode": "sample",
+  "account": "sample",
+  "exercises": 12,
+  "fromAccount": 0,
+  "fromSample": 12,
+  "catalogueTotal": 711,
+  "packsUrl": "https://movekit.com/packs",
+  "keysUrl": "https://movekit.com/account/purchases?from=api#api-keys",
+  "files": 24,
+  "bytes": 19271103,
+  "assetsDir": "assets",
+  "folders": [
+    "assets"
+  ],
+  "readme": "README.md",
+  "rerun": "node movekit/import.mjs",
+  "missing": [],
+  "unused": []
+}

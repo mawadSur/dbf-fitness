@@ -21,6 +21,7 @@
     "expo-splash-screen": "~57.0.9",
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.4",
+    "expo-video": "~57.0.5",
     "nativewind": "^4.2.7",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -30,6 +31,7 @@
     "react-native-screens": "~4.26.0",
     "react-native-svg": "15.15.4",
     "react-native-web": "^0.21.2",
+    "react-native-webview": "13.16.1",
     "tailwindcss": "^3.4.19"
   },
   "devDependencies": {
@@ -57,7 +59,10 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "screenshot:web": "tsx scripts/screenshot-web.ts",
-    "assets:brand": "tsx scripts/generate-brand-assets.ts"
+    "assets:brand": "tsx scripts/generate-brand-assets.ts",
+    "movekit:import": "MOVEKIT_VIA=skill node movekit/import.mjs",
+    "movekit:catalog": "tsx scripts/sync-movekit-catalog.ts",
+    "movekit:pack": "node scripts/generate-movekit-pack.mjs"
   },
   "private": true
 }

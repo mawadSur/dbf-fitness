@@ -6,7 +6,7 @@ import { FlatList, View } from 'react-native';
 import { friendlyErrorMessage } from '../../../src/components/friendlyError';
 import { DayCard } from '../../../src/components/workout/DayCard';
 import { CardListSkeleton, RetryState } from '../../../src/components/workout/ListStates';
-import { EmptyState, ScreenHeader, ScreenShell } from '../../../src/components/ui';
+import { Button, EmptyState, ScreenHeader, ScreenShell } from '../../../src/components/ui';
 import type { PlanDay } from '../../../src/features/workouts/planSummary';
 import { fetchPlanOverview, getMemberId } from '../../../src/features/workouts/queries';
 import { useDelayedVisible } from '../../../src/components/ui/useDelayedVisible';
@@ -32,6 +32,7 @@ export default function WorkoutScreen() {
   }, [refetch]);
 
   const openDay = useCallback((dayId: string) => router.push(`/workout/${dayId}`), [router]);
+  const openLibrary = useCallback(() => router.push('/workout/library'), [router]);
 
   const renderItem = useCallback(
     ({ item }: { item: PlanDay }) => (
@@ -45,7 +46,30 @@ export default function WorkoutScreen() {
     [data?.completedDayIds, data?.todayDayId, openDay],
   );
 
-  const header = <ScreenHeader title="Workout" eyebrow="Your plan" />;
+  /*
+   * The library action lives in the HEADER, which is rendered in every state of
+   * this screen — loading, error, empty and loaded. That is deliberate: the
+   * 711-exercise library is a bundled asset with no network dependency, so it
+   * is still useful precisely when the plan is the thing that failed to load.
+   * Putting it in the list would have hidden it behind the plan's own state.
+   */
+  const header = (
+    <ScreenHeader
+      title="Workout"
+      eyebrow="Your plan"
+      actions={
+        <Button
+          label="Library"
+          variant="ghost"
+          size="sm"
+          leadingIcon="search"
+          onPress={openLibrary}
+          accessibilityLabel="Browse the exercise library"
+          testID="workout-library-link"
+        />
+      }
+    />
+  );
 
   if (isLoading) {
     return (
